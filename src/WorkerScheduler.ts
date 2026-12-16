@@ -1,11 +1,13 @@
 // @AI:NAV[SEC:imports] Import declarations
 import fs from "fs";
 import path from "path";
-import os from "os";
 import { ClaimsManager } from "./ClaimsManager";
+import { resolveEvokoreHome } from "./evokoreHome";
+
+// A missing runtime helper is a packaging error, not a swallowed DLQ write.
+const { rotateIfNeeded } = require(path.resolve(__dirname, "..", "scripts", "log-rotation.js"));
 // @AI:NAV[END:imports]
 
-const DEFAULT_DLQ_PATH = path.join(os.homedir(), ".evokore", "workers", "dead-letter.jsonl");
 const CLAIMS_JANITOR_INTERVAL_MS = 300_000; // 5 minutes
 
 // @AI:NAV[SEC:interface-dlqentry] interface DLQEntry
@@ -42,7 +44,8 @@ export class WorkerScheduler {
 
   constructor(claimsManager?: ClaimsManager, dlqPath?: string) {
     this.claimsManager = claimsManager;
-    this.dlqPath = dlqPath ?? DEFAULT_DLQ_PATH;
+    this.dlqPath =
+      dlqPath ?? path.join(resolveEvokoreHome(), "workers", "dead-letter.jsonl");
     this.enabled = (process.env.EVOKORE_WORKERS_ENABLED ?? "true") !== "false";
     this.attemptCounts = new Map<string, number>();
   }
@@ -93,7 +96,7 @@ export class WorkerScheduler {
     const workerName = "claims-janitor";
     try {
       if (this.claimsManager) {
-        await this.claimsManager.sweep();
+        await this.claimsManager.sweep({ includeOwners: true });
       }
       this.attemptCounts.set(workerName, 0);
     } catch (e) {
@@ -118,14 +121,11 @@ export class WorkerScheduler {
   private writeDLQ(entry: DLQEntry): void {
     try {
       fs.mkdirSync(path.dirname(this.dlqPath), { recursive: true });
-      // Lazy require so tests/environments without the helper don't explode at import time.
-      // __dirname at runtime is dist/, and scripts/log-rotation.js is one level up.
-      // eslint-disable-next-line @typescript-eslint/no-var-requires
-      const { rotateIfNeeded } = require(path.resolve(__dirname, "..", "scripts", "log-rotation.js"));
       rotateIfNeeded(this.dlqPath);
       const line = JSON.stringify(entry) + "\n";
       fs.appendFileSync(this.dlqPath, line, { flag: "a" });
     } catch {
+      console.error("[EVOKORE WorkerScheduler] Dead-letter entry could not be written.");
       /* never throw from DLQ write */
     }
   }

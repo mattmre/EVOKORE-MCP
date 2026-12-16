@@ -13,9 +13,10 @@
 
 import * as fs from "node:fs";
 import * as fsp from "node:fs/promises";
-import * as os from "node:os";
 import * as path from "node:path";
 import * as readline from "node:readline";
+import { resolveEvokoreHome } from "./evokoreHome";
+import { atomicReplace } from "./atomicReplace";
 
 export interface RoutingTelemetryEntry {
   ts: string;
@@ -33,8 +34,7 @@ export interface SkillSuccessData {
 }
 
 function resolveDefaultPath(): string {
-  const home = process.env.EVOKORE_HOME ?? path.join(os.homedir(), ".evokore");
-  return path.join(home, "routing-telemetry.jsonl");
+  return path.join(resolveEvokoreHome(), "routing-telemetry.jsonl");
 }
 
 export class TelemetryIndex {
@@ -127,10 +127,8 @@ export class TelemetryIndex {
     }
     if (!patched) return;
 
-    const tmpPath = `${this.filePath}.tmp`;
     const body = all.map((e) => JSON.stringify(e)).join("\n") + "\n";
-    await fsp.writeFile(tmpPath, body, "utf-8");
-    await fsp.rename(tmpPath, this.filePath);
+    await atomicReplace(this.filePath, body);
   }
 
   /**

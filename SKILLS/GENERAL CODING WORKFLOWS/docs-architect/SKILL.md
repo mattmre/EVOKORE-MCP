@@ -2,6 +2,8 @@
 name: docs-architect
 description: Execute a Gold Standard documentation overhaul or normalize
   cross-links across the existing docs suite.
+model: sonnet
+routing-task: coding
 ---
 
 # Documentation Architect

@@ -4,8 +4,10 @@ description: Model-agnostic policy pack defining agent behavior, evidence requir
 category: Orchestration Framework
 metadata:
   version: "1.0"
-  source: "Agent33"
+  source: "evokore-orchestration"
   tags: ["orchestration", "policy", "rules", "governance", "evidence"]
+model: sonnet
+routing-task: coding
 ---
 
 # Policy Pack v1

@@ -1,0 +1,34 @@
+{
+  "factory": {
+    "operatorPrincipal": "replace-with-owned-principal",
+    "workspaces": {
+      "repo": {
+        "owner": "replace-with-owned-principal",
+        "root": "/path/to/existing/repository",
+        "generation": "repo-v1"
+      }
+    }
+  },
+  "traits": {
+    "profiles": {
+      "repo-review": {
+        "owner": "replace-with-owned-principal",
+        "kind": "repo",
+        "root": "/path/to/existing/repository/.evokore/traits/repo-review",
+        "generation": "profile-v1",
+        "workspaces": [
+          "repo"
+        ]
+      },
+      "developer-review": {
+        "owner": "replace-with-owned-principal",
+        "kind": "developer",
+        "root": "/path/to/private/evokore/trait-profiles/developer-review",
+        "generation": "profile-v1",
+        "workspaces": [
+          "repo"
+        ]
+      }
+    }
+  }
+}

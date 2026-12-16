@@ -21,7 +21,7 @@ Before spawning sub-agents, write a user-facing explanation of the problem space
 - The constraints any new interface would need to satisfy. Read any prior PRD at `docs/prd/<slug>.md` and any ADR at `docs/adr/<slug>*.md` first; lift their constraints rather than re-eliciting from the user.
 - The dependencies it would rely on, and which category they fall into (see [DEEPENING.md](./DEEPENING.md)).
 - A rough illustrative code sketch to ground the constraints — not a proposal, just a way to make the constraints concrete.
-- The bounded context this module belongs to (per `docs/adr/0005-bounded-contexts.md`). The chosen interface must not leak across the context's boundary.
+- The bounded context this module belongs to (per `your project bounded-contexts ADR (`docs/adr/`)`). The chosen interface must not leak across the context's boundary.
 
 Show this to the user, then immediately proceed to Step 2. The user reads and thinks while the sub-agents work in parallel.
 

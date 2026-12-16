@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "id": "repo-review",
+  "revision": 1,
+  "scope": {
+    "work_style": "review",
+    "phase": "review",
+    "artifact_type": "source-code"
+  },
+  "trait_ids": [
+    "review-impact-chain"
+  ],
+  "definitions": []
+}

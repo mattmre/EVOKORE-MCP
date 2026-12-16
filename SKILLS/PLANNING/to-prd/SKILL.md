@@ -14,6 +14,8 @@ resolutionHints:
   - turn an idea into a PRD without user dialogue
   - synthesize requirements from evidence and replay logs
   - prepare a PRD for agent-driven decomposition
+model: opus
+routing-task: architecture
 ---
 
 # to-prd — Synthesize a PRD From Existing Context
@@ -24,8 +26,8 @@ Use when the next agent step needs a Product Requirements Document but the
 upstream signal is **not** a live user dialogue — instead it is some combination
 of:
 
-- a prior session's `~/.evokore/sessions/*-replay.jsonl` and
-  `~/.evokore/sessions/*-evidence.jsonl`
+- a prior session's `<session-store-dir>/*-replay.jsonl` and
+  `<session-store-dir>/*-evidence.jsonl`
 - one or more existing `docs/prd/*.md` to revise or merge
 - an ADR under `docs/adr/` describing a contract that must be productized
 - a triaged bug at `docs/bugs/<slug>.md` whose fix has product-shaped scope
@@ -65,11 +67,11 @@ The following user-loop steps from upstream have been rewritten:
 
 Before writing a single line of the PRD, ingest in this order:
 
-1. The current session manifest at `~/.evokore/sessions/{sessionId}.json` for
+1. The current session manifest at `<session-store-dir>/{sessionId}.json` for
    the active session purpose.
-2. The latest `~/.evokore/sessions/*-replay.jsonl` for tool-call sequences
+2. The latest `<session-store-dir>/*-replay.jsonl` for tool-call sequences
    that motivated the PRD.
-3. The latest `~/.evokore/sessions/*-evidence.jsonl` for `tool_error`,
+3. The latest `<session-store-dir>/*-evidence.jsonl` for `tool_error`,
    `test_failure`, and `git_operation` rows that frame the problem statement.
 4. Existing `docs/prd/*.md` files (search for slug overlap; merge or
    supersede rather than duplicate).

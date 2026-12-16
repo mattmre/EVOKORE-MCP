@@ -48,7 +48,7 @@ Related documents in this skill:
    - Run `session-retrospective-miner` for the time window matching this scope.
    - Provides: first-productive-turn baseline, clarification loop rates, work density, sessions without commits.
    - If narrative quality scores < 50/100 on relevant phase specs, update them before proceeding to EXECUTE.
-   - Save retrospective report to `docs/session-logs/retro-[date].md` and attach as a supplemental input.
+   - Save retrospective report to `.session-logs/retro-[date].md` and attach as a supplemental input.
    - Skip this step if: scope is a bug-fix batch without phase specs, or no session data exists for the time window.
 
 2. **Discovery + normalization**

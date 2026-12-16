@@ -4,9 +4,11 @@ description: Diagnose and fix build or test failures with minimal targeted chang
 category: Orchestration Framework
 metadata:
   version: "1.0"
-  source: "Agent33"
+  source: "evokore-orchestration"
   original_command: "/build-fix"
   tags: ["orchestration", "command", "build", "fix", "debugging", "testing"]
+model: sonnet
+routing-task: coding
 ---
 
 # Orchestration Build Fix

@@ -1,137 +1,97 @@
 ---
 name: agentic-jujutsu
-description: "Use when multiple agents need to write to the same repo concurrently without file-lock stalls — applies claim-before-write, parallel branch fan-out, and semantic 3-way merge to achieve ~87% auto-conflict resolution."
+description: "Use when coordinating concurrent repository writers: assign disjoint ownership, isolate overlapping edits and reconcile changes against actual Git and runtime evidence."
 aliases: [jujutsu, multi-agent-vcs, non-locking-vcs, agent-concurrency]
 category: orchestration
 tags: [multi-agent, vcs, git, conflict-resolution, claims, concurrency]
 archetype: AGT-019
-version: 1.0.0
+version: 1.1.0
+model: sonnet
+routing-task: coding
 ---
 
-# Agentic Jujutsu Skill
+# Agentic Jujutsu
 
-Coordinates concurrent multi-agent writes to a single git repository without traditional file locking. Agents register soft claims through `ClaimsManager`, fan out into isolated worktree branches, and reconverge via semantic 3-way merge. Benchmarked at ~87% auto-conflict resolution on the EVOKORE corpus; the remaining 13% route to manual escalation with structured context.
+Coordinate writers with explicit ownership and isolated workspaces where needed.
+This skill documents a collaboration procedure. The repository provides resource
+claims and process lifecycle tools; it implements no AST-aware merge engine or
+measured automatic conflict-resolution rate.
 
-## Trigger
+## Assign before writing
 
-Use this skill when:
-- Orchestrating 3+ agents writing to overlapping code paths in the same session
-- Fan-out / fan-in workflows (e.g. architect → 5 implementers → reviewer) are hitting `.git/index.lock` collisions
-- Agents are stomping on each other's commits mid-squash
-- A merge wave has produced more conflicts than it resolved and you need a replayable strategy
+Give each writer a compact task packet: objective, task_epoch, owner,
+source_identity, owned_paths, tool_names, permissions, acceptance and results.
+Record one integration owner, current holds and the source baseline. Roles do
+not override runtime permissions. Use the actual registered tools available to
+the session. Read-only researchers return structured inline findings; the parent
+persists them and applies delayed results only to the originating epoch and source.
 
-## Core Principle
+Use disjoint owned paths in a shared unfrozen worktree. Isolate overlapping edits
+or edits that would change files used by a running check. Preserve unrelated dirty
+work and retained evidence. A branch or worktree name does not establish ownership
+or acceptance; verify current Git state.
 
-**Claim first, write second, merge semantically.** Locking is replaced with cooperative soft claims that record intent. If two agents claim overlapping regions, the later claim is told upfront (not after a wasted write) and can either wait, re-scope, or route to a different branch.
+## Optional resource claims
 
-## Claim Protocol
+When available and permitted, [ClaimsManager](../../../src/ClaimsManager.ts)
+offers `claim_list`, `claim_acquire`, `claim_release` and `claim_sweep`.
+Claims coordinate exact resource identifiers. They do not compare line ranges,
+enforce filesystem access or merge edits. Agree on one normalized identifier for
+each owned resource; aliases are not an overlap detector.
 
-Every agent invokes `claim_acquire` before editing. Claims are scoped to `{path, range?, intent}` and held by session ID.
+A claim uses the producer's `resource`, `agentId` and optional `ttlMs` fields:
 
-```jsonc
-// Agent A: claim exclusive write on a function range
+```json
 {
   "tool": "claim_acquire",
   "arguments": {
-    "path": "src/ProxyManager.ts",
-    "range": { "startLine": 120, "endLine": 210 },
-    "intent": "refactor:hashmap-lookup",
-    "ttlMs": 900000
+    "resource": "file:/path/to/repo",
+    "agentId": "implementer-task-epoch-1",
+    "ttlMs": 30000
   }
 }
 ```
 
-```jsonc
-// Agent B: overlapping claim returns conflict with holder info
-{
-  "tool": "claim_acquire",
-  "arguments": {
-    "path": "src/ProxyManager.ts",
-    "range": { "startLine": 180, "endLine": 260 },
-    "intent": "add:connection-pool"
-  }
-}
-// → { ok: false, conflict: { holder: "agent-a", intent: "refactor:hashmap-lookup", expiresAt: ... } }
+This example uses a Windows absolute path. On Linux use the corresponding
+`fil/path/to/worktree` resource. Release the same resource
+with the same `agentId` using `claim_release`; no `claimId` is required.
+Release after the owned edit batch. `claim_sweep` takes no arguments and removes
+expired/dead-process claims; use it only when that cleanup is authorized.
+
+If claim tools are unavailable or denied, use the integration owner's path ledger
+or an isolated worktree. Report that fallback and unresolved conflicts. Missing
+optional claims do not require a permission bypass or halt disjoint authorized
+work. A claim never grants write, process, HITL or publication permission.
+
+## Isolate and reconcile
+
+Use the registered shell tool for Git commands, with an explicit working directory.
+Windows PowerShell example, after substituting the assigned workspace:
+
+```powershell
+git -C '/path/to/repo' status --short
 ```
 
-Release on completion (success or abort):
+Linux Bash equivalent:
 
-```jsonc
-{ "tool": "claim_release", "arguments": { "claimId": "clm_7h2..." } }
+```bash
+git -C '/work/EVOKORE-MCP' status --short
 ```
 
-List active claims to debug stalls:
+Create isolated worktrees only when authorized or necessary within the assigned
+scope; do not create branches as a ritual. [FleetManager](../../../src/FleetManager.ts)
+`fleet_spawn` launches one executable with `command`, optional `args` and `resource`.
+It does not accept a branch/count fan-out specification or create Git worktrees.
+`fleet_release` terminates a process tree; it is not a worktree cleanup command.
 
-```jsonc
-{ "tool": "claim_list", "arguments": {} }
-```
+The integration owner reconciles real diffs and uses ordinary Git operations
+within authorization. Resolve overlapping edits by inspecting both intents and
+the resulting call paths. Do not infer compatible changes from intent labels or
+a successful textual merge. Run affected regressions on the integrated source
+after the batch freeze; preserve required independent review and native-platform
+evidence. Unresolved semantic conflicts remain explicit failures or open work.
 
-Sweep expired claims (run by the orchestrator, not individual agents):
-
-```jsonc
-{ "tool": "claim_sweep", "arguments": { "olderThanMs": 1800000 } }
-```
-
-## Branch Fan-Out Pattern
-
-Instead of serializing on `main`, the orchestrator spawns N worktree branches off a shared base. Each agent owns a disposable worktree under `.claude/worktrees/agent-{id}/`.
-
-```
-              origin/main
-                  |
-        base: feat/wave-4-base
-         /    |    |    \
-      a1    a2    a3    a4    (agent worktrees, parallel)
-         \    |    |    /
-        semantic-merge
-                  |
-              PR → main
-```
-
-Spawning is handled by `FleetManager`:
-
-```jsonc
-{ "tool": "fleet_spawn", "arguments": { "count": 4, "base": "feat/wave-4-base" } }
-```
-
-## Semantic Auto-Merge
-
-On fan-in, the merger walks each branch and applies a 3-way merge biased by claim metadata:
-
-1. **Non-overlapping hunks** — auto-accept both (the 60–70% common case).
-2. **Adjacent hunks on the same file** — auto-stack if claim `intent` tags are non-conflicting (`add:*` + `refactor:*` are compatible; `refactor:*` + `refactor:*` are not).
-3. **Overlapping hunks** — apply AST-aware merge: if both edits are pure additions to different AST nodes, accept both; if they mutate the same node, escalate.
-4. **Import / config merges** — dedupe by semantic key (import path, YAML key) rather than line-diff.
-5. **Moved code detection** — if one agent moved a block and the other edited it, apply the edit to the new location.
-
-Target success rate is ~87% fully automated on the EVOKORE corpus; the remaining ~13% surface a structured escalation record.
-
-## Manual Escalation Triggers
-
-Escalate to a human (or a dedicated `reviewer` agent) when:
-- Two claims with compatible intents still produce overlapping AST mutations
-- A merge would change the exported shape of a type/interface in ways neither agent declared
-- Tests pass individually on both branches but fail on the merged tree
-- Any `deny`-policy path (secrets, `.env`, `.git/config`) appears in the diff
-
-Escalation payload format (written to `~/.evokore/sessions/{sessionId}-escalations.jsonl`):
-
-```jsonc
-{
-  "id": "esc_001",
-  "ts": 1713180000000,
-  "kind": "ast-overlap",
-  "branches": ["agent-a", "agent-b"],
-  "path": "src/ProxyManager.ts",
-  "claimIntents": ["refactor:hashmap-lookup", "refactor:connection-pool"],
-  "suggestedResolution": "sequence: apply agent-a first, rebase agent-b"
-}
-```
-
-## Anti-Patterns
-
-- **Skipping `claim_acquire` for "small edits"** — small edits are where unrecorded conflicts hide.
-- **Long-lived claims** — default TTL is 15 minutes; agents that need longer should renew, not hold indefinitely.
-- **Merging without the claim ledger** — the ledger is the only record of intent; losing it forces line-diff merge and collapses success rate to ~50%.
-- **Treating escalations as failures** — escalation is the release valve that keeps auto-merge honest.
-- **Re-using a worktree across unrelated tasks** — always `fleet_release` and spawn fresh; stale worktrees are the #1 source of "impossible" conflicts.
+Preserve user-requested depth and follow the repository's acceptance policy; EVOKORE uses
+the project verification policy. A claim, isolated
+test PASS or clean merge does not certify the integrated feature. No branch,
+merge, push, release, claim sweep or deletion is automatic.

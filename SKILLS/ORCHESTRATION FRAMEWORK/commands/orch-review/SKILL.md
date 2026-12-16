@@ -4,9 +4,11 @@ description: Trigger code review workflow with risk detection and reviewer routi
 category: Orchestration Framework
 metadata:
   version: "1.0"
-  source: "Agent33"
+  source: "evokore-orchestration"
   original_command: "/review"
   tags: ["orchestration", "command", "review", "risk-triggers", "code-quality"]
+model: sonnet
+routing-task: coding
 ---
 
 # Orchestration Review
@@ -52,17 +54,17 @@ Check for triggers requiring elevated review:
 
 | Trigger | Pattern | Review Level |
 |---------|---------|--------------|
-| Security | auth, crypto, secrets, permissions | Senior + Security |
-| Schema | migrations, models, database | Senior + DBA |
-| API | endpoints, contracts, breaking changes | Senior + API Owner |
-| CI/CD | workflows, deployment, infrastructure | Senior + DevOps |
-| Large Refactor | >500 lines or >10 files | Senior |
+| Security | auth, crypto, secrets, permissions | Independent security-focused review; specialist input when available |
+| Schema | migrations, models, database | Independent schema-focused review; specialist input when available |
+| API | endpoints, contracts, breaking changes | Independent API-contract review; owner input when available |
+| CI/CD | workflows, deployment, infrastructure | Independent release/infrastructure review; specialist input when available |
+| Large Refactor | >500 lines or >10 files | Independent architecture and regression review |
 
 ### 4. Reviewer Routing
 
 Route to appropriate reviewer:
-- **Standard changes**: Route to available reviewer
-- **Risk-triggered changes**: Route to specialized reviewer + senior
+- **Standard changes**: Route to an available independent reviewer (not the author of the change)
+- **Risk-triggered changes**: Ask the independent reviewer to use the matching specialist lens; seek a specialist when available
 - **Two-layer review**: Apply if change matches elevated criteria
 
 ### 5. Review Execution
@@ -133,8 +135,8 @@ Produce a structured review record:
 
 | Level | When Applied | Requirements |
 |-------|--------------|--------------|
-| Standard | No risk triggers | Single reviewer |
-| Elevated | Risk trigger matched | Senior + specialist |
+| Standard | No risk triggers | Single independent reviewer |
+| Elevated | Risk trigger matched | Independent review using the matching specialist lens |
 | Two-Layer | Per elevated review criteria | Sequential review |
 
 ## Error Handling
@@ -142,3 +144,8 @@ Produce a structured review record:
 - If target doesn't exist, report "Target not found: [target]"
 - If no diff available, report "No changes to review"
 - If reviewer unavailable, flag for manual routing
+
+## Cross-Model & Uncapped Evidence Standard (2026-12 Update)
+
+- Do **not** artificially truncate blocking findings to meet an arbitrary word cap; include exact `file:line` references, reproduction steps, and concrete remediation for every blocking defect.
+- For high-risk changes, architecture shifts, or release candidates, run review through a **distinct model family** from the implementer (`cross-model-software-factory`) in a fresh context rather than continuing the author's thread.

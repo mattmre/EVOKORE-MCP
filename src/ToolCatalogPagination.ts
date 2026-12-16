@@ -1,5 +1,5 @@
 /**
- * MCP cursor pagination helper for `tools/list`.
+ * Sprint 1.2 — MCP cursor pagination helper for `tools/list`.
  *
  * The MCP spec allows clients to page through `tools/list` by passing an
  * opaque `cursor` parameter. EVOKORE encodes a `{ offset, epoch }` JSON

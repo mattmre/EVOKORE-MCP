@@ -18,6 +18,8 @@ resolutionHints:
 
 # Product Requirements & Specification Panel
 
+Follow the [panel operating contract](../PANEL_OPERATING_INSTRUCTIONS.md) for the selected scope. Roster selections, questions, pairings and templates are illustrative lenses, not required phases or output quotas. Distinguish simulated perspectives from independent executions; report skipped work honestly and retain actual user/repository-required reviews. Assess feasibility here; separate investigation needs a named unresolved unknown or governing acceptance requirement.
+
 ## Panel Composition
 
 | Expert | Role | Primary Lens |
@@ -56,7 +58,7 @@ Pre-screen requirements for technical feasibility, hidden complexity, and cost-v
 
 ### Step 1: CONVENE — Select Mode and Experts
 
-| Mode | Active Experts |
+| Mode | Suggested Lenses |
 |---|---|
 | PRD Quality | Diana, Nathan, Tomoko |
 | Scope & Prioritization | Christine, Diana, Nathan |
@@ -101,7 +103,7 @@ Pre-screen requirements for technical feasibility, hidden complexity, and cost-v
 - **Known Technical Risks:** [areas of uncertainty or complexity]
 ```
 
-### Step 3: SOLO — Independent Expert Reviews
+### Step 3: SOLO — Selected Domain Lenses
 
 **Diana Morrison (Product Manager & Specification Expert) reviews:**
 - Requirements clarity — is every requirement stated unambiguously? Could two engineers read the same requirement and build different things?
@@ -143,9 +145,9 @@ Pre-screen requirements for technical feasibility, hidden complexity, and cost-v
 - Prototype viability — can this be prototyped quickly to validate the approach before committing to full implementation? What would a spike look like?
 - "What's the technical risk in this requirement? Is there a 10x simpler alternative that delivers 80% of the value?"
 
-### Step 4: CHALLENGE — Cross-Expert Debate
+### Step 4: CHALLENGE — Illustrative Pairings
 
-Key tensions for this panel:
+Challenge material findings once; the pairings below are examples. Further rounds follow the operating contract.
 
 1. **Diana vs Christine:** "The spec needs to cover all edge cases before development starts" vs "Ship the MVP, learn from real usage, and iterate — perfect specs take longer than building the feature"
 2. **Nathan vs Tomoko:** "We need more user research before building anything" vs "We can build a prototype faster than we can run a study — let users react to something concrete"
@@ -188,9 +190,9 @@ Key tensions for this panel:
 1. [Expert] argued [position] — [rationale]
 ```
 
-### Step 6: FEASIBILITY -> DELIVER
+### Step 6: DELIVER — Conditional Feasibility Follow-up
 
-Top recommendations and alternative approaches go to [Feasibility Panel](feasibility-research.md) for implementation viability assessment.
+Assess feasibility here. Use the [Feasibility Panel](feasibility-research.md) only for a named unknown this review cannot resolve or an actual user/repository acceptance requirement. State the reason and bounded scope; otherwise report separate feasibility as skipped and deliver supported findings and next checks.
 
 ---
 
@@ -209,7 +211,7 @@ Key concerns:
 - Are edge cases covered (malicious skills, version conflicts, offline)?
 - Is the scope clearly bounded for a first release?
 
-Diana, Nathan, Tomoko active. Include feasibility gate.
+Diana, Nathan, Tomoko active. Separate feasibility only for a named unresolved unknown or governing acceptance requirement; otherwise record skipped.
 ```
 
 ### Scope & Prioritization Review
@@ -240,5 +242,5 @@ Key concern: Are the performance requirements achievable with
 the current WebSocket infrastructure, or do they require a
 fundamentally different approach (CRDT, OT)?
 
-Tomoko, Christine, Diana active. Include feasibility gate.
+Tomoko, Christine, Diana active. Separate feasibility only for a named unresolved unknown or governing acceptance requirement; otherwise record skipped.
 ```

@@ -15,6 +15,8 @@ resolutionHints:
   - panel of experts
   - multi-perspective analysis
   - critical review with experts
+model: opus
+routing-task: architecture
 ---
 
 # orch-panel — Panel of Experts Review
@@ -81,8 +83,8 @@ then code feasibility, then security assessment. Unified feasibility at end.
 ```
 orch-panel repo --mode post-ingestion docs/ECC-INTEGRATION-PLAN.md
 
-Context: This plan was generated from research agents analyzing an
-upstream reference repo against our own codebase.
+Context: This plan was generated from 20 research agents analyzing
+github.com/affaan-m/everything-claude-code against our EVOKORE-MCP codebase.
 Review for accuracy, completeness, and integration quality.
 ```
 
@@ -157,7 +159,6 @@ For `--cascade` mode, executes multiple panels sequentially, with each panel rec
 
 - [Panel of Experts Framework](../../panel-of-experts/SKILL.md)
 - [Expert Roster](../../panel-of-experts/expert-roster.md)
-- [Reverse Engineering Panel](../../panel-of-experts/panels/reverse-engineering.md)
 - [Generic Panel Workflow](../../panel-of-experts/workflows/panel-review-generic.json)
 - [Cascading Multi-Panel Workflow](../../panel-of-experts/workflows/cascading-multi-panel.json)
 - [Repo Ingestion Review Workflow](../../panel-of-experts/workflows/repo-ingestion-review.json)

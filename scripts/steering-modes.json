@@ -52,8 +52,17 @@
       "name": "swarm",
       "description": "Multi-agent swarm operation: full implementation surface plus claim coordination, fleet dispatch, worker delegation, shared memory, and session analytics. Use when running orchestrator-of-orchestrators setups (e.g., the EDCVDS 3-orch x 6-agent topology) where sub-agents need to acquire per-file claims, dispatch workers, and coordinate via shared memory.",
       "focus": "You are in SWARM mode. You are one node of a coordinated multi-agent swarm. Acquire a claim BEFORE editing any shared path (claim_acquire), release IMMEDIATELY after the edit batch (claim_release), never hold a claim while thinking. Read freely without claiming. Use worker_dispatch for sub-agent work, fleet_* for fleet-level coordination, memory_* for cross-agent state. Check claim_list before assuming a path is free. Damage-control at normal posture. All write tools enabled. Conventional commits, read-before-edit, run-tests-after-change still apply.",
-      "tools": ["read", "edit", "write", "bash", "grep", "glob", "skill_resolution", "nav_anchors", "claims", "fleet", "worker", "memory", "session_analytics", "get_telemetry"],
+      "tools": ["read", "edit", "write", "bash", "grep", "glob", "skill_resolution", "nav_anchors", "claims", "fleet", "worker", "orchestration", "memory", "session_analytics", "get_telemetry"],
       "skills": ["implementation", "testing", "refactoring", "coding-reference", "workflow-templates", "claim-coordination", "fleet-dispatch"],
+      "damage_control_level": "normal",
+      "allow_writes": true
+    },
+    "ops": {
+      "name": "ops",
+      "description": "Self-host / multi-agent ops: full swarm surface including orchestration, fleet, claims, and worker tools. Use when operating EVOKORE against omp/pi/hermes or running orchestration control-plane work.",
+      "focus": "You are in OPS mode. Multi-agent and fleet tools are available under RBAC/HITL. Prefer status reads before mutators. Damage-control at normal posture.",
+      "tools": ["read", "edit", "write", "bash", "grep", "glob", "skill_resolution", "nav_anchors", "claims", "fleet", "worker", "orchestration", "memory", "session_analytics", "get_telemetry"],
+      "skills": ["implementation", "testing", "claim-coordination", "fleet-dispatch"],
       "damage_control_level": "normal",
       "allow_writes": true
     }

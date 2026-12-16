@@ -14,6 +14,8 @@ resolutionHints:
   - move issues through label states
   - generate agent briefs for issues
   - capture out-of-scope rationale
+model: sonnet
+routing-task: coding
 ---
 
 # github-triage — Label-Based Issue State Machine
@@ -55,7 +57,7 @@ applies the rule".
 
 ## The 7-label state machine
 
-The state machine is also documented in `docs/adr/0006-triage-state-machine.md`.
+The state machine is also documented in `your project triage state machine (`docs/adr/` or issue-label policy)`.
 This skill body is the runtime authority; the ADR is the architectural
 decision record.
 
@@ -110,11 +112,11 @@ decision record.
 2. For each issue, `gh issue view <num> --json
    number,title,body,labels,comments` to read its body and current
    `triage:*` label.
-3. The latest `~/.evokore/sessions/*-evidence.jsonl` — to find
+3. The latest `<session-store-dir>/*-evidence.jsonl` — to find
    reproducible signals that justify `triage:new -> triage:investigating`.
 4. `docs/bugs/<slug>.md` (if linked from issue body) — for TDD-plan
    readiness.
-5. `docs/adr/0005-bounded-contexts.md` — for cross-context detection.
+5. `your project bounded-contexts ADR (`docs/adr/`)` — for cross-context detection.
 6. Existing `docs/agent-briefs/*.md` — to avoid overwriting prior work.
 7. Existing `.out-of-scope/*.md` — to avoid re-triaging dismissed issues.
 

@@ -4,6 +4,8 @@ description: Toolkit for interacting with and testing local web applications
   using Playwright. Supports verifying frontend functionality, debugging UI
   behavior, capturing browser screenshots, and viewing browser logs.
 license: Complete terms in LICENSE.txt
+model: sonnet
+routing-task: coding
 ---
 
 # Web Application Testing
@@ -28,7 +30,7 @@ User task → Is it static HTML?
         │        Then use the helper + write simplified Playwright script
         │
         └─ Yes → Reconnaissance-then-action:
-            1. Navigate and wait for networkidle
+            1. Navigate and wait for an observable readiness condition (visible root selector, hydrated state, or networkidle only when no persistent polling/SSE is active)
             2. Take screenshot or inspect DOM
             3. Identify selectors from rendered state
             4. Execute actions with discovered selectors
@@ -59,7 +61,7 @@ with sync_playwright() as p:
     browser = p.chromium.launch(headless=True) # Always launch chromium in headless mode
     page = browser.new_page()
     page.goto('http://localhost:5173') # Server already running and ready
-    page.wait_for_load_state('networkidle') # CRITICAL: Wait for JS to execute
+    page.locator('main, [data-ready="true"]').first.wait_for(state='visible') # Prefer observable readiness; avoid networkidle on polling/SSE apps
     # ... your automation logic
     browser.close()
 ```
@@ -68,7 +70,8 @@ with sync_playwright() as p:
 
 1. **Inspect rendered DOM**:
    ```python
-   page.screenshot(path='/tmp/inspect.png', full_page=True)
+   import os, tempfile
+   page.screenshot(path=os.path.join(tempfile.gettempdir(), 'inspect.png'), full_page=True)
    content = page.content()
    page.locator('button').all()
    ```
@@ -79,8 +82,8 @@ with sync_playwright() as p:
 
 ## Common Pitfall
 
-❌ **Don't** inspect the DOM before waiting for `networkidle` on dynamic apps
-✅ **Do** wait for `page.wait_for_load_state('networkidle')` before inspection
+❌ **Don't** inspect the DOM before the app hydrates, or rely blindly on `networkidle` on apps with SSE/WebSockets/polling (which hangs)
+✅ **Do** wait for an explicit observable UI state (`locator.wait_for(state='visible')` or a readiness attribute) before inspection, and use `tempfile.gettempdir()` for cross-platform scratch artifacts
 
 ## Best Practices
 

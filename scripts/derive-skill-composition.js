@@ -20,8 +20,8 @@
  *
  * The implementation is read-only: it never modifies SKILL.md files,
  * never adds frontmatter, and never mutates the panel-of-experts
- * SKILL.md (a `composes:` frontmatter approach was rejected as a
- * context-rot trap and is not used).
+ * SKILL.md (per Sprint 2.x panel D guidance — `composes:` frontmatter
+ * was an explicit context-rot trap and is not used).
  */
 
 "use strict";
@@ -40,31 +40,19 @@ const PANEL_SKILL_REL = path.join(
 
 // Source skills whose nextSteps[] expansions follow transitive edges.
 // Anything outside this allowlist stops at direct edges only.
-//
-// The ADAPT chain (`to-prd -> to-issues -> tdd -> pr-manager`) and the
-// bug-triage flow (`triage-bug -> ...`) are allowlisted source skills so
-// their nextSteps[] expansions traverse the multi-hop chain instead of
-// stopping at the first direct edge. Cycle-rejection-on-insert keeps
-// these sources from poisoning the graph if a future SKILL.md
-// introduces a back-edge.
 const TRANSITIVE_CLOSE_EXPAND = new Set([
-  "release-readiness",
-  "repo-ingestor",
   "docs-architect",
-  "orch-review",
+  "repo-ingestor",
   "orch-plan",
-  "tool-governance",
   "orch-refactor",
-  "to-issues",
-  "tdd",
-  "pr-manager",
-  "triage-bug"
+  "orch-review",
+  "tool-governance"
 ]);
 
 // Cap the BFS expansion depth even within the allowlist.
 const MAX_DEPTH = 5;
 
-// Token-cost heuristic. Approximates token cost of a SKILL.md
+// Wave 0d-f token-cost heuristic. Approximates token cost of a SKILL.md
 // body using a 4-chars-per-token heuristic, capped at TOKEN_COST_MAX so
 // single pathological skills cannot dominate the soft budget. Consumers
 // (src/index.ts) use this to skip auto-activations that would blow the
@@ -82,8 +70,8 @@ const SKIP_DIRS = new Set([
   "themes",
   "assets",
   "scripts",
-  // Vendored upstream submodules (e.g., SKILLS/upstream/mattpocock-skills/).
-  // The composition graph only edges between EVOKORE-curated SKILL.md bodies;
+  // Skip vendored upstream submodules.
+  // Composition edges connect curated SKILL.md bodies only;
   // raw upstream skills are surfaced exclusively via adapter SKILL.md files
   // that live in EVOKORE category dirs.
   "upstream"
@@ -299,7 +287,7 @@ function scanInvocations(content) {
 }
 
 /**
- * DFS reachability check used for cycle-rejection-on-insert.
+ * Wave 0d-f — DFS reachability check used for cycle-rejection-on-insert.
  * Returns true if `to` is reachable from `from` following the current
  * directed adjacency. Edges that would close a cycle (i.e. inserting
  * `from -> to` when `to` already reaches `from`) are recorded under
@@ -323,7 +311,7 @@ function canReach(from, to, adj) {
 }
 
 /**
- * token-cost estimate for a SKILL.md body. Uses a simple
+ * Wave 0d-f — token-cost estimate for a SKILL.md body. Uses a simple
  * chars/4 heuristic and caps at TOKEN_COST_MAX. Returns 0 for empty or
  * non-string content.
  */
@@ -403,7 +391,7 @@ function buildGraph(rootDir, options) {
   const skillFiles = findSkillFiles(rootDir);
   const knownSkills = new Map(); // skillName -> file
   const fileToSkill = new Map();
-  // source-skill token-cost lookup, used to stamp every
+  // Wave 0d-f: source-skill token-cost lookup, used to stamp every
   // emitted edge with `tokenCostEstimate` so the runtime can apply soft
   // budget gating without re-reading SKILL.md bodies.
   const sourceTokenCost = new Map();
@@ -440,7 +428,7 @@ function buildGraph(rootDir, options) {
   const directAdj = new Map();
   const warnings = [];
   const seenEdgeKey = new Set();
-  // cycle-rejection-on-insert log. When inserting `from -> to`
+  // Wave 0d-f: cycle-rejection-on-insert log. When inserting `from -> to`
   // would close a cycle (i.e. `to` already reaches `from` in the
   // adjacency built so far), the edge is dropped here instead of
   // making it into `directEdges`. The dropped record is surfaced
@@ -459,7 +447,7 @@ function buildGraph(rootDir, options) {
       if (!knownSkills.has(target)) continue;
       const key = `${sourceName}->${target}`;
       if (seenEdgeKey.has(key)) continue;
-      // cycle-rejection-on-insert. If the target already
+      // Wave 0d-f: cycle-rejection-on-insert. If the target already
       // reaches the source via existing direct edges, accepting this
       // new edge would close a cycle. Record the rejection and skip.
       if (canReach(target, sourceName, directAdj)) {
@@ -534,7 +522,7 @@ function buildGraph(rootDir, options) {
     mandatoryInjectionPoints,
     transitiveCloseExpand: Array.from(TRANSITIVE_CLOSE_EXPAND),
     maxDepth: MAX_DEPTH,
-    // edges dropped because they would close a cycle on
+    // Wave 0d-f: edges dropped because they would close a cycle on
     // insert. Empty array on a healthy graph.
     _rejected_cycles: rejectedCycles
   };

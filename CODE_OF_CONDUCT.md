@@ -16,7 +16,7 @@ If you experience or witness behavior that violates this Code of Conduct,
 report it privately to the project owner:
 
 - **Project contact:** [@mattmre](https://github.com/mattmre) via
-  [GitHub private vulnerability reporting](https://github.com/mattmre/EVOKORE-MCP-PUBLIC/security/advisories/new)
+  [GitHub private vulnerability reporting](https://github.com/mattmre/EVOKORE-MCP/security/advisories/new)
   (use this channel for confidential reports — it is the only private channel
   guaranteed to reach the maintainer).
 

@@ -4,9 +4,11 @@ description: List open tasks with priorities, status, and acceptance criteria
 category: Orchestration Framework
 metadata:
   version: "1.0"
-  source: "Agent33"
+  source: "evokore-orchestration"
   original_command: "/tasks"
   tags: ["orchestration", "command", "tasks", "priorities", "tracking"]
+model: haiku
+routing-task: summarization
 ---
 
 # Orchestration Tasks

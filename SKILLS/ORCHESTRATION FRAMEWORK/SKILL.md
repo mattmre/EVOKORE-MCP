@@ -4,8 +4,10 @@ description: Core orchestration framework for model-agnostic multi-agent workflo
 category: Orchestration Framework
 metadata:
   version: "1.0"
-  source: "Agent33"
+  source: "evokore-orchestration"
   tags: ["orchestration", "multi-agent", "handoff", "policy", "governance"]
+model: sonnet
+routing-task: coding
 ---
 
 # Orchestration Framework
@@ -84,3 +86,8 @@ The Align-Execute-Prove (AEP) workflow is the core operating model:
 4. Use spec-first workflow: complete `handoff-protocol/SPEC_FIRST_CHECKLIST.md`
 5. Capture evidence: use `handoff-protocol/EVIDENCE_CAPTURE.md`
 6. Wrap session: complete `handoff-protocol/SESSION_WRAP.md`
+
+## Curated Orchestration Additions (v3.2.0)
+
+- [cross-model-software-factory/SKILL.md](cross-model-software-factory/SKILL.md) — Five-tier cross-model software factory (advisory/judge tier, multi-round council, wave coordinator, disjoint swarms, and mandatory cross-family validation).
+- [compound-lesson-capture/SKILL.md](compound-lesson-capture/SKILL.md) — Batched end-of-session lesson distillation promoting verified root causes up the Durability Ladder under human approval.

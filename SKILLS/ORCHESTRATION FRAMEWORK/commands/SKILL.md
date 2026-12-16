@@ -4,9 +4,11 @@ description: Registry and index of all orchestration command skills
 category: Orchestration Framework
 metadata:
   version: "1.0"
-  source: "Agent33"
+  source: "evokore-orchestration"
   original_command: "COMMAND_REGISTRY"
   tags: ["orchestration", "commands", "registry", "index"]
+model: haiku
+routing-task: summarization
 ---
 
 # Orchestration Command Registry
@@ -21,17 +23,21 @@ This registry defines all available orchestration command skills. Each command i
 | `orch-tasks` | List and manage open tasks with priorities | [orch-tasks/SKILL.md](orch-tasks/SKILL.md) |
 | `orch-verify` | Capture verification evidence for current task | [orch-verify/SKILL.md](orch-verify/SKILL.md) |
 | `orch-handoff` | Generate session wrap summaries | [orch-handoff/SKILL.md](orch-handoff/SKILL.md) |
-| `orch-plan` | Create approval-gated implementation plans | [orch-plan/SKILL.md](orch-plan/SKILL.md) |
+| `orch-plan` | Write the plan and continue when the session skill flow covers the hop | [orch-plan/SKILL.md](orch-plan/SKILL.md) |
 | `orch-review` | Trigger code review with risk routing | [orch-review/SKILL.md](orch-review/SKILL.md) |
 | `orch-tdd` | RED/GREEN/REFACTOR workflow entry point | [orch-tdd/SKILL.md](orch-tdd/SKILL.md) |
 | `orch-build-fix` | Diagnose and fix build/test failures | [orch-build-fix/SKILL.md](orch-build-fix/SKILL.md) |
 | `orch-refactor` | Dead code cleanup and refactoring | [orch-refactor/SKILL.md](orch-refactor/SKILL.md) |
 | `orch-docs` | Documentation synchronization | [orch-docs/SKILL.md](orch-docs/SKILL.md) |
 | `orch-e2e` | Generate and run E2E test suites | [orch-e2e/SKILL.md](orch-e2e/SKILL.md) |
+| `orch-panel` | Run domain-specific panel-of-experts reviews | [orch-panel/SKILL.md](orch-panel/SKILL.md) |
+| `orch-research` | Structured repository and technical feasibility research | [orch-research/SKILL.md](orch-research/SKILL.md) |
+| `agent-spawn` | Scoped delegation brief for sub-agent workers | [agent-spawn/SKILL.md](agent-spawn/SKILL.md) |
+| `workflow-run` | Execute structured multi-step workflow templates | [workflow-run/SKILL.md](workflow-run/SKILL.md) |
 
 ## Schema
 
-Each command skill follows this schema:
+Optional command specification template (command `SKILL.md` files use standard YAML frontmatter `name`/`description` plus any of these fields as needed):
 
 ```yaml
 id: string           # Unique identifier (orch-prefixed)
@@ -53,10 +59,10 @@ outputs:             # Produced artifacts
 
 ### Invocation
 
-Commands are invoked by referencing the skill name:
+Commands are invoked by referencing the skill name (`orch-{command}`, `agent-spawn`, or `workflow-run`):
 
 ```
-orch-{command} [required-args] [optional-args]
+<command-skill-name> [required-args] [optional-args]
 ```
 
 ### Standard Outputs

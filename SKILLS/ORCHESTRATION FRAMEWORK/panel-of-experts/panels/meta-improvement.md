@@ -15,6 +15,8 @@ resolutionHints:
 
 # Meta-Improvement Panel (Optional Cycle)
 
+Follow the [panel operating contract](../PANEL_OPERATING_INSTRUCTIONS.md) for the selected scope. Roster selections, questions, pairings and templates are illustrative lenses, not required phases or output quotas. Distinguish simulated perspectives from independent executions; report skipped work honestly and retain actual user/repository-required reviews. Assess feasibility here; separate investigation needs a named unresolved unknown or governing acceptance requirement.
+
 ## Purpose
 
 An optional post-cycle step that reviews the expert personas, panel composition, and workflow execution after a panel review completes. Identifies improvement areas in the experts' narratives, coverage gaps, and workflow bottlenecks.
@@ -63,7 +65,7 @@ The Meta-Improvement Panel uses a dedicated set of reviewers who evaluate the pa
 - **Panel Used:** [which domain panel ran]
 - **Artifact Reviewed:** [what was reviewed]
 - **Panel Report:** [the convergence report]
-- **Feasibility Report:** [if applicable]
+- **Feasibility Report:** [actual report reference if performed; otherwise skipped and reason]
 - **Time Spent:** [approximate — quick/standard/extended]
 - **User Feedback:** [any user reaction to the panel output]
 ```
@@ -75,7 +77,7 @@ The Meta-Improvement Panel uses a dedicated set of reviewers who evaluate the pa
 - Was the expert's "lens" actually different from other panelists, or did they overlap?
 - Did the expert's "known biases" manifest? Were they acknowledged or did they silently skew findings?
 - Is the expert's background current enough for this domain? (e.g., a "cloud architect" persona that still thinks in VMs)
-- Were the challenge prompts actually used? Did they surface insights?
+- Did any selected challenge prompts surface insights? Unused prompts are not a defect by themselves.
 
 **Output per persona:**
 ```yaml
@@ -91,7 +93,7 @@ coverage_gap_found: [something they should have caught but didn't]
 ### Step 2: Panel Composition Review
 
 **Dr. Helena Marsh evaluates group dynamics:**
-- Was there genuine disagreement or false consensus?
+- Was agreement evidence-based, or did it hide a material unresolved conflict?
 - Did the challenge phase produce new insights or just restate positions?
 - Was the Devil's Advocate actually contrarian, or did they agree with extra steps?
 - Were there perspectives missing that would have changed the outcome?
@@ -116,7 +118,7 @@ recommended_panel_changes:
 - Which steps could be parallelized or combined?
 - Was the CONVENE step actually useful, or was the default "all experts" always used?
 - Did the CHALLENGE phase add insights beyond the SOLO phase?
-- Was the FEASIBILITY gate informative or rubber-stamp?
+- If separate feasibility ran, did it resolve its named unknown or meet the governing acceptance requirement? If skipped, record that.
 - What was the information density of the final report? (signal-to-noise ratio)
 
 **Output:**
@@ -165,17 +167,17 @@ output_quality: [signal-to-noise ratio assessment]
 ### Quality Metrics
 - Unique findings per expert: [distribution]
 - Challenge phase value-add: [high/medium/low]
-- Feasibility gate accuracy: [were verdicts useful?]
+- Separate feasibility, if performed: [reason, evidence, usefulness; otherwise skipped]
 - Report signal-to-noise: [ratio assessment]
 ```
 
 ## When to Invoke
 
-**DO invoke when:**
+**Consider for the selected improvement scope when:**
 - A panel review missed something obvious in hindsight
 - The user expressed that the panel output wasn't useful enough
 - A new domain or technology has emerged that existing experts don't cover
-- It's been 5+ review cycles since the last meta-improvement
+- New evidence since the last review identifies a material workflow or expertise gap
 - You're about to start a major new project and want to tune the experts
 
 **DO NOT invoke when:**
@@ -187,7 +189,7 @@ output_quality: [signal-to-noise ratio assessment]
 ## Applying Improvements
 
 Meta-improvement recommendations should be:
-1. **Reviewed by the user** before applying — persona changes affect all future reviews
+1. **Within authorized scope** — persona changes affect future reviews; retain any actual user/repository acceptance requirement
 2. **Applied incrementally** — change one or two personas at a time, not the whole roster
 3. **Tested** — run the improved panel on the same artifact and compare output quality
 4. **Versioned** — update the `version` field in affected panel skill files

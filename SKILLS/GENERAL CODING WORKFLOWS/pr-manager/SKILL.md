@@ -1,81 +1,48 @@
 ---
 name: pr-manager
-description: Review, test, lint, and prepare smart merges for all open and
-  closed PRs, verifying features and documenting technical debt.
+description: Use when reviewing, testing, linting, or preparing a merge for an open or closed PR — run the local gate, keep Actions out of the merge decision, and document debt honestly.
+model: sonnet
+routing-task: coding
 ---
 
 # PR Manager
 
-This skill manages outstanding PRs, ensuring code quality, feature completeness, and smart merging without losing context or code.
+Operator OS for PRs. Do **not** wait on GitHub Actions. Do **not** invent work to fill a review.
 
-## Core Workflows
+## When to use this skill
 
-### 1. PR Review and Merge Preparation
-- We have a large amount of outstanding and open PRs.
-- Use agentic orchestration to complete implementation of these items to prevent context rot.
-- Provide agents with instructions and plans as needed, then dispose of the agent and use a fresh one.
-- **Before Implementation**: Research and plan/architect all features. Coordinate analysis of current research and docs within the repo. If new research is done, save it to the `docs` folder.
-- **Review Each PR**: Check for comments, test/lint, and prepare for merge. Address and fix comments as needed. Update the PR once complete.
-- **Merge Smartly**: Analyze as you go, test final before the final merge to main. Do not lose any coding we have; be as safe as possible.
-- **Tracking**: Keep track of the session log and agents' work so we can track and monitor. Post a PR update for each so we can review.
+Use when the user asks to review, land, or clean a PR, or when session-wrap says uncommitted work needs a PR.
 
-### 2. Verification of Phase Features and Wiring
-- Examine the feature requirements for each OPEN PR AND CLOSED PR.
-- Verify the features were implemented or appear to be fully wired and flushed out.
-- Prevent inline failures not explicitly exposed by the agents or models that would cause extensive re-writes.
-- Produce a report of findings based on severity. Use multiple agents and orchestrate as needed to expedite.
+## Executable checklist (run these)
 
-### 3. Verification of Technical Deferment
-- Do a sweep using multiple agents on all closed PRs AND open PRs for:
-  - Technical deferment
-  - Technical debt
-  - Features that were not implemented
-  - Any other issues noted in PR comments
-- Ensure each PR is reviewed by Gemini if it hasn't been.
-- Add these findings to the ARCH-AEP findings so we can remediate and tackle them all at once.
+1. **Local gate (canonical):**
+   ```bash
+   npm run ci:local
+   ```
+   or at least: `npm run build` + `python3 scripts/smoke_pipeline.py` + targeted `npx vitest run` on files you touched.
+   Actions / self-hosted runners are **not** a merge gate.
 
-## Risk-Based Review Routing
+2. **Damage-control:** do not force-push protected refs, do not `git clean -fdx`, do not rewrite `main`. Use `.commit-msg.txt` + `git commit -F` if the hook false-positives on commit text.
 
-Adapted from Agent33's risk trigger framework. When a PR touches certain areas, it must be routed to the appropriate specialist reviewer before merge.
+3. **PR body** must include the repo sections: `## Description`, `## Type of Change`, `## Testing`, `## Evidence`. If claiming complete: `EVIDENCE:` and `SMOKE:` pointing at **runtime** commands, plus `## Brutal Honesty` (stubs, partials, untested paths).
 
-### When Security Review Is Mandatory
+4. **Risk routing** (block merge until done):
+   - Auth / tokens / RBAC / crypto / secrets → security pass
+   - Schema / migrations → call it out; do not silent-migrate
+   - 10+ files or public API → architecture note in the PR
 
-Route to security reviewer (or invoke `security-review` skill) when the PR includes any of:
+5. **Comments:** fix or explicitly defer with `DEFERRED_SCOPE` / next-session. Do not close threads with “later” and no row.
 
-- **Authentication/authorization changes**: Login flows, session management, token handling, RBAC modifications
-- **Input validation changes**: User-facing input parsing, sanitization logic, allowlist/blocklist updates
-- **Secrets handling**: Any code that reads, writes, rotates, or references API keys, tokens, or credentials
-- **Cryptographic changes**: Encryption, hashing, signing, or certificate management
-- **Prompt injection exposure**: Processing untrusted external content, passing user content to tool invocations, modifying system prompts dynamically
+6. **Merge:** only after local gate green. Squash-merge is this repo’s norm; local branch will not be an ancestor — `git branch -D` after GitHub squash, not `-d`.
 
-### When DBA Review Is Needed
+## Non-goals
 
-Route to database/schema reviewer when the PR includes:
+Do not file issues/PRs from agent worktrees unless `EVOKORE_AUTO_FILE_PRS=true`. Do not add the `security` / `release` labels without operator OK.
 
-- **Schema changes**: Table creation, column additions/removals, index modifications, migration files
-- **Data model changes**: ORM model updates, relationship changes, constraint modifications
-- **Query changes**: New queries against production data, query optimization, raw SQL
+## Per-PR Merge Gate Checklist
 
-### When Architecture Review Is Needed
-
-Route to architecture reviewer when the PR includes:
-
-- **Public API surface changes**: New endpoints, changed request/response schemas, removed endpoints
-- **CI/CD or deployment changes**: Pipeline modifications, Dockerfile changes, infrastructure-as-code updates
-- **Large refactors**: Changes touching 10+ files or restructuring module boundaries
-- **New dependencies**: Adding packages to `package.json`, `requirements.txt`, or lockfiles
-
-### Risk Trigger Reference Table
-
-| Trigger Category | Specific Triggers | Required Reviewer | Block Merge? |
-|-----------------|-------------------|-------------------|--------------|
-| **Security/Auth/Crypto** | Auth flows, session mgmt, token handling, encryption | Security | Yes |
-| **Input Validation** | User input parsing, sanitization, allowlists | Security | Yes |
-| **Secrets Handling** | API keys, tokens, vault config, credential rotation | Security | Yes |
-| **Schema/Data Model** | Migrations, ORM models, constraints, indexes | DBA | Yes |
-| **Public API/Interface** | New endpoints, schema changes, removed routes | Architecture | Yes |
-| **CI/CD/Deployment** | Pipelines, Dockerfiles, IaC | Architecture | Yes |
-| **Large Refactor** | 10+ files changed, module restructuring | Architecture | Recommended |
-| **Supply Chain** | New deps, lockfile changes, build scripts | Security | Recommended |
-| **Prompt Injection** | Untrusted content processing, dynamic prompts | Security | Yes |
-| **Sandbox/Permissions** | Tool approvals, elevated permissions, network access | Security | Yes |
+Before recommending any PR as ready to merge, verify and record at the exact head commit SHA:
+- Clean diff scoped to the stated task with zero unintended files, secrets, PII, or CRLF regressions.
+- Local build, typecheck, and affected test suites run and passing (explicitly list any check not performed).
+- Independent review (ideally cross-model via `cross-model-software-factory` or fresh reviewer session) recorded as `PASS`.
+- Explicit human operator approval obtained before merging, tagging, or deleting branches.

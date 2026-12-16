@@ -1,14 +1,15 @@
 import fs from "fs/promises";
 import path from "path";
-import os from "os";
 import { Tool } from "@modelcontextprotocol/sdk/types.js";
+import { resolveEvokoreHome } from "./evokoreHome";
+import { atomicReplace, readFileRetry } from "./atomicReplace";
 
 /**
  * Resolve the telemetry directory at call time so tests can redirect writes
  * via EVOKORE_TELEMETRY_DIR without having to reset the require cache.
  */
 function resolveTelemetryDir(): string {
-  return process.env.EVOKORE_TELEMETRY_DIR ?? path.join(os.homedir(), ".evokore", "telemetry");
+  return process.env.EVOKORE_TELEMETRY_DIR ?? path.join(resolveEvokoreHome(), "telemetry");
 }
 
 function resolveMetricsFile(): string {
@@ -45,6 +46,24 @@ export interface TelemetryMetrics {
     failureCount: number;
     rateLimitedCount: number;
   };
+
+  /**
+   * CA-06: occupancy-oriented gauges for self-host (tool success / GPU).
+   * Optional; null GPU when unset. Does not include PII.
+   */
+  occupancy?: {
+    modelProfile: string;
+    contextWindowTokens: number;
+    /**
+     * Count of successful MCP tool calls (proxy for fleet work units).
+     * Not LLM token usage and not a secret. Alias of toolSuccessCount.
+     */
+    modelCallCount: number;
+    /** Honest name for the same counter as modelCallCount. */
+    toolSuccessCount: number;
+    gpuUtilPercent: number | null;
+    gpuMemoryUsedMiB: number | null;
+  };
 }
 
 /**
@@ -67,7 +86,7 @@ interface LatencyAccumulator {
  * - Exposed via get_telemetry and reset_telemetry native tools.
  */
 /** Current telemetry schema version. Increment when TelemetryMetrics shape changes. */
-const TELEMETRY_VERSION = 2;
+const TELEMETRY_VERSION = 3;
 
 export class TelemetryManager {
   private enabled: boolean;
@@ -106,10 +125,81 @@ export class TelemetryManager {
   private authFailure: number = 0;
   private authRateLimited: number = 0;
 
+  // CA-06 occupancy counters (aggregate only)
+  private modelCallCount: number = 0;
+  private lastGpuUtilPercent: number | null = null;
+  private lastGpuMemoryUsedMiB: number | null = null;
+  private lastGpuPollAt: number = 0;
+
   constructor(flushIntervalMs: number = DEFAULT_FLUSH_INTERVAL_MS) {
     this.enabled = process.env.EVOKORE_TELEMETRY === "true";
     this.startTime = new Date().toISOString();
     this.flushIntervalMs = flushIntervalMs;
+  }
+
+  /**
+   * CA-06: record a successful tool call as a fleet work-unit proxy.
+   * Name kept for API stability; semantics are tool-success count, not LLM tokens.
+   */
+  recordModelCall(n: number = 1): void {
+    if (!this.enabled) return;
+    this.modelCallCount += Math.max(0, Math.floor(n));
+  }
+
+  /** Alias with honest naming — same counter as recordModelCall. */
+  recordToolSuccess(n: number = 1): void {
+    this.recordModelCall(n);
+  }
+
+  /** CA-06: update last-seen GPU occupancy snapshot (no host identity). */
+  recordGpuOccupancy(utilPercent: number | null, memoryUsedMiB: number | null): void {
+    if (!this.enabled) return;
+    this.lastGpuUtilPercent =
+      utilPercent != null && Number.isFinite(utilPercent) ? utilPercent : this.lastGpuUtilPercent;
+    this.lastGpuMemoryUsedMiB =
+      memoryUsedMiB != null && Number.isFinite(memoryUsedMiB)
+        ? memoryUsedMiB
+        : this.lastGpuMemoryUsedMiB;
+  }
+
+  /**
+   * Opportunistic GPU poll for self-host fleets. Opt-in via
+   * EVOKORE_TELEMETRY_GPU=true. Throttled to once per 15s; never throws.
+   * Uses nvidia-smi CSV (same probe as an optional host-health probe script).
+   */
+  maybeRefreshGpuOccupancy(): void {
+    if (!this.enabled) return;
+    if (String(process.env.EVOKORE_TELEMETRY_GPU || "").toLowerCase() !== "true") {
+      return;
+    }
+    const now = Date.now();
+    if (this.lastGpuPollAt && now - this.lastGpuPollAt < 15_000) return;
+    this.lastGpuPollAt = now;
+    try {
+      // Lazy require so non-GPU hosts never pay the cost at import time.
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const { execFileSync } = require("node:child_process") as typeof import("node:child_process");
+      const out = execFileSync(
+        "nvidia-smi",
+        [
+          "--query-gpu=utilization.gpu,memory.used",
+          "--format=csv,noheader,nounits",
+        ],
+        { encoding: "utf8", timeout: 3000, stdio: ["ignore", "pipe", "ignore"] }
+      ).trim();
+      if (!out) return;
+      const first = out.split(/\r?\n/).filter(Boolean)[0];
+      if (!first) return;
+      const [utilRaw, memRaw] = first.split(",").map((s) => s.trim());
+      const util = Number(utilRaw);
+      const mem = Number(memRaw);
+      this.recordGpuOccupancy(
+        Number.isFinite(util) ? util : null,
+        Number.isFinite(mem) ? mem : null
+      );
+    } catch {
+      // GPU probe is best-effort; leave prior gauges as-is.
+    }
   }
 
   /**
@@ -219,6 +309,8 @@ export class TelemetryManager {
    * Get the current metrics snapshot.
    */
   getMetrics(): TelemetryMetrics {
+    const profile = process.env.EVOKORE_MODEL_PROFILE || "sonnet";
+    const window = Number(process.env.EVOKORE_CONTEXT_WINDOW);
     return {
       telemetryVersion: TELEMETRY_VERSION,
       toolCallCount: this.toolCallCount,
@@ -239,6 +331,15 @@ export class TelemetryManager {
         successCount: this.authSuccess,
         failureCount: this.authFailure,
         rateLimitedCount: this.authRateLimited,
+      },
+      occupancy: {
+        modelProfile: profile,
+        contextWindowTokens:
+          Number.isFinite(window) && window > 0 ? Math.floor(window) : 0,
+        modelCallCount: this.modelCallCount,
+        toolSuccessCount: this.modelCallCount,
+        gpuUtilPercent: this.lastGpuUtilPercent,
+        gpuMemoryUsedMiB: this.lastGpuMemoryUsedMiB,
       },
     };
   }
@@ -295,13 +396,30 @@ export class TelemetryManager {
       "# HELP evokore_uptime_milliseconds Telemetry runtime uptime in milliseconds.",
       "# TYPE evokore_uptime_milliseconds gauge",
       `evokore_uptime_milliseconds ${metrics.uptime}`,
+      // CA-06 occupancy (honest labels: tool success proxy + optional GPU)
+      "# HELP evokore_tool_success_total Successful MCP tool calls (CA-06 work-unit proxy; not LLM tokens).",
+      "# TYPE evokore_tool_success_total counter",
+      `evokore_tool_success_total ${metrics.occupancy?.toolSuccessCount ?? 0}`,
+      "# HELP evokore_gpu_util_percent Last nvidia-smi GPU utilization percent. -1 means not live (EVOKORE_TELEMETRY_GPU unset/false or no snapshot).",
+      "# TYPE evokore_gpu_util_percent gauge",
+      `evokore_gpu_util_percent ${
+        metrics.occupancy?.gpuUtilPercent != null ? metrics.occupancy.gpuUtilPercent : -1
+      }`,
+      "# HELP evokore_gpu_memory_used_mib Last nvidia-smi memory used MiB. -1 means not live (GPU poll off or no snapshot).",
+      "# TYPE evokore_gpu_memory_used_mib gauge",
+      `evokore_gpu_memory_used_mib ${
+        metrics.occupancy?.gpuMemoryUsedMiB != null ? metrics.occupancy.gpuMemoryUsedMiB : -1
+      }`,
+      "# HELP evokore_context_window_tokens Configured context window from EVOKORE_CONTEXT_WINDOW (0 if unset).",
+      "# TYPE evokore_context_window_tokens gauge",
+      `evokore_context_window_tokens ${metrics.occupancy?.contextWindowTokens ?? 0}`,
     ];
 
     return `${lines.join("\n")}\n`;
   }
 
   /**
-   * Reset all metrics to zero.
+   * Reset all metrics to zero (including CA-06 occupancy gauges).
    */
   async resetMetrics(): Promise<void> {
     this.toolCallCount = 0;
@@ -318,6 +436,11 @@ export class TelemetryManager {
     this.authSuccess = 0;
     this.authFailure = 0;
     this.authRateLimited = 0;
+
+    this.modelCallCount = 0;
+    this.lastGpuUtilPercent = null;
+    this.lastGpuMemoryUsedMiB = null;
+    this.lastGpuPollAt = 0;
 
     if (this.enabled) {
       await this.flushToDiskAsync();
@@ -369,19 +492,11 @@ export class TelemetryManager {
       }, null, 2);
 
       // Atomic write: write to a unique .tmp sibling, then rename into place.
-      // rename() is atomic on POSIX (and best-effort on Windows NTFS), so any
-      // reader sees either the prior snapshot or the new one -- never a
-      // partially written file. The PID + random suffix keeps concurrent
-      // writers from clobbering each other's temp file before rename.
-      const tmpFile = `${metricsFile}.${process.pid}.${Math.random().toString(36).slice(2)}.tmp`;
-      await fs.writeFile(tmpFile, data, "utf-8");
-      try {
-        await fs.rename(tmpFile, metricsFile);
-      } catch (renameErr) {
-        // Cleanup the orphan tmp file if rename failed; swallow cleanup errors.
-        await fs.unlink(tmpFile).catch(() => undefined);
-        throw renameErr;
-      }
+      // rename() is atomic, so any reader sees either the prior snapshot or the
+      // new one -- never a partial file. atomicReplace uses a unique pid+random
+      // tmp (concurrent writers never share it), retries a transient win32
+      // EPERM/EBUSY rename, and removes the tmp if the write or rename fails.
+      await atomicReplace(metricsFile, data);
     } catch (err: any) {
       console.error("[EVOKORE] Failed to flush telemetry metrics: " + (err?.message || err));
     }
@@ -396,7 +511,7 @@ export class TelemetryManager {
       const fileExists = await fs.access(metricsFile).then(() => true).catch(() => false);
       if (!fileExists) return;
 
-      const raw = await fs.readFile(metricsFile, "utf-8");
+      const raw = await readFileRetry(metricsFile, "utf-8");
       const data = JSON.parse(raw);
 
       if (typeof data.toolCallCount === "number") this.toolCallCount = data.toolCallCount;

@@ -4,8 +4,10 @@ description: JSON schemas for agent definitions, workflow configurations, and or
 category: Orchestration Framework
 metadata:
   version: "1.0"
-  source: "Agent33"
+  source: "evokore-orchestration"
   tags: ["orchestration", "schemas", "json-schema", "validation"]
+model: haiku
+routing-task: summarization
 ---
 
 # Orchestration Schemas

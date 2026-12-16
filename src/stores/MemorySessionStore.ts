@@ -8,20 +8,66 @@
  */
 
 import type { SessionState } from "../SessionIsolation";
-import type { SessionStore } from "../SessionStore";
+import {legacySessionUpgrade,sameLegacySession} from "../SessionStore";
+import { type VersionedSessionStore, type SessionVersion, serializeSessionState, deserializeSessionState, validateSessionVersion } from "../SessionStore";
 
-export class MemorySessionStore implements SessionStore {
+export class MemorySessionStore implements VersionedSessionStore {
   private sessions: Map<string, SessionState> = new Map();
 
-  async get(sessionId: string): Promise<SessionState | undefined> {
-    return this.sessions.get(sessionId);
+  async upgradeLegacyIfCurrent(sessionId: string, expected: SessionState, generation: string): Promise<boolean> {
+    const upgraded = legacySessionUpgrade(sessionId, expected, generation);
+    const current = this.sessions.get(sessionId);
+    if (!current || !sameLegacySession(current, expected)) return false;
+    this.sessions.set(sessionId, upgraded);
+    return true;
+  }
+
+  private snapshot(state: SessionState): SessionState {
+    return deserializeSessionState(JSON.parse(JSON.stringify(serializeSessionState(state))));
+  }
+
+  private matches(state: SessionState | undefined, expected: SessionVersion): boolean {
+    return !!state && state.generation === expected.generation && state.revision === expected.revision && state.tenantId === expected.tenantId;
+  }
+
+  async createIfAbsent(sessionId: string, state: SessionState): Promise<boolean> {
+    if (state.sessionId !== sessionId || state.revision !== 0) throw new Error("Invalid initial session version");
+    validateSessionVersion({ generation: state.generation!, revision: state.revision, tenantId: state.tenantId });
+    if (this.sessions.has(sessionId)) return false;
+    this.sessions.set(sessionId, this.snapshot(state));
+    return true;
+  }
+
+  async updateIfCurrent(sessionId: string, state: SessionState, expected: SessionVersion): Promise<boolean> {
+    validateSessionVersion(expected, true);
+    if (!this.matches(this.sessions.get(sessionId), expected)) return false;
+    if (state.revision !== expected.revision) return false;
+    if (state.sessionId !== sessionId || state.generation !== expected.generation || state.tenantId !== expected.tenantId) return false;
+    this.sessions.set(sessionId, this.snapshot({ ...state, revision: expected.revision + 1 }));
+    return true;
+  }
+
+  async deleteIfCurrent(sessionId: string, expected: SessionVersion): Promise<boolean> {
+    validateSessionVersion(expected);
+    if (!this.matches(this.sessions.get(sessionId), expected)) return false;
+    this.sessions.delete(sessionId);
+    return true;
+  }
+
+  async get(sessionId: string, tenantId?: string): Promise<SessionState | undefined> {
+    const state = this.sessions.get(sessionId);
+    return state && (tenantId === undefined || state.tenantId === tenantId) ? (state.generation ? this.snapshot(state) : state) : undefined;
   }
 
   async set(sessionId: string, state: SessionState): Promise<void> {
-    this.sessions.set(sessionId, state);
+    this.sessions.set(sessionId, state.generation ? this.snapshot(state) : state);
   }
 
-  async delete(sessionId: string): Promise<void> {
+  async delete(sessionId: string, tenantId?: string): Promise<void> {
+    if (tenantId !== undefined) {
+      const state = this.sessions.get(sessionId);
+      if (!state || state.tenantId !== tenantId) return;
+    }
     this.sessions.delete(sessionId);
   }
 

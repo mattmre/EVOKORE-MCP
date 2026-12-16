@@ -17,6 +17,8 @@ resolutionHints:
 
 # Wiring & UI Panel
 
+Follow the [panel operating contract](../PANEL_OPERATING_INSTRUCTIONS.md) for the selected scope. Roster selections, questions, pairings and templates are illustrative lenses, not required phases or output quotas. Distinguish simulated perspectives from independent executions; report skipped work honestly and retain actual user/repository-required reviews. Assess feasibility here; separate investigation needs a named unresolved unknown or governing acceptance requirement.
+
 ## Purpose
 
 Reviews frontend wiring, UI/UX architecture, component integration patterns, and visual system design. This panel catches issues that backend-focused reviews miss: broken user flows, inaccessible interactions, inconsistent visual language, state management tangles, and wiring that "works" technically but creates UX friction.
@@ -84,7 +86,7 @@ Critical for EVOKORE-MCP's growing surface area: dashboard UI, approval flows, s
 
 ### Step 1: CONVENE
 
-| Artifact Type | Active Experts |
+| Artifact Type | Suggested Lenses |
 |---|---|
 | Full UI feature | All 5 |
 | Component library/design system | Dante, Alex, Yuki |
@@ -105,7 +107,7 @@ Critical for EVOKORE-MCP's growing surface area: dashboard UI, approval flows, s
 - **Constraints:** [browser support, bundle budget, framework limits]
 ```
 
-### Step 3: SOLO — Independent Expert Reviews
+### Step 3: SOLO — Selected Domain Lenses
 
 **Nina Kowalska reviews:**
 - User flow completeness — happy path AND error/edge paths
@@ -139,7 +141,7 @@ Critical for EVOKORE-MCP's growing surface area: dashboard UI, approval flows, s
 - Color contrast — meets WCAG AA minimum (4.5:1 text, 3:1 UI)
 - Motion — respects prefers-reduced-motion? Essential animations only?
 - Form accessibility — labels, error association, required field indication
-- "Navigate this entire interface with VoiceOver/NVDA. What's announced? What's missing?"
+- "On the declared target, navigate with NVDA/JAWS (Windows), Orca (Linux), or VoiceOver (macOS). What's announced? What's missing? Record skipped native coverage."
 
 **Leo Castellano reviews:**
 - Data contract — does the UI expect data shapes the API actually provides?
@@ -150,7 +152,9 @@ Critical for EVOKORE-MCP's growing surface area: dashboard UI, approval flows, s
 - Stale data — what's the cache strategy? How does the user know data is fresh?
 - "Simulate 2 seconds of network latency on every request. Does the UI still feel usable?"
 
-### Step 4: CHALLENGE
+### Step 4: CHALLENGE — Illustrative Pairings
+
+Challenge material findings once; the pairings below are examples. Further rounds follow the operating contract.
 
 1. **Nina vs Dante:** "This needs a custom component" vs "Use the existing design system component"
 2. **Yuki vs Nina:** "This interaction needs to be keyboard-accessible" vs "The visual design doesn't accommodate focus indicators"
@@ -193,6 +197,6 @@ Critical for EVOKORE-MCP's growing surface area: dashboard UI, approval flows, s
 - [ ] WebSocket approval transport handles reconnection gracefully in UI
 - [ ] Session replay viewer handles large JSONL files without freezing
 - [ ] Evidence viewer presents structured data with clear hierarchy
-- [ ] CLI status output (`scripts/status.js`) is scannable in under 5 seconds
+- [ ] CLI status output (your project status-check script (if configured)) is scannable in under 5 seconds
 - [ ] HITL approval prompts show enough context for informed decisions
 - [ ] Dashboard auth prevents unauthorized session viewing

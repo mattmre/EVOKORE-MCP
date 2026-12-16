@@ -1,0 +1,85 @@
+{
+  "name": "master-workflow-555",
+  "version": "1.1.0",
+  "kind": "instruction-plan",
+  "description": "A bounded task checklist for the parent to follow using available authorized tools. This file is not executable workflow JSON.",
+  "runtime_contract": {
+    "dag_executor": false,
+    "guaranteed_delivery": false,
+    "resolve_workflow": "Returns skill instructions; does not schedule phases.",
+    "execute_skill": "Lists or executes code fences and exposes composition edges; does not run this plan.",
+    "orchestration_runner": "Consumes AgentSpec[] process definitions, not this instruction plan.",
+    "factory_workitem": "Separate durable owner-scoped records with registered workspaces, revisions and source versions.",
+    "panel_helper": "Prepares instructions and assembles receipts; does not execute LLMs, authenticate reviewers or persist reports."
+  },
+  "sources": {
+    "skill_manager": "src/SkillManager.ts",
+    "process_runner": "your project orchestration runner",
+    "factory": "src/FactoryWorkItemManager.ts",
+    "panel_helper": "scripts/panel-review-plan.js",
+    "acceptance": "your project verification policy"
+  },
+  "task_packet": {
+    "required_fields": ["objective", "task_epoch", "owner", "source_identity", "owned_paths", "tool_names", "permissions", "acceptance", "results"],
+    "integration_owner": "Name one parent responsible for reconciliation and authorized persistence.",
+    "tools": "Record actual registered names and permitted operations; roles do not override runtime permissions.",
+    "researcher_delivery": "Structured inline findings to the parent; the parent persists authorized results.",
+    "delayed_results": "Apply only to the originating objective, epoch and source identity.",
+    "holds": "Record current user holds and keep verification source frozen."
+  },
+  "phases": [
+    {
+      "id": "plan",
+      "name": "Plan",
+      "instruction": "Define the authorized objective, owned paths, concrete success contracts and integration owner.",
+      "evidence": ["scope", "acceptance", "source_identity"]
+    },
+    {
+      "id": "explore",
+      "name": "Explore",
+      "instruction": "Trace the affected producer/caller and dependencies; researchers return inline evidence and uncertainties.",
+      "evidence": ["source_references", "findings", "uncertainties"]
+    },
+    {
+      "id": "implement",
+      "name": "Implement",
+      "instruction": "Apply a coherent batch in owned paths; preserve unrelated work and isolate overlapping edits.",
+      "evidence": ["changed_paths", "source_identity"]
+    },
+    {
+      "id": "verify",
+      "name": "Verify",
+      "instruction": "Review the diff, then run affected behavior checks after the full freeze and release of test holds; preserve required independent review and canonical acceptance.",
+      "evidence": ["commands", "observable_effects", "failures", "platform_limits", "review_identity"]
+    },
+    {
+      "id": "handoff",
+      "name": "Handoff",
+      "instruction": "Return actual results and remaining work; the authorized parent persists them. Failed work has no guaranteed delivery callback.",
+      "evidence": ["contract_verdicts", "remaining_work", "next_action", "recoverable_job_ids"]
+    }
+  ],
+  "review_policy": {
+    "selection": "Task risk, repository policy and user request; no automatic panel count.",
+    "requested_depth": "Preserve explicit user depth; report unavailable helper capabilities instead of silently reducing it.",
+    "independence": "A fresh independent reviewer must differ from the implementer when required by repository acceptance.",
+    "skipped_review": "Record skipped work as not performed; never fabricate a review verdict or passing gate."
+  },
+  "acceptance": {
+    "policy": "local merge gate",
+    "evidence": ["actual source inspection", "production-path regressions", "canonical local build/test/smoke gate", "fresh independent reviewer PASS at the exact source commit"],
+    "verdicts": ["PASS", "FAIL", "PENDING"],
+    "required_failures": "Remain failures; skipped or unperformed required checks remain open.",
+    "numeric_scores": "Not acceptance authority.",
+    "quotas": "No fixed loop, check or PR count determines completion."
+  },
+  "authority": {
+    "grant_permissions": false,
+    "automatic_actions": [],
+    "publication": "Branch creation, commits, PRs, merge, push and release follow existing user authorization."
+  },
+  "results": {
+    "required_fields": ["source_identity", "contract_verdicts", "evidence", "remaining_work", "next_action"],
+    "reporter": "Parent using actual observed results; this file schedules nothing and guarantees no final callback."
+  }
+}

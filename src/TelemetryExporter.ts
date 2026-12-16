@@ -1,6 +1,7 @@
 import crypto from "crypto";
 import http from "http";
 import https from "https";
+import net from "net";
 import { TelemetryManager } from "./TelemetryManager";
 import { WebhookManager } from "./WebhookManager";
 import { assertResolvesPublic, isPrivateAddress } from "./httpUtils";
@@ -190,13 +191,23 @@ export class TelemetryExporter {
 
   // ---- Private ----
 
+  /** CA-05: allow loopback/private when scoped local export is on. */
+  private allowPrivateTelemetry(env: NodeJS.ProcessEnv = process.env): boolean {
+    return (
+      env.EVOKORE_TELEMETRY_EXPORT_LOCAL === "true" ||
+      env.EVOKORE_HTTP_ALLOW_PRIVATE === "true"
+    );
+  }
+
   private isValidUrl(url: string): boolean {
     try {
       const parsed = new URL(url);
       if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return false;
-      // SSRF protection: block private/loopback/link-local addresses to prevent
-      // telemetry data from being exfiltrated to internal endpoints.
-      if (isPrivateAddress(parsed.hostname)) return false;
+      // SSRF protection: block private/loopback unless scoped local export
+      // (EVOKORE_TELEMETRY_EXPORT_LOCAL) or global private allow is set (CA-05).
+      if (isPrivateAddress(parsed.hostname) && !this.allowPrivateTelemetry()) {
+        return false;
+      }
       return true;
     } catch {
       return false;
@@ -272,14 +283,19 @@ export class TelemetryExporter {
   }
 
   private async deliver(payload: TelemetryExportPayload): Promise<DeliveryResult> {
-    const allowPrivate = process.env.EVOKORE_HTTP_ALLOW_PRIVATE === "true";
+    const allowPrivate = this.allowPrivateTelemetry();
+    let url: URL;
+    try {
+      url = new URL(this.exportUrl!);
+    } catch (err: any) {
+      return { success: false, error: err?.message || String(err) };
+    }
 
-    // SEC-04: re-validate hostname at delivery time. The startup `isValidUrl`
-    // check only inspects the literal name; this resolves DNS and rejects if
-    // the hostname now points at a private/loopback address (rebinding defense).
+    // SEC-04: resolve once and connect to that address. A second lookup at
+    // connect time would reopen the DNS-rebinding window httpGet already closes.
+    let pinnedAddress: string | undefined;
     if (!allowPrivate) {
       try {
-        const url = new URL(this.exportUrl!);
         if (isPrivateAddress(url.hostname)) {
           return {
             success: false,
@@ -288,7 +304,11 @@ export class TelemetryExporter {
               url.hostname,
           };
         }
-        await assertResolvesPublic(url.hostname);
+        const resolved = await assertResolvesPublic(url.hostname);
+        pinnedAddress = resolved[0]?.address;
+        if (!pinnedAddress) {
+          return { success: false, error: "DNS lookup returned no addresses for " + url.hostname };
+        }
       } catch (err: any) {
         return { success: false, error: err?.message || String(err) };
       }
@@ -305,7 +325,6 @@ export class TelemetryExporter {
 
       try {
         const body = JSON.stringify(payload);
-        const url = new URL(this.exportUrl!);
         const timestamp = Math.floor(Date.now() / 1000);
 
         const headers: Record<string, string> = {
@@ -323,8 +342,8 @@ export class TelemetryExporter {
           );
         }
 
-        const options: http.RequestOptions = {
-          hostname: url.hostname,
+        const options: http.RequestOptions & { servername?: string } = {
+          hostname: pinnedAddress ?? url.hostname,
           port: url.port || (url.protocol === "https:" ? 443 : 80),
           path: url.pathname + url.search,
           method: "POST",
@@ -332,6 +351,15 @@ export class TelemetryExporter {
           timeout: DELIVERY_TIMEOUT_MS,
           agent: url.protocol === "https:" ? this.httpsAgent : this.httpAgent,
         };
+        if (pinnedAddress) {
+          headers.Host = url.host;
+          const bareHost = url.hostname.startsWith("[") && url.hostname.endsWith("]")
+            ? url.hostname.slice(1, -1)
+            : url.hostname;
+          if (url.protocol === "https:" && net.isIP(bareHost) === 0) {
+            options.servername = url.hostname;
+          }
+        }
 
         const transport = url.protocol === "https:" ? https : http;
 

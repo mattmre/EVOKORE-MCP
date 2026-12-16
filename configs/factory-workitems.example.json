@@ -1,0 +1,38 @@
+{
+  "factory": {
+    "operatorPrincipal": "YOUR_LOCAL_OPERATOR_ID",
+    "workspaces": {
+      "project": {
+        "owner": "YOUR_LOCAL_OPERATOR_ID",
+        "root": "/path/to/project",
+        "generation": "registration-1"
+      }
+    },
+    "dispatchBindings": {
+      "verify-tests": {
+        "workspaceId": "project",
+        "workspaceGeneration": "registration-1",
+        "transports": [
+          "stdio"
+        ],
+        "stages": [
+          "verify"
+        ],
+        "workerType": "test_run",
+        "modelRole": "verify",
+        "maxAttempts": 1,
+        "testFiles": [
+          "tests/factory-verification.test.ts"
+        ],
+        "timeoutMs": 60000,
+        "criteriaChecks": [
+          {
+            "criterionId": "tests",
+            "check": "test-file",
+            "path": "tests/factory-verification.test.ts"
+          }
+        ]
+      }
+    }
+  }
+}

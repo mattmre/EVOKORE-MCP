@@ -18,6 +18,8 @@ resolutionHints:
 
 # Observability & Monitoring Design Panel
 
+Follow the [panel operating contract](../PANEL_OPERATING_INSTRUCTIONS.md) for the selected scope. Roster selections, questions, pairings and templates are illustrative lenses, not required phases or output quotas. Distinguish simulated perspectives from independent executions; report skipped work honestly and retain actual user/repository-required reviews. Assess feasibility here; separate investigation needs a named unresolved unknown or governing acceptance requirement.
+
 ## Panel Composition
 
 | Expert | Role | Primary Lens |
@@ -57,7 +59,7 @@ Evaluate alerting rules for actionability, noise-to-signal ratio, and runbook co
 
 ### Step 1: CONVENE -- Select Mode and Experts
 
-| Mode | Active Experts |
+| Mode | Suggested Lenses |
 |---|---|
 | New Service Instrumentation | Fatima, Chen, Ingrid (Ops) |
 | SLO/SLI Definition Review | Derek, Fatima, Ingrid (Ops) |
@@ -103,7 +105,7 @@ Evaluate alerting rules for actionability, noise-to-signal ratio, and runbook co
 - **Notification Channels:** [PagerDuty, Slack, email, etc.]
 ```
 
-### Step 3: SOLO -- Independent Expert Reviews
+### Step 3: SOLO -- Selected Domain Lenses
 
 **Fatima Al-Zahra (Observability Architect) reviews:**
 - Signal completeness -- can you answer "why is this request slow?" using only the existing instrumentation?
@@ -145,9 +147,9 @@ Evaluate alerting rules for actionability, noise-to-signal ratio, and runbook co
 - Span naming -- are span names descriptive and consistent, or generic ("HTTP request", "DB query")?
 - "Find me a trace where latency exceeded your P99. Can you identify the bottleneck from the trace alone, without looking at logs or metrics?"
 
-### Step 4: CHALLENGE -- Cross-Expert Debate
+### Step 4: CHALLENGE — Illustrative Pairings
 
-Key challenges for this panel:
+Challenge material findings once; the pairings below are examples. Further rounds follow the operating contract.
 
 1. **Fatima vs Derek:** "Instrument everything so we can debug any issue" vs "Only instrument what serves an SLI -- everything else is cost without purpose"
 2. **Ingrid (Ops) vs Derek:** "Delete this noisy alert -- it has a 40% false positive rate" vs "That alert covers an SLO breach condition -- it stays, but we need to fix the threshold"
@@ -193,9 +195,9 @@ Key challenges for this panel:
 1. [Expert] argued [position] -- [rationale]
 ```
 
-### Step 6: FEASIBILITY -> DELIVER
+### Step 6: DELIVER — Conditional Feasibility Follow-up
 
-Top recommendations and alternative approaches go to [Feasibility Panel](feasibility-research.md).
+Assess feasibility here. Use the [Feasibility Panel](feasibility-research.md) only for a named unknown this review cannot resolve or an actual user/repository acceptance requirement. State the reason and bounded scope; otherwise report separate feasibility as skipped and deliver supported findings and next checks.
 
 ## Example Invocations
 
@@ -214,7 +216,7 @@ Key concerns:
 - Is trace context propagated through the Kafka consumer?
 - What's the instrumentation overhead on a latency-sensitive payment path?
 
-Full Mode A panel.
+Select relevant Mode A lenses for this scope.
 ```
 
 ### SLO/SLI Definition Review

@@ -15,6 +15,8 @@ resolutionHints:
 
 # Performance & Scale Panel
 
+Follow the [panel operating contract](../PANEL_OPERATING_INSTRUCTIONS.md) for the selected scope. Roster selections, questions, pairings and templates are illustrative lenses, not required phases or output quotas. Distinguish simulated perspectives from independent executions; report skipped work honestly and retain actual user/repository-required reviews. Assess feasibility here; separate investigation needs a named unresolved unknown or governing acceptance requirement.
+
 ## Panel Composition
 
 | Expert | Role | Primary Lens |
@@ -38,7 +40,7 @@ See [expert-roster.md](../expert-roster.md) for full persona definitions.
 
 ### Step 1: CONVENE
 
-| Artifact Type | Active Experts |
+| Artifact Type | Suggested Lenses |
 |---|---|
 | Hot path code | Raj, Carlos |
 | Scaling architecture | All 3 |
@@ -57,7 +59,7 @@ See [expert-roster.md](../expert-roster.md) for full persona definitions.
 - **Resource Constraints:** [budget, infrastructure limits]
 ```
 
-### Step 3: SOLO — Independent Expert Reviews
+### Step 3: SOLO — Selected Domain Lenses
 
 **Dr. Raj Patel (Performance Engineer) reviews:**
 - Algorithmic complexity — O(n) analysis on hot paths
@@ -86,7 +88,9 @@ See [expert-roster.md](../expert-roster.md) for full persona definitions.
 - Deployment impact — does deploy cause a performance cliff?
 - "It's 3am and this service is at 95% CPU. What do I look at? What do I do?"
 
-### Step 4: CHALLENGE
+### Step 4: CHALLENGE — Illustrative Pairings
+
+Challenge material findings once; the pairings below are examples. Further rounds follow the operating contract.
 
 1. **Raj vs Maya:** "This optimization saves CPU" vs "The engineering time costs more than the compute savings"
 2. **Carlos vs Raj:** "This needs a cache" vs "This cache will be impossible to debug at 3am"

@@ -1,0 +1,856 @@
+{
+  "version": 1,
+  "status": "pilot",
+  "baseline_revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+  "authoring_date": "2026-10-26",
+  "trait_count": 100,
+  "source_count": 25,
+  "digest_semantics": "SHA-256 over exact file bytes, excluding this manifest. files_sha256 hashes the compact canonical JSON files array sorted by path with sorted object keys. Sources identify historical authoring inputs. Runtime catalog_sha256 is separate.",
+  "files_sha256": "c5812971b57f36b464ef8d2c07129ae7bf62fb157b408de6f3a22b0a050be760",
+  "files": [
+    {
+      "path": "TRAITS/BHK-INTEGRATION.md",
+      "sha256": "8aff6f126b5cc57fbd15cd004dcb290e65aebf007cec81527ee2b7b77201cd0c",
+      "bytes": 411
+    },
+    {
+      "path": "TRAITS/METRICS.md",
+      "sha256": "79a9429dbcd4d77f853295aebc286ed3bfe82577042cfb0e3e285a9a056842e4",
+      "bytes": 5231
+    },
+    {
+      "path": "TRAITS/PROVENANCE.md",
+      "sha256": "bfbf119aaac6b708fb23ac80c546abf7064d853c80d43115b2b342874a175a44",
+      "bytes": 599
+    },
+    {
+      "path": "TRAITS/README.md",
+      "sha256": "6af39216e230f6ebb0c4bac683a0d3bd0929bc115bb90bd5c0deefa4becc6d5c",
+      "bytes": 5955
+    },
+    {
+      "path": "TRAITS/architecture/README.md",
+      "sha256": "dd328045d8d48ae1d23c7c1cb865cac28da71b4b0705c339b7f9b13190db60e3",
+      "bytes": 2146
+    },
+    {
+      "path": "TRAITS/architecture/architecture-alternative-consequences/TRAIT.md",
+      "sha256": "3dcbad228e0288a015262487dd66a8fa9945173419517c7b486e0764f329a10a",
+      "bytes": 1319
+    },
+    {
+      "path": "TRAITS/architecture/architecture-bounded-vocabulary/TRAIT.md",
+      "sha256": "792cf6886ae6898e9b72a38026c586a2db81d83a072874c526e7ce1581ee14d8",
+      "bytes": 1278
+    },
+    {
+      "path": "TRAITS/architecture/architecture-consistency-boundary/TRAIT.md",
+      "sha256": "a759fed42a0e1726de6a5fa2805c8ab65a626daf84ad0abf82367519f591647c",
+      "bytes": 1299
+    },
+    {
+      "path": "TRAITS/architecture/architecture-decision-drivers/TRAIT.md",
+      "sha256": "2c0690a4aed152715fe05f4e311b355c33dd2a8456fe6b35e14b1fcf71b93584",
+      "bytes": 1260
+    },
+    {
+      "path": "TRAITS/architecture/architecture-decision-reversibility/TRAIT.md",
+      "sha256": "2cb918312d3bf4fc66eb30bef97070a1c7be8929e5799a0c3b2ec44a43723e69",
+      "bytes": 1338
+    },
+    {
+      "path": "TRAITS/architecture/architecture-dependency-direction/TRAIT.md",
+      "sha256": "f2368ef4d3d5deb5f7528727bab9cb59880460342a5e89a6b89d25762b6ab197",
+      "bytes": 1331
+    },
+    {
+      "path": "TRAITS/architecture/architecture-failure-containment/TRAIT.md",
+      "sha256": "50621f16c8b2f1881059f9ed62ee8ca2255418d11fbbdfd6481618a7b2ac683e",
+      "bytes": 1309
+    },
+    {
+      "path": "TRAITS/architecture/architecture-replacement-seam/TRAIT.md",
+      "sha256": "a0dd33a7ff08423a6ff7f3c98dfce870b7048aed9d3b2592e70fc912ea04c3bc",
+      "bytes": 1391
+    },
+    {
+      "path": "TRAITS/architecture/architecture-runtime-boundary/TRAIT.md",
+      "sha256": "c0a9b3f7b7209cf262ef28a32b0e75e392cb13a419d94cbc1d33ccb790121bb9",
+      "bytes": 1317
+    },
+    {
+      "path": "TRAITS/architecture/architecture-version-transition/TRAIT.md",
+      "sha256": "7722aef18ac06d07f90069e0aca66f72a4e1644ef25f6a0e280637c35ff42014",
+      "bytes": 1248
+    },
+    {
+      "path": "TRAITS/bindings.json",
+      "sha256": "62a144495e33d9c659e485d6674bb27ce77afca87001a1bfde344bd4c07fdaff",
+      "bytes": 6845
+    },
+    {
+      "path": "TRAITS/catalog.json",
+      "sha256": "4ca0f1da4bb79a7754c36fc293210c051bccfa9a9d95a3c4789ed830b548de8b",
+      "bytes": 178835
+    },
+    {
+      "path": "TRAITS/debugging/README.md",
+      "sha256": "3d41b24e078b1e8d5fffd65267ca2becb864e4dd5bb4c43434316e75552f6fa9",
+      "bytes": 2131
+    },
+    {
+      "path": "TRAITS/debugging/debugging-causal-timeline/TRAIT.md",
+      "sha256": "780664af87455457931b943d639f6108aa6f4c2d1e18a06883abd5c2337c74c6",
+      "bytes": 1271
+    },
+    {
+      "path": "TRAITS/debugging/debugging-environment-differential/TRAIT.md",
+      "sha256": "0bcf38222fd04451f8012bc7e6a6afe7df163a8042059ec8b9d53f89da2530b4",
+      "bytes": 1325
+    },
+    {
+      "path": "TRAITS/debugging/debugging-failure-record/TRAIT.md",
+      "sha256": "5ed3da8faac779fd4e9525d41e6f9f8b15d9d79417c6483f99ba8aed0cab9d08",
+      "bytes": 1307
+    },
+    {
+      "path": "TRAITS/debugging/debugging-hypothesis-prediction/TRAIT.md",
+      "sha256": "3c9c35c59dae4960714c61aea34071f2598f98d45726acb657683eccd2d9ea4d",
+      "bytes": 1260
+    },
+    {
+      "path": "TRAITS/debugging/debugging-minimal-reproducer/TRAIT.md",
+      "sha256": "1a9c28fa21364d65237abfd3786c125efe93c080d5cbdff2ea05d0bc48a99bc3",
+      "bytes": 1246
+    },
+    {
+      "path": "TRAITS/debugging/debugging-narrow-experiment/TRAIT.md",
+      "sha256": "2ad461259ba7293444d90d16c14c68564fc0832a51145e4ad0f3d9d4ccaf187a",
+      "bytes": 1333
+    },
+    {
+      "path": "TRAITS/debugging/debugging-regression-interval/TRAIT.md",
+      "sha256": "db2c6f92b2132ad56262c1745c31ec84a1d0d4ee99401d6743838fa7061a3a9a",
+      "bytes": 1423
+    },
+    {
+      "path": "TRAITS/debugging/debugging-reproduction-conditions/TRAIT.md",
+      "sha256": "cb8c478a3477d8800c560e39b4b71553460b04d4059251d027f5aeae15b2a3db",
+      "bytes": 1230
+    },
+    {
+      "path": "TRAITS/debugging/debugging-retained-memory/TRAIT.md",
+      "sha256": "7bb5b5b65a0e944c6878f61cfdfabe18388b3fef9c703f62620fd077300f1e32",
+      "bytes": 1306
+    },
+    {
+      "path": "TRAITS/debugging/debugging-schedule-race/TRAIT.md",
+      "sha256": "528da29c8010cf15607f59d22044585887f322cffbdb9b3b6e83379f2798109b",
+      "bytes": 1281
+    },
+    {
+      "path": "TRAITS/documentation/README.md",
+      "sha256": "1a3a84b3073b4d18a07990fbfba1423818c51f3eeac6f3cf9ec3cedc25e707cc",
+      "bytes": 2132
+    },
+    {
+      "path": "TRAITS/documentation/documentation-canonical-link-map/TRAIT.md",
+      "sha256": "f4e8f2e59c3ad180da73a211efb018b349420fc865fec051ab0a29e511319317",
+      "bytes": 1254
+    },
+    {
+      "path": "TRAITS/documentation/documentation-code-aligned-reference/TRAIT.md",
+      "sha256": "f9fea7729000da37959f075fc1b8f4a805a0d8e1b6e5812d02750b5f13399306",
+      "bytes": 1353
+    },
+    {
+      "path": "TRAITS/documentation/documentation-error-remediation/TRAIT.md",
+      "sha256": "701235335442a8f4ffa822feb1044bc9096b9852e97f34a77bb86ef3de12ea66",
+      "bytes": 1297
+    },
+    {
+      "path": "TRAITS/documentation/documentation-example-boundary/TRAIT.md",
+      "sha256": "07e357c9d7b9ed4772804c9de022d627179631500f67491808d6d78264b1abe2",
+      "bytes": 1405
+    },
+    {
+      "path": "TRAITS/documentation/documentation-flow-narrative/TRAIT.md",
+      "sha256": "2131a173ee5a5263924725766ae90396fd97ffaacd308ec2a6a9dca58924c05e",
+      "bytes": 1288
+    },
+    {
+      "path": "TRAITS/documentation/documentation-parameter-observability/TRAIT.md",
+      "sha256": "096d617408547644c1db66ca29ef68645eff9ef894aa12c45662a34d7b2cbfbc",
+      "bytes": 1332
+    },
+    {
+      "path": "TRAITS/documentation/documentation-prerequisite-chain/TRAIT.md",
+      "sha256": "f3925788a558fb910d5a7addd408b1a24d10bd8e56bb97042a4c7cdac9c78ac1",
+      "bytes": 1380
+    },
+    {
+      "path": "TRAITS/documentation/documentation-progressive-disclosure/TRAIT.md",
+      "sha256": "6fc693d117772473c1dae1b274c397a535acb803a75ef2c1efb9378777c2f19c",
+      "bytes": 1325
+    },
+    {
+      "path": "TRAITS/documentation/documentation-reader-task/TRAIT.md",
+      "sha256": "603cf98b3ac8ce1d6e07950069505a1716ae5c70723b36ce8e3fb01cbf65b5cb",
+      "bytes": 1215
+    },
+    {
+      "path": "TRAITS/documentation/documentation-terminology-map/TRAIT.md",
+      "sha256": "7c960dc0c6c5ca2aeb44e31b505ba9974f74c6425507e2225ec79144754c999a",
+      "bytes": 1265
+    },
+    {
+      "path": "TRAITS/efficiency/README.md",
+      "sha256": "45dd8d3cb545d281282bb5bf70d04ec1488ec933ef18b6690f94725c3aead5f3",
+      "bytes": 2144
+    },
+    {
+      "path": "TRAITS/efficiency/efficiency-cache-freshness/TRAIT.md",
+      "sha256": "7ce62f907c479603a9ac8b8c13f0e32acfe245f0f7165adf3ac103056ce9caa5",
+      "bytes": 1322
+    },
+    {
+      "path": "TRAITS/efficiency/efficiency-comparable-baseline/TRAIT.md",
+      "sha256": "647eba80ccb39f18c5c60142c3a88bb1a76d6886999266d9e8c8627c4ccb9efc",
+      "bytes": 1275
+    },
+    {
+      "path": "TRAITS/efficiency/efficiency-context-pressure/TRAIT.md",
+      "sha256": "90acb0c10f9db48d9dad98ca0571e6285043b70d949dc20d8c70d1af7439e5ff",
+      "bytes": 1412
+    },
+    {
+      "path": "TRAITS/efficiency/efficiency-feedback-path/TRAIT.md",
+      "sha256": "70a8bfa13608162498f7e05c1c9b04fd1688ff0858856288f42912a350f940f5",
+      "bytes": 1376
+    },
+    {
+      "path": "TRAITS/efficiency/efficiency-independent-batch/TRAIT.md",
+      "sha256": "e5b7d43fb5b8adbb6fea1d61388ba8befc9fe669e70c23adb97cfb80a329eed7",
+      "bytes": 1406
+    },
+    {
+      "path": "TRAITS/efficiency/efficiency-lazy-parse-boundary/TRAIT.md",
+      "sha256": "eda8fbeec047043ec2ebeb2a3a5e924a727346ea8167a63adf387aa69f7c86e9",
+      "bytes": 1412
+    },
+    {
+      "path": "TRAITS/efficiency/efficiency-local-resource-meter/TRAIT.md",
+      "sha256": "4ddbb10e69eec89e546aabedcaa475c81f21bc98c5f205973132aa83337f0739",
+      "bytes": 1441
+    },
+    {
+      "path": "TRAITS/efficiency/efficiency-lookup-index/TRAIT.md",
+      "sha256": "2124601874c11d41e4ac5cf7b4cc0d1229a4be3d495f10eeeb46556e6edc2c7e",
+      "bytes": 1363
+    },
+    {
+      "path": "TRAITS/efficiency/efficiency-partial-boot-isolation/TRAIT.md",
+      "sha256": "99b1a07e1f37175096dce085be0883140a3e3d411e369654830d18ac60197321",
+      "bytes": 1473
+    },
+    {
+      "path": "TRAITS/efficiency/efficiency-profile-bottleneck/TRAIT.md",
+      "sha256": "99c6147c3b6209d64d51ca3fc548cd0c01a36c5ff8cb327a926ddc667c691be4",
+      "bytes": 1215
+    },
+    {
+      "path": "TRAITS/evidence/README.md",
+      "sha256": "602c616dfc6295cc6b92601ac66e6ddfeb6ab0b1605708b070e4e5ecd8a42dbb",
+      "bytes": 2062
+    },
+    {
+      "path": "TRAITS/evidence/evidence-claim-command/TRAIT.md",
+      "sha256": "46fd1821fcd97bcab173a9d8f01319d35e224123fbac251cb83bf0659b1eaa5f",
+      "bytes": 1262
+    },
+    {
+      "path": "TRAITS/evidence/evidence-decision-conditions/TRAIT.md",
+      "sha256": "66508cfe30e9d5ab240e10bed890df62de2532fd1ea7379d096ab6a136446a3a",
+      "bytes": 1362
+    },
+    {
+      "path": "TRAITS/evidence/evidence-evidence-locator/TRAIT.md",
+      "sha256": "aabdfba7af86fded070ecee7e76ddabee170bd41e4aee21c69b8916b8e33b2d0",
+      "bytes": 1229
+    },
+    {
+      "path": "TRAITS/evidence/evidence-failure-preservation/TRAIT.md",
+      "sha256": "4971dadfb983879be16e96831b4047a24aac31fa4e2d1cd7c9346c32635ef28a",
+      "bytes": 1240
+    },
+    {
+      "path": "TRAITS/evidence/evidence-measurement-definition/TRAIT.md",
+      "sha256": "2b2649c13f63d2664d1296b96b9c68f3d493a3c4a5b42e023c307ed3685e9777",
+      "bytes": 1351
+    },
+    {
+      "path": "TRAITS/evidence/evidence-observation-limit/TRAIT.md",
+      "sha256": "98009047169a99125e43cbfa4b3a2d1512d9bd3e24e3549c9bd64e77263b0cbb",
+      "bytes": 1231
+    },
+    {
+      "path": "TRAITS/evidence/evidence-outcome-counts/TRAIT.md",
+      "sha256": "cc95106f81207f035886fa7751e1f79b09cfa471e7858f5cc553367703f4a4cc",
+      "bytes": 1291
+    },
+    {
+      "path": "TRAITS/evidence/evidence-primary-versus-supporting/TRAIT.md",
+      "sha256": "589422e82a932389af34f40b645c2cdb6e9fe533ddcade5546f9851f61c1dc10",
+      "bytes": 1340
+    },
+    {
+      "path": "TRAITS/evidence/evidence-review-disposition/TRAIT.md",
+      "sha256": "6a944b6f65ab1ef777c451e6b9a2c724ebc8ee4bd792949f547dc00575aa4427",
+      "bytes": 1361
+    },
+    {
+      "path": "TRAITS/evidence/evidence-source-attempt/TRAIT.md",
+      "sha256": "e8eabee78e98d2f84bce681b63c88f18b22cbcce7d154c537d6b2c6948a8a3f3",
+      "bytes": 1229
+    },
+    {
+      "path": "TRAITS/handoff/README.md",
+      "sha256": "734f91dafeee1dfc04f7f58f36908da32afd4ac07ab6d1d3b7de07f704b8a72b",
+      "bytes": 2020
+    },
+    {
+      "path": "TRAITS/handoff/handoff-artifact-custody/TRAIT.md",
+      "sha256": "db21e77663e073f02295b6fc7b525a798777ef786cab9189307ae2f92843d3c8",
+      "bytes": 1193
+    },
+    {
+      "path": "TRAITS/handoff/handoff-completed-versus-pending/TRAIT.md",
+      "sha256": "53cf8d0f38e682b9bd3b1847c18a4bea0826700b5188c5adb6052761bef1aebe",
+      "bytes": 1193
+    },
+    {
+      "path": "TRAITS/handoff/handoff-decision-rationale/TRAIT.md",
+      "sha256": "49d1b747002b7625082e5b839327daf02bef54e5bbeb2c616480483975dec56d",
+      "bytes": 1164
+    },
+    {
+      "path": "TRAITS/handoff/handoff-first-resume-action/TRAIT.md",
+      "sha256": "8261fd9765ff521e05e522e4ed5d5af8d4ed980dad2fa199721d5d06eaa88700",
+      "bytes": 1183
+    },
+    {
+      "path": "TRAITS/handoff/handoff-owner-transfer/TRAIT.md",
+      "sha256": "c0bee77e65fd8f364702defcc7cd00ebd83bc947356b3b4bf1e8fb2aa6b8dfba",
+      "bytes": 1146
+    },
+    {
+      "path": "TRAITS/handoff/handoff-review-state/TRAIT.md",
+      "sha256": "ca39b54833cab0b957805294bdb33551e3d05a242ec0413f25b93e1eeaa24920",
+      "bytes": 1252
+    },
+    {
+      "path": "TRAITS/handoff/handoff-runtime-assumptions/TRAIT.md",
+      "sha256": "6071bd7b9dcfea1b9a014435347bf003d21541d1e2491f60b43443faee7a29e8",
+      "bytes": 1283
+    },
+    {
+      "path": "TRAITS/handoff/handoff-source-anchor/TRAIT.md",
+      "sha256": "2492f4880d0762f0911c32b2cf15930c3908932a4b7f0ea2277de7fdcabe1ace",
+      "bytes": 1166
+    },
+    {
+      "path": "TRAITS/handoff/handoff-unresolved-blocker/TRAIT.md",
+      "sha256": "b5d158e0080617cb79e981e5b7a9a96275638e63d9d695865a96e15ed3e11106",
+      "bytes": 1177
+    },
+    {
+      "path": "TRAITS/handoff/handoff-verification-boundary/TRAIT.md",
+      "sha256": "c5671bc8483c1d87e49f5ec1261bd4077d0cc488031d6c977b54465e8658f92d",
+      "bytes": 1261
+    },
+    {
+      "path": "TRAITS/implementation/README.md",
+      "sha256": "5df7eec2538624b2791c590fcf4acd075ebbad46d9be1c9c0aac30c49902cf98",
+      "bytes": 2202
+    },
+    {
+      "path": "TRAITS/implementation/implementation-boundary-adapter/TRAIT.md",
+      "sha256": "09358d59f30fa979373e0dda1470f62d47cbe2e2bd486357d0228cbdd4661d38",
+      "bytes": 1256
+    },
+    {
+      "path": "TRAITS/implementation/implementation-collection-bound/TRAIT.md",
+      "sha256": "89ffdee803f7c370831b2dc43e3371766c0fb562bb91d25257e8f4b965645109",
+      "bytes": 1338
+    },
+    {
+      "path": "TRAITS/implementation/implementation-degraded-result-label/TRAIT.md",
+      "sha256": "ea51ae8b219b04203be94abb00ec337b52b8da15abbcfacb3565da459874faca",
+      "bytes": 1363
+    },
+    {
+      "path": "TRAITS/implementation/implementation-domain-invariant/TRAIT.md",
+      "sha256": "54af95fe543d3397327de3bab537bb3527d1964aa9469c55f33807954ad31898",
+      "bytes": 1232
+    },
+    {
+      "path": "TRAITS/implementation/implementation-expected-error-result/TRAIT.md",
+      "sha256": "07b9c21932bed4a61fbb709f8755be5b17d1271838433dc2046547b5d1ef389a",
+      "bytes": 1292
+    },
+    {
+      "path": "TRAITS/implementation/implementation-explicit-domain-names/TRAIT.md",
+      "sha256": "d51f636c464d2baae850821488384fdc0765094dd99ac39603b97aa46cfa0bfc",
+      "bytes": 1266
+    },
+    {
+      "path": "TRAITS/implementation/implementation-independent-validation-errors/TRAIT.md",
+      "sha256": "092eb7922c12d3815dbed00d5026ddc9aa08b067cd2e9e5f10f969071871aab5",
+      "bytes": 1324
+    },
+    {
+      "path": "TRAITS/implementation/implementation-operation-semantics/TRAIT.md",
+      "sha256": "e0c19e928e74f5dbe740495936bd025b05230d3f369504408d2ced38e922202e",
+      "bytes": 1334
+    },
+    {
+      "path": "TRAITS/implementation/implementation-resource-lifetime/TRAIT.md",
+      "sha256": "6daaa48612549a714a5588f7ad053eb1c4118981bd056577ad28fc7a6f844b19",
+      "bytes": 1217
+    },
+    {
+      "path": "TRAITS/implementation/implementation-single-state-transition/TRAIT.md",
+      "sha256": "23c873f8713c728e17889d674802e05edbf545f7653a3721db60de6f667cdc18",
+      "bytes": 1255
+    },
+    {
+      "path": "TRAITS/orchestration/README.md",
+      "sha256": "117a1ae64bbebac5fca894b325eb3276e2b856e60eca42ba3621f80eefba0b73",
+      "bytes": 2106
+    },
+    {
+      "path": "TRAITS/orchestration/orchestration-concern-specific-review/TRAIT.md",
+      "sha256": "44dcef2241ff19a1e69b6968bc6f29f4dbdeb894db8fd897db59e4b7408f8d54",
+      "bytes": 1415
+    },
+    {
+      "path": "TRAITS/orchestration/orchestration-critical-path/TRAIT.md",
+      "sha256": "fca50702e9be83986a2b6064108e10b1ebb44ccb37ed7a166948b5ef5b64e735",
+      "bytes": 1230
+    },
+    {
+      "path": "TRAITS/orchestration/orchestration-dependency-edge/TRAIT.md",
+      "sha256": "5e865ee1f49b9d391dccc72b641a535804b85185216e0ef953ea4a98421e633d",
+      "bytes": 1233
+    },
+    {
+      "path": "TRAITS/orchestration/orchestration-file-ownership/TRAIT.md",
+      "sha256": "5060e106a1acfccd1624af5d0b1d05e39ce57685ce2eceb69a568e4513af006b",
+      "bytes": 1255
+    },
+    {
+      "path": "TRAITS/orchestration/orchestration-interface-handoff/TRAIT.md",
+      "sha256": "e84b9aa97c44523bf736382db7a22554c10d4f7f745d2d21828e15787c70d240",
+      "bytes": 1275
+    },
+    {
+      "path": "TRAITS/orchestration/orchestration-progress-signal/TRAIT.md",
+      "sha256": "8ba124a448ba56cd51d11abf5e966d8c008ee7ebdc86cf4ef019fd05f8375324",
+      "bytes": 1230
+    },
+    {
+      "path": "TRAITS/orchestration/orchestration-rebalancing-cause/TRAIT.md",
+      "sha256": "d548faf405ff727fbcce3933d33e986e2c251890db97486e7e7d174a71d89fd0",
+      "bytes": 1321
+    },
+    {
+      "path": "TRAITS/orchestration/orchestration-resolution-backlog/TRAIT.md",
+      "sha256": "ec3ece8a55cd021cb58952b1b20bdce411d9038ef4fba86e9f88011319d7dbc0",
+      "bytes": 1292
+    },
+    {
+      "path": "TRAITS/orchestration/orchestration-scope-exclusions/TRAIT.md",
+      "sha256": "c51361a53e1b5fd6ad41971e3843cbbfa8e0a7fc97629b6d3dd8ad5ddbb23ff6",
+      "bytes": 1356
+    },
+    {
+      "path": "TRAITS/orchestration/orchestration-task-acceptance/TRAIT.md",
+      "sha256": "b8ec208a0b05a7806444849ba1b1a48d1ddd052e95e1ede072bdc5de51590951",
+      "bytes": 1240
+    },
+    {
+      "path": "TRAITS/policy.json",
+      "sha256": "438f330c8e88573072d0855e56375fb7972b05ec10e42e589a9fe8a9ef215f1c",
+      "bytes": 366
+    },
+    {
+      "path": "TRAITS/review/README.md",
+      "sha256": "1b1f74b3093e8d84b46cb9a89a0a515fa57b88a7f49d10cd9946c591e0d8b7b9",
+      "bytes": 1983
+    },
+    {
+      "path": "TRAITS/review/review-actionable-location/TRAIT.md",
+      "sha256": "ddbd0e8b28d7ff954c2148b7c38e3ce95812fc730b1f520700ce74dee0ac98f5",
+      "bytes": 1223
+    },
+    {
+      "path": "TRAITS/review/review-boundary-input/TRAIT.md",
+      "sha256": "866372c6512a81140ce30d320b5adf6180e5e7bb2d9303dc2451d637f410ab2d",
+      "bytes": 1174
+    },
+    {
+      "path": "TRAITS/review/review-changed-path-coverage/TRAIT.md",
+      "sha256": "16597cd2452aa536a4561999bb2e77d50a6c72c51f9d43aa5ba5d879a5d95cfd",
+      "bytes": 1271
+    },
+    {
+      "path": "TRAITS/review/review-compatibility-consumer/TRAIT.md",
+      "sha256": "4679332882caf4252aa4eb4771f473fe9a86c8d41fba3d79174fddba42388181",
+      "bytes": 1271
+    },
+    {
+      "path": "TRAITS/review/review-failure-effect-trace/TRAIT.md",
+      "sha256": "b4415e1922398bc19f1ba0472bfcc6647c084f9a319c4cab98158e8dc6d8d58c",
+      "bytes": 1246
+    },
+    {
+      "path": "TRAITS/review/review-impact-chain/TRAIT.md",
+      "sha256": "a16e06d88bd602c25d06ef4d1e080328c6413844de39c1a72703777332560e0e",
+      "bytes": 1185
+    },
+    {
+      "path": "TRAITS/review/review-interleaving-witness/TRAIT.md",
+      "sha256": "ec0164c4e681219a09dc146a9c997e12942521a81b8542ee263ed34cdaa7e40f",
+      "bytes": 1246
+    },
+    {
+      "path": "TRAITS/review/review-preference-separation/TRAIT.md",
+      "sha256": "fb820c3386b4bfd195145a57d97eac11f24938220d44910e22183297ebb2221c",
+      "bytes": 1237
+    },
+    {
+      "path": "TRAITS/review/review-severity-rationale/TRAIT.md",
+      "sha256": "a79b55f30e86446cc037f9cb45a75a172caf591f1e5d58bcb40b6d93bf827ddd",
+      "bytes": 1310
+    },
+    {
+      "path": "TRAITS/review/review-uncertainty-label/TRAIT.md",
+      "sha256": "f7a1c325694395884322311afdd421abcc46be118dd64a3061458cd0a6d9bbac",
+      "bytes": 1274
+    },
+    {
+      "path": "TRAITS/schema.json",
+      "sha256": "9ce2f308e5e43f6df28adc4571ea03ebcadfb7e6f8631479372f97016ebdd9a6",
+      "bytes": 11007
+    },
+    {
+      "path": "TRAITS/testing/README.md",
+      "sha256": "b569e1c4b778b523cd080051df4c9b4bd5091dfb9f9d27d22e9e77f1d879b554",
+      "bytes": 2065
+    },
+    {
+      "path": "TRAITS/testing/testing-boundary-partitions/TRAIT.md",
+      "sha256": "70a7cfe954cd66301d3178d1920a4414296700416679214183a6e1e19b36b3a0",
+      "bytes": 1235
+    },
+    {
+      "path": "TRAITS/testing/testing-critical-journey/TRAIT.md",
+      "sha256": "cf98a11588840a900b9a48209305c707b103f2a6e9579d5f4ce014c121ea68d6",
+      "bytes": 1320
+    },
+    {
+      "path": "TRAITS/testing/testing-diagnostic-test-name/TRAIT.md",
+      "sha256": "2aa1e84007136b3af931cb80aa29f9b497c87f9fd3212c830115b9c1585c4448",
+      "bytes": 1224
+    },
+    {
+      "path": "TRAITS/testing/testing-fixture-isolation/TRAIT.md",
+      "sha256": "060a6e4bfa3266a54b8d4974c109745111d80b86e88f3924ee379189db036922",
+      "bytes": 1291
+    },
+    {
+      "path": "TRAITS/testing/testing-mock-contract-fidelity/TRAIT.md",
+      "sha256": "bbbcb77849c0b2c3b7476a13536af70a3770d53c19dd60b444809c558806b662",
+      "bytes": 1294
+    },
+    {
+      "path": "TRAITS/testing/testing-mutation-sensitivity/TRAIT.md",
+      "sha256": "ff01ab0ad428c1fb99d1a3dab8e53c7f58bb1349248da5d9d1a4368267c9cd69",
+      "bytes": 1316
+    },
+    {
+      "path": "TRAITS/testing/testing-negative-network-path/TRAIT.md",
+      "sha256": "be99a6000d3e3889a9e6a648ad7802fa5067cf506792d23d864664d58029379f",
+      "bytes": 1374
+    },
+    {
+      "path": "TRAITS/testing/testing-observable-oracle/TRAIT.md",
+      "sha256": "b04acde0f39a3be4e3bd85b8939afc82f0a5f33d28e77679efd4bcac290aa5ff",
+      "bytes": 1251
+    },
+    {
+      "path": "TRAITS/testing/testing-readiness-condition/TRAIT.md",
+      "sha256": "80d5c806cd19138b9131a33c9a67bb4d1af9186bf9821f4d62462126c9251e93",
+      "bytes": 1211
+    },
+    {
+      "path": "TRAITS/testing/testing-recovery-outcome/TRAIT.md",
+      "sha256": "0394b501d86deb6c155b430ed56e1b3ac7fff0bcee31d76ecdc2549dcaa51dbd",
+      "bytes": 1334
+    }
+  ],
+  "sources": [
+    {
+      "path": "SKILLS/EVOKORE EXTENSIONS/v3-mcp-optimization/SKILL.md",
+      "sha256": "b37d953a9e2465ff52ceb642021334c436f11da600ba5c08a41ca91c730515ff",
+      "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+      "sections": [
+        "1. O(1) Hash-Map Tool Lookup",
+        "2. 3-Tier Cache (L1 in-memory, L2 filesystem, L3 remote registry)",
+        "3. Batch Request Compression",
+        "5. Lazy Deserialization of Tool Schemas",
+        "6. Parallel Child Server Boot with `Promise.allSettled`",
+        "Trigger"
+      ]
+    },
+    {
+      "path": "SKILLS/GENERAL CODING WORKFLOWS/docs-architect/SKILL.md",
+      "sha256": "a5c4840ffdc76d08badf4e0e121c3df6d781c9e1fc64f8323b5a5d10631649d8",
+      "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+      "sections": [
+        "1. Documentation Overhaul Project",
+        "2. Documentation Wiring (Following Overhaul)"
+      ]
+    },
+    {
+      "path": "SKILLS/ORCHESTRATION FRAMEWORK/commands/context-budget/SKILL.md",
+      "sha256": "b427483512071ba05fb9ac8c283fa1f38893514adbb7cc4a5c896c22734f1fee",
+      "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+      "sections": [
+        "Metrics"
+      ]
+    },
+    {
+      "path": "SKILLS/ORCHESTRATION FRAMEWORK/commands/session-checkpoint/SKILL.md",
+      "sha256": "8dca9a72501359500151e83ee2557c72aef0237b99f92e71cf28eab435f25601",
+      "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+      "sections": [
+        "Output"
+      ]
+    },
+    {
+      "path": "SKILLS/ORCHESTRATION FRAMEWORK/handoff-protocol/EVIDENCE_CAPTURE.md",
+      "sha256": "3db87a65e4a1ef30dd39121c474b3f1d881cf2110bc6b760bfb06ad9491718e1",
+      "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+      "sections": [
+        "Artifacts",
+        "Commands Run",
+        "Full Output (if applicable)",
+        "Primary Verification",
+        "Secondary Verification",
+        "Task",
+        "Test Results"
+      ]
+    },
+    {
+      "path": "SKILLS/ORCHESTRATION FRAMEWORK/handoff-protocol/REVIEW_CAPTURE.md",
+      "sha256": "e3a5dca7acea499a751cfe16ff0e9e360f9e74a4b4b8fe79b5919c8cf4a77fdd",
+      "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+      "sections": [
+        "Final Signoff",
+        "Resolution"
+      ]
+    },
+    {
+      "path": "SKILLS/ORCHESTRATION FRAMEWORK/handoff-protocol/SESSION_WRAP.md",
+      "sha256": "6fe4c61dea2af9eb6c537d43ea4f41c6ee00979219cc7905f709127ae8dfa56e",
+      "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+      "sections": [
+        "Decisions",
+        "Files Touched",
+        "Next Steps",
+        "Review Handoff Summary",
+        "Risks / Issues",
+        "Verification Evidence Example"
+      ]
+    },
+    {
+      "path": "SKILLS/ORCHESTRATION FRAMEWORK/handoff-protocol/SKILL.md",
+      "sha256": "444bee0c30547219fe23ae5f07542871cdc585ba59c16f29f0cd49325db9f3c9",
+      "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+      "sections": [
+        "Overview"
+      ]
+    },
+    {
+      "path": "SKILLS/ORCHESTRATION FRAMEWORK/handoff-protocol/STATUS.md",
+      "sha256": "f82e79035eeb41cd7aa64de2060c450c0135d99828dbb46f76673aebcc3fef66",
+      "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+      "sections": [
+        "Handoff Ownership",
+        "Runtime Assumptions Checklist"
+      ]
+    },
+    {
+      "path": "SKILLS/ORCHESTRATION FRAMEWORK/handoff-protocol/TASKS.md",
+      "sha256": "abed5f2af03bdb0261445171a32f567cfe2365e00122c1ca357029df673afe95",
+      "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+      "sections": [
+        "Review-to-Backlog Checklist",
+        "Status Update Template"
+      ]
+    },
+    {
+      "path": "SKILLS/ORCHESTRATION FRAMEWORK/panel-of-experts/expert-roster.md",
+      "sha256": "39515cd7209bde854d9974ed00450342557533838517a874d0b13f918d3834de",
+      "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+      "sections": [
+        "Dr. Patricia Okonkwo — QA Architect",
+        "Jun Watanabe — Test Automation Lead",
+        "Margaret Chen — Principal Software Engineer"
+      ]
+    },
+    {
+      "path": "SKILLS/ORCHESTRATION FRAMEWORK/panel-of-experts/panels/code-refinement.md",
+      "sha256": "11425e41eb3d51920a21444e0a3bb53c26f2ae6cd8d911cd670d05eb5fab82ba",
+      "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+      "sections": [
+        "Step 3: SOLO — Independent Expert Reviews"
+      ]
+    },
+    {
+      "path": "SKILLS/ORCHESTRATION FRAMEWORK/panel-of-experts/panels/documentation-quality.md",
+      "sha256": "9f2a3548261c217fc9d7b162ec907b4246185533dd248a2012738ded065a8530",
+      "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+      "sections": [
+        "Step 3: SOLO — Independent Expert Reviews"
+      ]
+    },
+    {
+      "path": "SKILLS/ORCHESTRATION FRAMEWORK/panel-of-experts/panels/testing-quality.md",
+      "sha256": "a5ba9c1496a5804b292563bc564c802d865ed235e1c99fce763158c2af5f6eff",
+      "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+      "sections": [
+        "Step 3: SOLO — Independent Expert Reviews"
+      ]
+    },
+    {
+      "path": "SKILLS/SELF-HOSTED OPS/zero-cost-metering/SKILL.md",
+      "sha256": "aa7064a555e6d51c5cb8c5a23eff212c3a4681c8568fae68a14ec2c68c5b6c83",
+      "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+      "sections": [
+        "EVOKORE analytics under a local profile",
+        "What to meter instead of USD"
+      ]
+    },
+    {
+      "path": "SKILLS/WSHOBSON PLUGINS/agent-teams/task-coordination-strategies/SKILL.md",
+      "sha256": "a08663a95986930421cc96bf38a379a167720faa8e03ff896c78b8f35b5a1307",
+      "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+      "sections": [
+        "By Concern",
+        "By File Ownership",
+        "Principles",
+        "Rebalancing Steps",
+        "Task Description Best Practices"
+      ]
+    },
+    {
+      "path": "SKILLS/WSHOBSON PLUGINS/backend-development/api-design-principles/SKILL.md",
+      "sha256": "bd5427121552ef148772778c4ac3aa46eab83443e35c513fe1ba7df9560c0656",
+      "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+      "sections": [
+        "1. RESTful Design Principles",
+        "3. API Versioning Strategies",
+        "Pattern 2: Pagination and Filtering"
+      ]
+    },
+    {
+      "path": "SKILLS/WSHOBSON PLUGINS/backend-development/architecture-patterns/SKILL.md",
+      "sha256": "511d917e9bd6fddef53b6156beac1a6420917581ba4b799894ee228d1ad6d32a",
+      "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+      "sections": [
+        "1. Clean Architecture (Uncle Bob)",
+        "2. Hexagonal Architecture (Ports and Adapters)",
+        "3. Domain-Driven Design (DDD)",
+        "Implementation Example"
+      ]
+    },
+    {
+      "path": "SKILLS/WSHOBSON PLUGINS/developer-essentials/code-review-excellence/SKILL.md",
+      "sha256": "8f7aa1ed39f6f48e14bc8541cbf0bf1760050812e305f47f4b27417ac587d9ae",
+      "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+      "sections": [
+        "1. The Review Mindset",
+        "2. Effective Feedback",
+        "3. Review Scope",
+        "Phase 3: Line-by-Line Review (10-20 minutes)",
+        "Technique 2: The Question Approach",
+        "Technique 4: Differentiate Severity"
+      ]
+    },
+    {
+      "path": "SKILLS/WSHOBSON PLUGINS/developer-essentials/debugging-strategies/SKILL.md",
+      "sha256": "bd051dcd3fed5c42689e31b4fef662ae2a2f30139ff297759325db9539a94576",
+      "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+      "sections": [
+        "1. The Scientific Method",
+        "Pattern 1: Intermittent Bugs",
+        "Phase 1: Reproduce",
+        "Phase 2: Gather Information",
+        "Phase 4: Test & Verify",
+        "Technique 1: Binary Search Debugging",
+        "Technique 2: Differential Debugging",
+        "Technique 4: Memory Leak Detection"
+      ]
+    },
+    {
+      "path": "SKILLS/WSHOBSON PLUGINS/developer-essentials/e2e-testing-patterns/SKILL.md",
+      "sha256": "cd6839b67c42147a846e4665b3e92204ba54b9e2d385d24bfea028093a5f12e1",
+      "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+      "sections": [
+        "1. E2E Testing Fundamentals",
+        "Pattern 2: Fixtures for Test Data",
+        "Pattern 3: Waiting Strategies",
+        "Pattern 4: Network Mocking and Interception"
+      ]
+    },
+    {
+      "path": "SKILLS/WSHOBSON PLUGINS/developer-essentials/error-handling-patterns/SKILL.md",
+      "sha256": "b3b8d5eb9ad76cd65f6ceb7efa19be83d213b1e97bd039f4180d634cf43a6b92",
+      "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+      "sections": [
+        "1. Error Handling Philosophies",
+        "Pattern 1: Circuit Breaker",
+        "Pattern 2: Error Aggregation",
+        "Pattern 3: Graceful Degradation",
+        "Python Error Handling"
+      ]
+    },
+    {
+      "path": "SKILLS/WSHOBSON PLUGINS/documentation-generation/architecture-decision-records/SKILL.md",
+      "sha256": "b293a3da89750f566f93522eca9ea542473441216ca7d4b94fad8525e34f63d6",
+      "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+      "sections": [
+        "3. ADR Lifecycle",
+        "Template 1: Standard ADR (MADR Format)"
+      ]
+    },
+    {
+      "path": "SKILLS/WSHOBSON PLUGINS/observability-monitoring/distributed-tracing/SKILL.md",
+      "sha256": "90c9a40b5ecd36297e85cccfe8181d09453ec26be6a22bcfd21eadcb954bc789",
+      "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+      "sections": [
+        "Key Components"
+      ]
+    },
+    {
+      "path": "SKILLS/WSHOBSON PLUGINS/python-development/python-performance-optimization/SKILL.md",
+      "sha256": "84c9d00a347461c9da84a9cf2478f13dc990f2487bfdfcc811786de9e3353418",
+      "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+      "sections": [
+        "2. Performance Metrics"
+      ]
+    }
+  ]
+}

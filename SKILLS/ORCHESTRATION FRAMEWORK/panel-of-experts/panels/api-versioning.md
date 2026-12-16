@@ -18,6 +18,8 @@ resolutionHints:
 
 # API Versioning & Breaking Changes Panel
 
+Follow the [panel operating contract](../PANEL_OPERATING_INSTRUCTIONS.md) for the selected scope. Roster selections, questions, pairings and templates are illustrative lenses, not required phases or output quotas. Distinguish simulated perspectives from independent executions; report skipped work honestly and retain actual user/repository-required reviews. Assess feasibility here; separate investigation needs a named unresolved unknown or governing acceptance requirement.
+
 ## Panel Composition
 
 | Expert | Role | Primary Lens |
@@ -56,7 +58,7 @@ Evaluate schema changes (Protobuf, Avro, JSON Schema, GraphQL) for forward and b
 
 ### Step 1: CONVENE -- Select Mode and Experts
 
-| Mode | Active Experts |
+| Mode | Suggested Lenses |
 |---|---|
 | Breaking Change Assessment | All 4 |
 | Deprecation Strategy | Elena, Raj (API), Omar |
@@ -102,7 +104,7 @@ Evaluate schema changes (Protobuf, Avro, JSON Schema, GraphQL) for forward and b
 - **Registry:** [schema registry in use, if any]
 ```
 
-### Step 3: SOLO -- Independent Expert Reviews
+### Step 3: SOLO -- Selected Domain Lenses
 
 **Elena Rodriguez (API Product Manager) reviews:**
 - Consumer census -- how many consumers use this endpoint, and have we analyzed their usage patterns?
@@ -143,9 +145,9 @@ Evaluate schema changes (Protobuf, Avro, JSON Schema, GraphQL) for forward and b
 - Upgrade friction -- how many lines of code does a typical consumer need to change?
 - "I'm going to pretend to be a developer who hasn't read the migration guide. Walk me through what I experience when my code breaks."
 
-### Step 4: CHALLENGE -- Cross-Expert Debate
+### Step 4: CHALLENGE — Illustrative Pairings
 
-Key challenges for this panel:
+Challenge material findings once; the pairings below are examples. Further rounds follow the operating contract.
 
 1. **Elena vs Dr. Kim (API):** "We need a 12-month deprecation window to protect our largest consumers" vs "Long compatibility windows accumulate tech debt -- clean breaks with good tooling are healthier"
 2. **Omar vs Raj (API):** "The contract tests all pass, so this change is safe" vs "The contract tests don't cover the undocumented behavior that 30% of consumers rely on"
@@ -187,9 +189,9 @@ Key challenges for this panel:
 1. [Expert] argued [position] -- [rationale]
 ```
 
-### Step 6: FEASIBILITY -> DELIVER
+### Step 6: DELIVER — Conditional Feasibility Follow-up
 
-Top recommendations and alternative approaches go to [Feasibility Panel](feasibility-research.md).
+Assess feasibility here. Use the [Feasibility Panel](feasibility-research.md) only for a named unknown this review cannot resolve or an actual user/repository acceptance requirement. State the reason and bounded scope; otherwise report separate feasibility as skipped and deliver supported findings and next checks.
 
 ## Example Invocations
 
@@ -209,7 +211,7 @@ Key concerns:
 - Should we version this as v3, or use a compatibility header?
 - What error should old clients receive?
 
-Full panel, all experts.
+Select relevant lenses for this scope.
 ```
 
 ### Deprecation Strategy

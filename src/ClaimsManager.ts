@@ -1,19 +1,34 @@
 // @AI:NAV[SEC:imports] Import declarations
 import fs from "fs/promises";
+import type { Dirent } from "fs";
 import path from "path";
-import os from "os";
 import crypto from "crypto";
 import { Tool } from "@modelcontextprotocol/sdk/types.js";
+import { resolveEvokoreHome } from "./evokoreHome";
+import { isLegitimatelyMissingStateFile } from "./stateFileStatus";
+import { getProcessStart, isSameProcessAlive } from "./ownedLock";
 // @AI:NAV[END:imports]
 
-const DEFAULT_CLAIMS_DIR = path.join(os.homedir(), ".evokore", ".claims");
 const DEFAULT_TTL_MS = 30_000;
+/**
+ * An empty or unparseable claim file younger than this is a claim its creator is still writing (open 'wx' and the JSON
+ * write are two steps), so it counts as held, never as stale. An older one was left by a crash and is cleaned up.
+ */
+const UNPARSEABLE_CLAIM_GRACE_MS = 30_000;
+
+/** Injectable seams (tests only); production uses the defaults. */
+export interface ClaimsManagerDeps {
+  /** Start token of our own pid; read BEFORE the claim file is created (the win32 PowerShell probe can take seconds). */
+  getProcessStart?: (pid: number) => string | null;
+}
 
 // @AI:NAV[SEC:interface-claim] interface Claim
 export interface Claim {
   resource: string;
   agentId: string;
   pid: number;
+  /** Process start token of `pid` at acquire time (scripts/lib/process-identity.js); absent on pre-WP-K claims. */
+  processStart?: string;
   acquired: string;
   ttlMs: number;
   expiresAt: string;
@@ -48,9 +63,18 @@ export interface SweepResult {
 // @AI:NAV[SEC:class-claimsmanager] class ClaimsManager
 export class ClaimsManager {
   private readonly claimsDir: string;
+  private readonly deps: ClaimsManagerDeps;
 
-  constructor(claimsDir: string = DEFAULT_CLAIMS_DIR) {
-    this.claimsDir = claimsDir;
+  constructor(claimsDir?: string, deps: ClaimsManagerDeps = {}) {
+    this.claimsDir = claimsDir ?? path.join(resolveEvokoreHome(), ".claims");
+    this.deps = deps;
+  }
+
+  /** Owner is trusted router metadata, never an agent/resource argument. */
+  forOwner(owner?: string): ClaimsManager {
+    if (owner === undefined) return this;
+    const key = crypto.createHash("sha256").update(owner).digest("hex");
+    return new ClaimsManager(path.join(this.claimsDir, "owners", key), this.deps);
   }
 
   getClaimsDir(): string {
@@ -66,16 +90,12 @@ export class ClaimsManager {
     await fs.mkdir(this.claimsDir, { recursive: true });
   }
 
-  private isProcessAlive(pid: number): boolean {
-    if (!Number.isFinite(pid) || pid <= 0) return false;
-    try {
-      process.kill(pid, 0);
-      return true;
-    } catch (err: any) {
-      // ESRCH = no such process (dead). EPERM = process exists but we can't signal it (alive).
-      if (err && err.code === "EPERM") return true;
-      return false;
-    }
+  /**
+   * pid + start token (WP-K): a recycled pid is a DIFFERENT process, so it no longer keeps a dead holder's claim alive.
+   * No token recorded (older claim) or unreadable now -> falls back to the pid check alone. EPERM counts as alive.
+   */
+  private isProcessAlive(pid: number, processStart?: string | null): boolean {
+    return isSameProcessAlive(pid, processStart ?? null);
   }
 
   private isExpired(claim: Claim, now: number = Date.now()): boolean {
@@ -97,11 +117,22 @@ export class ClaimsManager {
         typeof parsed.ttlMs === "number" &&
         typeof parsed.expiresAt === "string"
       ) {
+        if (typeof parsed.processStart !== "string") delete parsed.processStart; // never let a malformed token read as "pid reused"
         return parsed as Claim;
       }
       return null;
     } catch {
       return null;
+    }
+  }
+
+  /** True when the file exists and was modified within the grace window (a creator may still be writing it). A vanished file is not young. */
+  private async isYoungClaimFile(claimPath: string): Promise<boolean> {
+    try {
+      const stat = await fs.stat(claimPath);
+      return Date.now() - stat.mtimeMs < UNPARSEABLE_CLAIM_GRACE_MS;
+    } catch {
+      return false;
     }
   }
 
@@ -117,6 +148,10 @@ export class ClaimsManager {
     await this.ensureDir();
     const claimPath = this.claimPathFor(resource);
 
+    // Probe our start token BEFORE creating the file: on win32 without koffi it is a PowerShell spawn (seconds), and the
+    // claim file must never sit empty that long (a concurrent acquirer would read it as unparseable).
+    const processStart = (this.deps.getProcessStart ?? getProcessStart)(process.pid);
+
     // Attempt exclusive create; if it fails with EEXIST, inspect staleness and retry once.
     for (let attempt = 0; attempt < 2; attempt++) {
       let handle: fs.FileHandle | null = null;
@@ -127,6 +162,7 @@ export class ClaimsManager {
           resource,
           agentId,
           pid: process.pid,
+          ...(processStart ? { processStart } : {}),
           acquired: now.toISOString(),
           ttlMs: ttl,
           expiresAt: new Date(now.getTime() + ttl).toISOString(),
@@ -138,12 +174,17 @@ export class ClaimsManager {
           // Inspect the existing claim; if stale, clean it up and retry.
           const existing = await this.readClaimFile(claimPath);
           if (!existing) {
-            // Unparseable claim file — treat as stale.
+            // Empty/unparseable: a young file is a claim still being written (held); an old one was left by a crash (stale).
+            if (await this.isYoungClaimFile(claimPath)) {
+              throw new Error(
+                `Resource '${resource}' is already claimed by another agent (its claim record is not readable yet; the claim file is younger than ${UNPARSEABLE_CLAIM_GRACE_MS} ms)`
+              );
+            }
             try { await fs.unlink(claimPath); } catch { /* ignore */ }
             continue;
           }
           const expired = this.isExpired(existing);
-          const dead = !this.isProcessAlive(existing.pid);
+          const dead = !this.isProcessAlive(existing.pid, existing.processStart);
           if (expired || dead) {
             try { await fs.unlink(claimPath); } catch { /* ignore */ }
             continue;
@@ -173,19 +214,24 @@ export class ClaimsManager {
       await fs.unlink(claimPath);
       return true;
     } catch (err: any) {
-      if (err && err.code === "ENOENT") return false;
+      // Gone only when the nearest existing ancestor is a directory (win32 reports ENOENT under a regular file).
+      if (err && err.code === "ENOENT" && isLegitimatelyMissingStateFile(claimPath)) return false;
       throw err;
+    }
+  }
+
+  /** readdir where only a legitimately absent directory is empty; EACCES/EIO/a regular-file ancestor throw (D2-5). */
+  private async readdirOrEmpty<T>(dir: string, read: () => Promise<T[]>): Promise<T[]> {
+    try { return await read(); }
+    catch (error) {
+      if ((error as NodeJS.ErrnoException)?.code === "ENOENT" && isLegitimatelyMissingStateFile(dir)) return [];
+      throw error;
     }
   }
 
   async list(): Promise<ClaimWithStatus[]> {
     await this.ensureDir();
-    let entries: string[];
-    try {
-      entries = await fs.readdir(this.claimsDir);
-    } catch {
-      return [];
-    }
+    const entries = await this.readdirOrEmpty(this.claimsDir, () => fs.readdir(this.claimsDir));
     const now = Date.now();
     const claims: ClaimWithStatus[] = [];
     for (const entry of entries) {
@@ -196,20 +242,15 @@ export class ClaimsManager {
       claims.push({
         ...claim,
         expired: this.isExpired(claim, now),
-        processDead: !this.isProcessAlive(claim.pid),
+        processDead: !this.isProcessAlive(claim.pid, claim.processStart),
       });
     }
     return claims;
   }
 
-  async sweep(): Promise<SweepResult> {
+  async sweep(options?: { includeOwners?: boolean }): Promise<SweepResult> {
     await this.ensureDir();
-    let entries: string[];
-    try {
-      entries = await fs.readdir(this.claimsDir);
-    } catch {
-      return { swept: 0, alive: 0 };
-    }
+    const entries = await this.readdirOrEmpty(this.claimsDir, () => fs.readdir(this.claimsDir));
     const now = Date.now();
     let swept = 0;
     let alive = 0;
@@ -218,12 +259,13 @@ export class ClaimsManager {
       const full = path.join(this.claimsDir, entry);
       const claim = await this.readClaimFile(full);
       if (!claim) {
-        // Corrupt/unparseable — sweep it.
+        // A young unparseable file is a claim still being written: leave it. An older corrupt/unparseable one — sweep it.
+        if (await this.isYoungClaimFile(full)) { alive++; continue; }
         try { await fs.unlink(full); swept++; } catch { /* ignore */ }
         continue;
       }
       const expired = this.isExpired(claim, now);
-      const dead = !this.isProcessAlive(claim.pid);
+      const dead = !this.isProcessAlive(claim.pid, claim.processStart);
       if (expired || dead) {
         try {
           await fs.unlink(full);
@@ -235,6 +277,22 @@ export class ClaimsManager {
       } else {
         alive++;
       }
+    }
+    // Cross-owner sweeping is reserved for the trusted background janitor.
+    if (options?.includeOwners) {
+      const ownerFailures: unknown[] = [];
+      const ownersDir = path.join(this.claimsDir, "owners");
+      const owners: Dirent[] = await this.readdirOrEmpty(ownersDir, () => fs.readdir(ownersDir, { withFileTypes: true }));
+      for (const owner of owners) {
+        if (!owner.isDirectory() || !/^[a-f0-9]{64}$/.test(owner.name)) continue;
+        // One broken owner directory must not starve the sweep of every other owner: collect, keep sweeping, report at the end.
+        try {
+          const result = await new ClaimsManager(path.join(ownersDir, owner.name)).sweep();
+          swept += result.swept;
+          alive += result.alive;
+        } catch (error) { ownerFailures.push(error); }
+      }
+      if (ownerFailures.length) throw ownerFailures.length === 1 ? ownerFailures[0] : new AggregateError(ownerFailures, `${ownerFailures.length} owner claim directories could not be swept`);
     }
     return { swept, alive };
   }

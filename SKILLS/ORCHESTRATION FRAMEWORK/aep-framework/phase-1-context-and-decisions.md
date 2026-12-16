@@ -34,7 +34,7 @@ and in the existing `docs/adr/` directory.
 ## Context Crystallization
 
 EVOKORE-MCP is decomposed into eight bounded contexts in
-[`docs/adr/0005-bounded-contexts.md`](../../../docs/adr/0005-bounded-contexts.md).
+your project bounded-contexts ADR.
 Every context that the cycle is going to touch must have a current `CONTEXT.md`
 before EXECUTE begins.
 
@@ -44,7 +44,7 @@ EVOKORE uses a multi-context layout. There is **no** repo-wide `CONTEXT.md`.
 
 - One `CONTEXT.md` per bounded context, scoped to that context only.
 - Canonical home: `docs/contexts/<context-slug>/CONTEXT.md`.
-  Example: `docs/contexts/skill-registry-and-discovery/CONTEXT.md`.
+  Example: your bounded-context doc (e.g., `docs/contexts/<domain>/CONTEXT.md`).
 - The slug must match a bounded context named in ADR-0005
   (kebab-case of the `### N. Title` heading,
   e.g. `Skill Registry & Discovery` → `skill-registry-and-discovery`).
@@ -84,9 +84,9 @@ Source the change from:
 - `panel-of-experts` `CONVERGE` artifacts (the panel already named the model
   shift)
 - session-replay JSONL entries that show repeated terminology drift
-  (`~/.evokore/sessions/*-replay.jsonl`)
+  (`<session-store-dir>/*-replay.jsonl`)
 - evidence-capture entries where a test or fix renamed a domain concept
-  (`~/.evokore/sessions/*-evidence.jsonl`)
+  (`<session-store-dir>/*-evidence.jsonl`)
 
 Cite those sources in the `## Citations` block of `CONTEXT.md` so the next
 reader can audit the change.
@@ -101,7 +101,7 @@ ADR uses the highest existing number + 1; numbers are never reused.
 ### Required structure
 
 Mirror the structure of
-[`docs/adr/0005-bounded-contexts.md`](../../../docs/adr/0005-bounded-contexts.md):
+your project bounded-contexts ADR:
 
 - **Title** (`# ADR NNNN: <short title>`)
 - **Status** (one of `Proposed`, `Accepted`, `Deprecated`, `Superseded`)
@@ -114,7 +114,7 @@ Mirror the structure of
 - **Consequences** (positive, negative, accepted trade-offs)
 - **Related Decisions** (cross-links to other ADRs and CONTEXT.md files)
 
-Use [`docs/adr/TEMPLATE.md`](../../../docs/adr/TEMPLATE.md) as the skeleton.
+Use your project ADR template as the skeleton.
 
 ### Status lifecycle
 
@@ -204,7 +204,7 @@ contexts (taken from ADR-0005 Context section):
 
 - "Session" in `SessionIsolation` (HTTP MCP transport session) vs. "session"
   in `SessionManifest` (local hook session keyed by
-  `~/.evokore/sessions/{sessionId}.jsonl`).
+  `<session-store-dir>/{sessionId}.jsonl`).
 - "Tool" in `SkillManager`/`ToolCatalogIndex` (an MCP tool surfaced via
   `tools/list`) vs. "tool" in webhook redaction logic (invocation arguments).
 - "Resource" in MCP Resources, "resource" in `ClaimsManager`, and
@@ -250,5 +250,5 @@ kept literal so the static skill composition graph
   modifies `docs/adr/**` or `docs/contexts/**`. The script asserts ADR Status
   / Date wiring and CONTEXT.md ↔ ADR-0005 alignment.
 - A `vitest` integration wrapper at
-  `tests/integration/context-and-adrs-validation.test.ts` runs the validator
+  your project context/ADR validation test suite (if configured) runs the validator
   in CI.

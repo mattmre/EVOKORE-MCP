@@ -16,6 +16,8 @@ resolutionHints:
 
 # Developer Experience Panel
 
+Follow the [panel operating contract](../PANEL_OPERATING_INSTRUCTIONS.md) for the selected scope. Roster selections, questions, pairings and templates are illustrative lenses, not required phases or output quotas. Distinguish simulated perspectives from independent executions; report skipped work honestly and retain actual user/repository-required reviews. Assess feasibility here; separate investigation needs a named unresolved unknown or governing acceptance requirement.
+
 ## Panel Composition
 
 | Expert | Role | Primary Lens |
@@ -40,7 +42,7 @@ See [expert-roster.md](../expert-roster.md) for full persona definitions.
 
 ### Step 1: CONVENE
 
-| Artifact Type | Active Experts |
+| Artifact Type | Suggested Lenses |
 |---|---|
 | API design | Lars, Aisha |
 | CLI/commands | Rachel, Aisha |
@@ -58,7 +60,7 @@ See [expert-roster.md](../expert-roster.md) for full persona definitions.
 - **Success Criteria:** [time to first success, error recovery, discoverability]
 ```
 
-### Step 3: SOLO — Independent Expert Reviews
+### Step 3: SOLO — Selected Domain Lenses
 
 **Aisha Johnson (DX Engineer) reviews:**
 - Time to hello world — how quickly can a new user get a working result?
@@ -87,7 +89,9 @@ See [expert-roster.md](../expert-roster.md) for full persona definitions.
 - Scriptability — can this command be used in a shell script without surprises?
 - "Pipe this into jq. Does it work? Now pipe it into grep. Still work?"
 
-### Step 4: CHALLENGE
+### Step 4: CHALLENGE — Illustrative Pairings
+
+Challenge material findings once; the pairings below are examples. Further rounds follow the operating contract.
 
 1. **Aisha vs Lars:** "Simplicity" vs "Completeness" — is the API too simple to be useful or too complete to be approachable?
 2. **Rachel vs Aisha:** "Scriptability" vs "Human friendliness" — colored output is nice for humans, terrible for parsing

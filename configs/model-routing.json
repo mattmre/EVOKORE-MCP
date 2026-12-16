@@ -1,0 +1,345 @@
+{
+  "version": 1,
+  "defaultProfile": "budget",
+  "profiles": {
+    "budget": {
+      "mechanical": "cheap",
+      "summarization": "cheap",
+      "formatting": "cheap",
+      "lookup": "cheap",
+      "coding": "standard",
+      "review": "standard",
+      "architecture": "premium"
+    },
+    "normal": {
+      "mechanical": "cheap",
+      "summarization": "cheap",
+      "formatting": "cheap",
+      "lookup": "cheap",
+      "coding": "standard",
+      "review": "standard",
+      "architecture": "premium"
+    }
+  },
+  "harnesses": {
+    "claude": {
+      "cheap": "haiku",
+      "standard": "sonnet",
+      "premium": "opus"
+    },
+    "codex": {
+      "cheap": "gpt-6-luna",
+      "standard": "gpt-6.1-sol",
+      "premium": "gpt-6-astra"
+    },
+    "grok": {
+      "cheap": null,
+      "standard": null,
+      "premium": null
+    },
+    "omp": {
+      "cheap": "openai-codex/gpt-6-luna:low",
+      "standard": "openai-codex/gpt-6.1-sol:medium",
+      "premium": "openai-codex/gpt-6-astra:high"
+    }
+  },
+  "agentTasks": {
+    "explore": "lookup",
+    "researcher": "lookup",
+    "documentation": "summarization",
+    "implementer": "coding",
+    "debugger": "coding",
+    "refactorer": "coding",
+    "tester": "coding",
+    "reviewer": "review",
+    "architect": "architecture",
+    "plan": "architecture",
+    "orchestrator": "coding",
+    "general-purpose": "coding",
+    "design-review": "coding",
+    "example-iterative-testing-of-a-research-agent": "coding",
+    "loop-operator": "lookup",
+    "security-sentinel": "architecture",
+    "performance-engineer": "coding",
+    "memory-steward": "lookup",
+    "quality-engineer": "coding",
+    "governance-gate": "coding",
+    "claims-coordinator": "lookup",
+    "neural-optimizer": "architecture",
+    "release-engineer": "coding",
+    "browser-agent": "coding",
+    "director": "architecture",
+    "qa": "coding",
+    "code-worker": "coding"
+  },
+  "definitions": [
+    {
+      "path": "SKILLS/EVOKORE EXTENSIONS/verification-quality/SKILL.md",
+      "name": "verification-quality",
+      "kind": "skill",
+      "task": "coding",
+      "oldModel": "inherit",
+      "baselineBytes": 1929,
+      "reason": "Routine implementation, verification or domain procedure; mid-tier default.",
+      "modelRole": "verify"
+    },
+    {
+      "path": "SKILLS/GENERAL CODING WORKFLOWS/docs-architect/SKILL.md",
+      "name": "docs-architect",
+      "kind": "skill",
+      "task": "coding",
+      "oldModel": "inherit",
+      "baselineBytes": 2998,
+      "reason": "Full documentation overhaul needs source integration and verification; use mid-tier.",
+      "modelRole": "task"
+    },
+    {
+      "path": "SKILLS/GENERAL CODING WORKFLOWS/repo-ingestor/SKILL.md",
+      "name": "repo-ingestor",
+      "kind": "skill",
+      "task": "summarization",
+      "oldModel": "inherit",
+      "baselineBytes": 1326,
+      "reason": "Bounded lookup, reporting, formatting or summarization; escalate if the task expands.",
+      "modelRole": "memory"
+    },
+    {
+      "path": "SKILLS/ORCHESTRATION FRAMEWORK/commands/orch-plan/SKILL.md",
+      "name": "orch-plan",
+      "kind": "command",
+      "task": "architecture",
+      "oldModel": "inherit",
+      "baselineBytes": 4143,
+      "reason": "Ambiguous architecture, threat analysis or cross-system recovery requires deep reasoning.",
+      "modelRole": "plan"
+    },
+    {
+      "path": "SKILLS/ORCHESTRATION FRAMEWORK/commands/orch-refactor/SKILL.md",
+      "name": "orch-refactor",
+      "kind": "command",
+      "task": "coding",
+      "oldModel": "inherit",
+      "baselineBytes": 3392,
+      "reason": "Routine implementation, verification or domain procedure; mid-tier default.",
+      "modelRole": "task"
+    },
+    {
+      "path": "SKILLS/ORCHESTRATION FRAMEWORK/commands/orch-review/SKILL.md",
+      "name": "orch-review",
+      "kind": "command",
+      "task": "coding",
+      "oldModel": "inherit",
+      "baselineBytes": 3870,
+      "reason": "Routine implementation, verification or domain procedure; mid-tier default.",
+      "modelRole": "review"
+    },
+    {
+      "path": "SKILLS/ORCHESTRATION FRAMEWORK/panel-of-experts/SKILL.md",
+      "name": "panel-of-experts",
+      "kind": "skill",
+      "task": "architecture",
+      "oldModel": "inherit",
+      "baselineBytes": 3507,
+      "reason": "Ambiguous architecture, threat analysis or cross-system recovery requires deep reasoning.",
+      "modelRole": "advisor",
+      "invariants": [
+        "preserve-panel-depth"
+      ],
+      "phases": {
+        "convene": {
+          "modelRole": "plan",
+          "task": "architecture"
+        },
+        "review": {
+          "modelRole": "advisor",
+          "task": "architecture"
+        },
+        "persist": {
+          "modelRole": "memory",
+          "task": "summarization"
+        }
+      }
+    },
+    {
+      "path": "SKILLS/ORCHESTRATION FRAMEWORK/tool-governance/SKILL.md",
+      "name": "tool-governance",
+      "kind": "skill",
+      "task": "coding",
+      "oldModel": "inherit",
+      "baselineBytes": 3169,
+      "reason": "Routine implementation, verification or domain procedure; mid-tier default.",
+      "modelRole": "task"
+    }
+  ],
+  "nativeAdapters": [],
+  "rolePolicy": {
+    "version": 1,
+    "taskRoles": {
+      "mechanical": "tiny",
+      "summarization": "memory",
+      "formatting": "tiny",
+      "lookup": "smol",
+      "coding": "task",
+      "review": "review",
+      "architecture": "plan"
+    },
+    "decision": {
+      "modelRole": "decision",
+      "signals": [
+        "ambiguous",
+        "scope-mismatch",
+        "failed-validation"
+      ],
+      "automaticExecution": false
+    },
+    "roles": {
+      "default": {
+        "task": "coding",
+        "native": {
+          "omp": "default"
+        },
+        "guide": "Coordinate the requested work within its scope and acceptance criteria."
+      },
+      "smol": {
+        "task": "lookup",
+        "native": {
+          "omp": "smol"
+        },
+        "guide": "Perform bounded lookup or small changes; flag missing context or ambiguity."
+      },
+      "slow": {
+        "task": "architecture",
+        "native": {
+          "omp": "slow"
+        },
+        "guide": "Resolve difficult reasoning with explicit assumptions and verifiable conclusions."
+      },
+      "plan": {
+        "task": "architecture",
+        "native": {
+          "omp": "plan"
+        },
+        "guide": "Define scope, dependencies, tradeoffs and observable acceptance criteria."
+      },
+      "task": {
+        "task": "coding",
+        "native": {
+          "omp": "task"
+        },
+        "guide": "Implement the assigned scope and report evidence, failures and remaining work."
+      },
+      "commit": {
+        "task": "mechanical",
+        "native": {
+          "omp": "commit"
+        },
+        "guide": "Prepare accurate change metadata from bounded source evidence; do not infer publish or merge permission."
+      },
+      "tiny": {
+        "task": "mechanical",
+        "native": {
+          "omp": "tiny"
+        },
+        "guide": "Perform the bounded mechanical task; preserve exact identifiers and relevant errors."
+      },
+      "memory": {
+        "task": "summarization",
+        "native": {
+          "omp": "memory"
+        },
+        "guide": "Preserve decisions, evidence references, blockers and next actions from bounded supplied records."
+      },
+      "advisor": {
+        "task": "review",
+        "native": {
+          "omp": "advisor"
+        },
+        "guide": "Give specific supported findings and consequences; preserve the requested review depth."
+      },
+      "widget": {
+        "task": "summarization",
+        "native": {
+          "omp": "widget"
+        },
+        "guide": "Render concise status from supplied facts without inventing progress."
+      },
+      "vision": {
+        "task": "lookup",
+        "native": {
+          "omp": "vision"
+        },
+        "guide": "Inspect the supplied visual evidence with a capable vision model.",
+        "fallbackAllowed": false,
+        "capabilities": [
+          "vision"
+        ]
+      },
+      "image": {
+        "task": "formatting",
+        "native": {
+          "omp": "image"
+        },
+        "guide": "Generate or edit the requested image using a configured image model.",
+        "kind": "image",
+        "fallbackAllowed": false
+      },
+      "web": {
+        "task": "lookup",
+        "native": {
+          "omp": "web"
+        },
+        "guide": "Retrieve primary sources relevant to the requested question.",
+        "kind": "search",
+        "fallbackAllowed": false
+      },
+      "speech": {
+        "task": "formatting",
+        "native": {
+          "omp": "speech"
+        },
+        "guide": "Produce the requested speech through a configured speech model.",
+        "kind": "tts",
+        "fallbackAllowed": false
+      },
+      "dictation": {
+        "task": "formatting",
+        "native": {
+          "omp": "dictation"
+        },
+        "guide": "Transcribe supplied audio with a configured transcription model.",
+        "kind": "stt",
+        "fallbackAllowed": false
+      },
+      "judge": {
+        "task": "review",
+        "native": {
+          "omp": "judge"
+        },
+        "guide": "Evaluate a bounded candidate against stated criteria; do not substitute a score for required evidence.",
+        "fallbackAllowed": false,
+        "kind": "judge"
+      },
+      "decision": {
+        "task": "lookup",
+        "native": {
+          "omp": "smol"
+        },
+        "guide": "Inspect bounded task scope and failure evidence; propose an appropriate model role or request clarification. Do not change acceptance criteria or authorize actions."
+      },
+      "verify": {
+        "task": "review",
+        "native": {
+          "omp": "task"
+        },
+        "guide": "Check the actual production behavior against acceptance criteria; report failed and unproven checks."
+      },
+      "review": {
+        "task": "review",
+        "native": {
+          "omp": "advisor"
+        },
+        "guide": "Independently inspect the assigned changes; give actionable evidence and preserve the requested depth."
+      }
+    }
+  }
+}

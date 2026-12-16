@@ -15,6 +15,8 @@ resolutionHints:
 
 # Code Refinement Panel
 
+Follow the [panel operating contract](../PANEL_OPERATING_INSTRUCTIONS.md) for the selected scope. Roster selections, questions, pairings and templates are illustrative lenses, not required phases or output quotas. Distinguish simulated perspectives from independent executions; report skipped work honestly and retain actual user/repository-required reviews. Assess feasibility here; separate investigation needs a named unresolved unknown or governing acceptance requirement.
+
 ## Panel Composition
 
 | Expert | Role | Primary Lens |
@@ -41,7 +43,7 @@ See [expert-roster.md](../expert-roster.md) for full persona definitions.
 ### Step 1: CONVENE — Select Active Experts
 Not all 6 experts review every artifact. Select based on what's being reviewed:
 
-| Artifact Type | Active Experts |
+| Artifact Type | Suggested Lenses |
 |---|---|
 | Full-stack feature | All 6 |
 | API endpoint | Sofia, James, Priya, Marcus |
@@ -61,9 +63,9 @@ Structure the briefing:
 - **Constraints:** [performance requirements, backward compat, etc.]
 ```
 
-### Step 3: SOLO — Independent Expert Reviews
+### Step 3: SOLO — Selected Domain Lenses
 
-Each active expert reviews the code through their specific lens. The review must include:
+For selected lenses, use the relevant checks and questions below:
 
 **Margaret Chen reviews for:**
 - Naming clarity (variables, functions, classes, modules)
@@ -113,12 +115,12 @@ Each active expert reviews the code through their specific lens. The review must
 - Log quality (structured? appropriate level? useful context?)
 - Health check and observability hooks
 - Configuration management (env vars, feature flags)
-- Build/deploy impact
+- Build/deploy impact on declared OS/architecture; distinguish Linux and Windows evidence and skipped native checks
 - "Can I troubleshoot this in production with only logs and metrics?"
 
-### Step 4: CHALLENGE — Cross-Expert Debate
+### Step 4: CHALLENGE — Illustrative Pairings
 
-After solo reviews, experts challenge each other:
+Challenge material findings once; the pairings below are examples. Further rounds follow the operating contract.
 
 1. **Margaret vs Sofia:** Is this abstraction helping or hurting performance?
 2. **James vs Priya:** Is this error handling at the right layer?
@@ -126,7 +128,7 @@ After solo reviews, experts challenge each other:
 4. **Marcus vs James:** Is this observable enough to debug in production?
 5. **Priya vs Margaret:** Is this coupling justified by readability?
 
-Each challenge must be specific:
+Example of a specific evidence-based challenge:
 ```
 [Expert A] challenges [Expert B]:
 "You recommended [X], but that would cause [Y] from my perspective.
@@ -157,8 +159,9 @@ The Synthesis Lead (rotating) produces:
 1. [What the code does well] — noted by [experts]
 ```
 
-### Step 6: FEASIBILITY → DELIVER
-Top findings go to the [Feasibility Panel](feasibility-research.md) for approach evaluation. Final delivery includes the convergence report + feasibility assessment + specific remediation steps.
+### Step 6: DELIVER — Conditional Feasibility Follow-up
+
+Assess feasibility here. Use the [Feasibility Panel](feasibility-research.md) only for a named unknown this review cannot resolve or an actual user/repository acceptance requirement. State the reason and bounded scope; otherwise report separate feasibility as skipped and deliver supported findings and next checks.
 
 ## Example Invocation
 
@@ -172,7 +175,7 @@ Performance matters — this is in the hot path for every tool call.
 Known concerns: The TTL check runs on every access. Is this the right trade-off?
 Constraints: Must maintain backward compatibility with existing session store interface.
 
-Use the full panel cycle: CONVENE → SOLO → CHALLENGE → CONVERGE → DELIVER.
+Use the selected scope and relevant lenses under the panel operating contract; report stages actually performed.
 ```
 
 ## Output Template
@@ -185,7 +188,7 @@ Use the full panel cycle: CONVENE → SOLO → CHALLENGE → CONVERGE → DELIVE
 **Synthesis Lead:** [name]
 
 ## Solo Reviews
-[Each expert's independent review]
+[Reviews actually performed; identify simulated lenses and independent reviewer executions]
 
 ## Challenge Phase Highlights
 [Key debates and their resolution]
@@ -194,7 +197,7 @@ Use the full panel cycle: CONVENE → SOLO → CHALLENGE → CONVERGE → DELIVE
 [Prioritized findings with consensus levels]
 
 ## Feasibility Assessment
-[From Feasibility Panel on top recommendations]
+[Direct assessment; separate investigation only for a named unresolved unknown or governing acceptance requirement. If skipped, say so; cite an actual report only when performed.]
 
 ## Remediation Plan
 [Specific, ordered action items]

@@ -4,9 +4,11 @@ description: Generate and run end-to-end tests for critical flows
 category: Orchestration Framework
 metadata:
   version: "1.0"
-  source: "Agent33"
+  source: "evokore-orchestration"
   original_command: "/e2e"
   tags: ["orchestration", "command", "e2e", "testing", "integration"]
+model: sonnet
+routing-task: coding
 ---
 
 # Orchestration E2E

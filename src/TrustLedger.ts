@@ -111,7 +111,21 @@ export class TrustLedger {
 
   constructor(sessionId: string, baseDir?: string) {
     this.sessionId = sessionId;
-    const dir = baseDir ?? path.join(os.homedir(), '.evokore', 'sessions');
+    // Honor EVOKORE_HOME / EVOKORE_SESSION_DIR (CD-MIG-012).
+    // Lazy require avoids circular import at module load in some test shapes.
+    let sessionsDir: string;
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const { resolveEvokoreSessionsDir } = require("./evokoreHome") as typeof import("./evokoreHome");
+      sessionsDir = resolveEvokoreSessionsDir();
+    } catch {
+      const home =
+        process.env.EVOKORE_HOME && String(process.env.EVOKORE_HOME).trim()
+          ? path.resolve(String(process.env.EVOKORE_HOME).trim())
+          : path.join(os.homedir(), ".evokore");
+      sessionsDir = path.join(home, "sessions");
+    }
+    const dir = baseDir ?? sessionsDir;
     this.filePath = path.join(dir, `${sessionId}-trust.json`);
     this.state = this.load(dir);
   }

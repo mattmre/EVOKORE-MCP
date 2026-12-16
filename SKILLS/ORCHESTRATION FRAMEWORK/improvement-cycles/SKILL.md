@@ -4,13 +4,15 @@ description: Structured improvement cycles with metrics review and retrospective
 category: Orchestration Framework
 metadata:
   version: "1.0"
-  source: "Agent33"
+  source: "evokore-orchestration"
   tags: ["improvement", "retrospective", "metrics", "continuous-improvement"]
+model: sonnet
+routing-task: coding
 ---
 
 # Improvement Cycles
 
-Structured templates for running continuous improvement cycles on AI-assisted coding sessions. Adapted from Agent33's improvement-cycle workflows.
+Structured templates for running continuous improvement cycles on AI-assisted coding sessions. Adapted from the orchestration framework's improvement-cycle workflows.
 
 ## Purpose
 
@@ -33,7 +35,7 @@ Run session-retrospective-miner with:
   time_window: "last-30-days"  (or match your cycle period)
   project_filter: "all"        (or a specific project slug)
   focus: "all"
-Save output to: docs/session-logs/retro-[date].md
+Save output to: .session-logs/retro-[date].md
 Then proceed to Phase 2 using the report as input.
 ```
 
@@ -42,9 +44,9 @@ Then proceed to Phase 2 using the report as input.
 Gather quantitative data from recent sessions.
 
 **Sources:**
-- Session replay logs (`~/.evokore/sessions/{id}-replay.jsonl`)
-- Evidence capture logs (`~/.evokore/sessions/{id}-evidence.jsonl`)
-- Hook observability logs (`~/.evokore/logs/hooks.jsonl`)
+- Session replay logs (`<session-store-dir>/{id}-replay.jsonl`)
+- Evidence capture logs (`<session-store-dir>/{id}-evidence.jsonl`)
+- Hook observability logs (`<runtime-logs-dir>/hooks.jsonl`)
 - Git history (commits, PRs, branches)
 
 **Key Metrics:**
@@ -140,7 +142,7 @@ Use monthly or after major milestones.
 3. Prioritize and assign all action items
 4. Review previous cycle's adoption tracking
 5. Update documentation and hook configurations
-6. Archive the cycle report in `docs/session-logs/`
+6. Archive the cycle report in `.session-logs/`
 
 ## Integration with EVOKORE Hooks
 

@@ -29,7 +29,7 @@ import path from "path";
  *
  * `alwaysVisible` accepts:
  *   - `"all-native"` — every native tool is always visible, proxied
- *     tools are dynamic. This matches the v3.0 default behavior.
+ *     tools are dynamic. This matches the pre-Sprint-1.4 default.
  *   - `"all"` — every native AND every proxy tool is always visible.
  *     Restores the pre-v3.1 surface used by the `legacy-full` preset.
  *   - `string[]` — explicit list of tool names that are always visible.
@@ -39,7 +39,7 @@ export interface DiscoveryProfile {
   alwaysVisible: "all-native" | "all" | string[];
   description?: string;
   /**
-   * list of skill IDs that must remain reachable via the
+   * Sprint 1.4 — list of skill IDs that must remain reachable via the
    * skill-execution surface (`resolve_workflow` / `execute_skill`)
    * regardless of the profile's tool allowlist. These are the 7
    * mandatory injection-point downstream skills documented in

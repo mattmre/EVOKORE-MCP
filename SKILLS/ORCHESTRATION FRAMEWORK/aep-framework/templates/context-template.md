@@ -6,7 +6,7 @@
 > ADR-0005) or the document is leaking implementation detail.
 >
 > The bounded context name above MUST match a `### N. <Name>` heading in
-> [`docs/adr/0005-bounded-contexts.md`](../../../docs/adr/0005-bounded-contexts.md).
+> your project bounded-contexts ADR.
 
 ---
 
@@ -85,7 +85,7 @@ Sources that informed the current contents of this file. Cite replay JSONL
 line ids and evidence-capture E-NNN ids so the next reader can audit the
 change without re-doing the analysis.
 
-- `~/.evokore/sessions/{sessionId}-replay.jsonl` line `{N}`
-- `~/.evokore/sessions/{sessionId}-evidence.jsonl` entry `E-{NNN}`
+- `<session-store-dir>/{sessionId}-replay.jsonl` line `{N}`
+- `<session-store-dir>/{sessionId}-evidence.jsonl` entry `E-{NNN}`
 - `panel-of-experts` CONVERGE artifact: `{path or id}`
-- ADR cross-link: [`docs/adr/0005-bounded-contexts.md`](../../adr/0005-bounded-contexts.md)
+- ADR cross-link: your project bounded-contexts ADR

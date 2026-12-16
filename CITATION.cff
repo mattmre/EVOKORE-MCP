@@ -3,15 +3,13 @@ message: "If you use EVOKORE-MCP, please cite it as below."
 title: "EVOKORE-MCP"
 abstract: "A multi-server Model Context Protocol (MCP) aggregator that proxies child servers under a unified JSON-RPC surface, with built-in skill management, hook-based session governance, and human-in-the-loop approvals."
 type: software
-version: 3.1.0
-date-released: 2026-05-21
-url: "https://github.com/mattmre/EVOKORE-MCP-PUBLIC"
-repository-code: "https://github.com/mattmre/EVOKORE-MCP-PUBLIC"
+version: 3.2.0
+date-released: 2026-12-15
+url: "https://github.com/mattmre/EVOKORE-MCP"
+repository-code: "https://github.com/mattmre/EVOKORE-MCP"
 license: MIT
 authors:
-  - family-names: Mre
-    given-names: Matt
-    alias: mattmre
+  - name: "mattmre"
 keywords:
   - mcp
   - model-context-protocol

@@ -18,6 +18,8 @@ resolutionHints:
 
 # DevOps & Deployment Pipeline Panel
 
+Follow the [panel operating contract](../PANEL_OPERATING_INSTRUCTIONS.md) for the selected scope. Roster selections, questions, pairings and templates are illustrative lenses, not required phases or output quotas. Distinguish simulated perspectives from independent executions; report skipped work honestly and retain actual user/repository-required reviews. Assess feasibility here; separate investigation needs a named unresolved unknown or governing acceptance requirement.
+
 ## Panel Composition
 
 | Expert | Role | Primary Lens |
@@ -55,9 +57,11 @@ Review feature flag system design, lifecycle management, stale flag hygiene, and
 
 ## Review Protocol
 
+For declared Linux and Windows targets, label shell-specific commands, use target-native dependencies and retain separate build/deployment evidence; record skipped native checks.
+
 ### Step 1: CONVENE — Select Mode and Experts
 
-| Mode | Active Experts |
+| Mode | Suggested Lenses |
 |---|---|
 | Pipeline Architecture | Stefan, Leah |
 | Deployment Strategy | Nina, Kwame, Leah |
@@ -103,7 +107,7 @@ Review feature flag system design, lifecycle management, stale flag hygiene, and
 - **Audit Trail:** [how flag changes are logged and attributed]
 ```
 
-### Step 3: SOLO — Independent Expert Reviews
+### Step 3: SOLO — Selected Domain Lenses
 
 **Stefan Mueller (CI/CD Pipeline Architect) reviews:**
 - Pipeline duration — what is the p50 and p95 pipeline duration, and what is the bottleneck stage? Is there a stage that takes disproportionately long?
@@ -145,9 +149,9 @@ Review feature flag system design, lifecycle management, stale flag hygiene, and
 - Data parity — for environments that need data (staging, QA), how is test data managed? Is production data ever used in non-production environments, and if so, is it sanitized?
 - "Is the artifact deployed to production the exact same binary that was tested in staging? What configuration differences exist between staging and production?"
 
-### Step 4: CHALLENGE — Cross-Expert Debate
+### Step 4: CHALLENGE — Illustrative Pairings
 
-Key tensions for this panel:
+Challenge material findings once; the pairings below are examples. Further rounds follow the operating contract.
 
 1. **Stefan vs Nina:** "Ship fast, iterate — optimize the pipeline for speed and developer throughput" vs "Ship safely — every minute spent on rollback testing saves hours during incidents"
 2. **Kwame vs Leah:** "Feature flags give us runtime control without deployments — flag everything risky" vs "Flags are configuration drift waiting to happen — every flag is a fork in your codebase that accrues testing debt"
@@ -189,9 +193,9 @@ Key tensions for this panel:
 1. [Expert] argued [position] — [rationale]
 ```
 
-### Step 6: FEASIBILITY -> DELIVER
+### Step 6: DELIVER — Conditional Feasibility Follow-up
 
-Top recommendations and alternative deployment approaches go to [Feasibility Panel](feasibility-research.md) for implementation viability assessment.
+Assess feasibility here. Use the [Feasibility Panel](feasibility-research.md) only for a named unknown this review cannot resolve or an actual user/repository acceptance requirement. State the reason and bounded scope; otherwise report separate feasibility as skipped and deliver supported findings and next checks.
 
 ---
 
@@ -211,7 +215,7 @@ Key concerns:
 - Is caching effective for node_modules and TypeScript compilation?
 - Are there stages that could run in parallel but currently run sequentially?
 
-Stefan, Leah active. Include feasibility gate.
+Stefan, Leah active. Separate feasibility only for a named unresolved unknown or governing acceptance requirement; otherwise record skipped.
 ```
 
 ### Deployment Strategy Review
@@ -228,7 +232,7 @@ Key concerns:
 - Should there be a staging registry (verdaccio) before npm public?
 - How do we handle the dual-gate (GitHub Release + npm publish)?
 
-Nina, Kwame, Leah active. Include feasibility gate.
+Nina, Kwame, Leah active. Separate feasibility only for a named unresolved unknown or governing acceptance requirement; otherwise record skipped.
 ```
 
 ### Feature Flag Governance

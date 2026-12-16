@@ -1,11 +1,13 @@
 ---
 name: verification-quality
 description: "Use when you need to verify work quality using truth scoring (0.0–1.0) with environment-tiered thresholds and machine-readable JSON CI gate output."
-aliases: [verify-quality, quality-gate, truth-score]
+aliases: [verification checks, verification checks, truth-score]
 category: quality
 tags: [verification, quality, truth-score, ci-gate, thresholds]
 archetype: AGT-017
 version: 1.0.0
+model: sonnet
+routing-task: coding
 ---
 
 # Verification Quality Skill
@@ -67,3 +69,7 @@ Run this skill after completing any feature or fix:
 - Works with AGT-017 (Quality Engineer) for defect prediction
 - Feeds into AGT-021 (Release Engineer) release gates
 - Output is consumed by CI pipelines via exit code (0=pass, 1=fail)
+
+## Advisory Boundary
+
+Any numeric quality or confidence score produced by this workflow is **strictly advisory**. It never grants automated merge authority and never waives a failing compiler, test suite, security scan, independent review, or required human sign-off.

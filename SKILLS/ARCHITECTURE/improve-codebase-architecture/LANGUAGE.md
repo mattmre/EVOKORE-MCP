@@ -27,7 +27,7 @@ Leverage at the interface — the amount of behaviour a caller (or test) can exe
 
 **Seam** _(from Michael Feathers)_
 A place where you can alter behaviour without editing in that place. The *location* at which a module's interface lives. Choosing where to put the seam is its own design decision, distinct from what goes behind it.
-_Avoid_: boundary (overloaded with DDD's bounded context). In EVOKORE, "bounded context" is reserved for the eight contexts named in `docs/adr/0005-bounded-contexts.md`; "seam" describes the in-context module interface. The two terms operate at different scales and must not be conflated.
+_Avoid_: boundary (overloaded with DDD's bounded context). In EVOKORE, "bounded context" is reserved for the eight contexts named in `your project bounded-contexts ADR (`docs/adr/`)`; "seam" describes the in-context module interface. The two terms operate at different scales and must not be conflated.
 
 **Adapter**
 A concrete thing that satisfies an interface at a seam. Describes *role* (what slot it fills), not substance (what's inside).

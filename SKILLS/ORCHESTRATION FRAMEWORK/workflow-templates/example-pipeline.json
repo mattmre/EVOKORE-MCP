@@ -1,5 +1,5 @@
 {
-  "$schema": "../core/schemas/workflow.schema.json",
+  "$schema": "../schemas/workflow.schema.json",
   "name": "code-review-pipeline",
   "version": "1.0.0",
   "description": "Automated code review pipeline with parallel analysis, conditional deployment gate, and agent invocations",
@@ -68,7 +68,7 @@
       }
     },
     {
-      "id": "quality-gate",
+      "id": "verification-quality",
       "name": "Quality Gate Decision",
       "action": "conditional",
       "depends_on": ["lint-check", "security-scan"],
@@ -82,10 +82,10 @@
       "id": "generate-report",
       "name": "Generate Review Report",
       "action": "transform",
-      "depends_on": ["quality-gate"],
+      "depends_on": ["verification-quality"],
       "inputs": {
         "template": {
-          "summary": "{{ 'Approved' if quality-gate.condition_result else 'Rejected' }}",
+          "summary": "{{ 'Approved' if verification-quality.condition_result else 'Rejected' }}",
           "lint": "{{ lint-check }}",
           "security": "{{ security-scan }}"
         }

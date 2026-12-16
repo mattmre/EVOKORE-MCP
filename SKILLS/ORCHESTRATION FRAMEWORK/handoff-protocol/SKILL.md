@@ -4,8 +4,10 @@ description: Structured handoff protocol for multi-session agent orchestration w
 category: Orchestration Framework
 metadata:
   version: "1.0"
-  source: "Agent33"
+  source: "evokore-orchestration"
   tags: ["orchestration", "handoff", "evidence", "session-management"]
+model: haiku
+routing-task: summarization
 ---
 
 # Handoff Protocol

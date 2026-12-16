@@ -50,4 +50,4 @@ Related docs:
 
 ## Evidence
 - Record allowlist updates and provenance checks in TASKS and DECISIONS.
-- Log verification commands in `core/arch/verification-log.md`.
+- Log verification commands in `../aep-framework/verification-log.md`.

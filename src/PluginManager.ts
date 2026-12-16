@@ -1,8 +1,9 @@
 import fs from "fs/promises";
 import fsSync from "fs";
 import path from "path";
+import { lexicalInside } from "./confinedRead";
 import { Tool } from "@modelcontextprotocol/sdk/types.js";
-import { WebhookManager, WebhookEventType } from "./WebhookManager";
+import { WebhookManager, WebhookEventType, WebhookSubscriptionState } from "./WebhookManager";
 
 const DEFAULT_PLUGINS_DIR = path.resolve(__dirname, "../plugins");
 
@@ -58,6 +59,11 @@ export interface LoadedPlugin {
   resources: PluginResource[];
   loadedAt: number;
   manifest?: PluginJsonManifest;
+}
+
+export interface PluginManagerState {
+  plugins: Map<string, LoadedPlugin>;
+  webhookSubscriptions?: WebhookSubscriptionState;
 }
 
 function compareSemver(a: string, b: string): number {
@@ -152,14 +158,31 @@ export class PluginManager {
   private pluginsDir: string;
   private webhookManager: WebhookManager | null;
   private isReloading: boolean = false;
+  private readonly usesDefaultDirectory: boolean;
 
   constructor(webhookManager?: WebhookManager) {
+    this.usesDefaultDirectory = !process.env.EVOKORE_PLUGINS_DIR;
     this.pluginsDir = process.env.EVOKORE_PLUGINS_DIR
       ? path.resolve(process.env.EVOKORE_PLUGINS_DIR)
       : DEFAULT_PLUGINS_DIR;
     this.webhookManager = webhookManager ?? null;
   }
 
+  captureState(): PluginManagerState {
+    return {
+      plugins: new Map(this.plugins),
+      ...(this.webhookManager
+        ? { webhookSubscriptions: this.webhookManager.captureSubscriptionState() }
+        : {}),
+    };
+  }
+
+  restoreState(state: PluginManagerState): void {
+    this.plugins = new Map(state.plugins);
+    if (state.webhookSubscriptions && this.webhookManager) {
+      this.webhookManager.restoreSubscriptionState(state.webhookSubscriptions);
+    }
+  }
   getPluginsDir(): string {
     return this.pluginsDir;
   }
@@ -188,6 +211,19 @@ export class PluginManager {
       errors: []
     };
 
+    // Resolve directory availability before disturbing the last-good snapshot.
+    // Only an absent optional default directory means an empty plugin set.
+    let entries: string[];
+    try {
+      entries = await fs.readdir(this.pluginsDir);
+    } catch (err: any) {
+      if (this.usesDefaultDirectory && err?.code === "ENOENT") {
+        entries = [];
+      } else {
+        throw err;
+      }
+    }
+
     // Emit plugin_unloaded and clean up subscriptions for each previously loaded plugin before clearing
     if (this.webhookManager) {
       for (const [name, plugin] of this.plugins) {
@@ -199,23 +235,7 @@ export class PluginManager {
     // Clear previously loaded plugins
     this.plugins.clear();
 
-    // Check if plugins directory exists
-    if (!fsSync.existsSync(this.pluginsDir)) {
-      console.error(`[EVOKORE] Plugin directory not found: ${this.pluginsDir} (skipping plugin load)`);
-      result.loadTimeMs = Date.now() - startTime;
-      return result;
-    }
-
-    let entries: string[];
-    try {
-      entries = await fs.readdir(this.pluginsDir);
-    } catch (err: any) {
-      console.error(`[EVOKORE] Failed to read plugin directory: ${err?.message || err}`);
-      result.loadTimeMs = Date.now() - startTime;
-      return result;
-    }
-
-    const jsFiles = entries.filter(e => e.endsWith(".js") && !e.startsWith("."));
+    const jsFiles = entries.filter(e => e.endsWith(".js") && !e.startsWith(".")).sort();
 
     for (const file of jsFiles) {
       const filePath = path.join(this.pluginsDir, file);
@@ -275,6 +295,15 @@ export class PluginManager {
     return result;
   }
 
+  /** The plugins directory as spelled, resolved, and as the JS and native realpaths (recomputed per load, the link may move). */
+  private pluginDirForms(): string[] {
+    const forms = new Set<string>([this.pluginsDir, path.resolve(this.pluginsDir)]);
+    for (const real of [fsSync.realpathSync, fsSync.realpathSync.native]) {
+      try { forms.add(real(this.pluginsDir)); } catch { /* absent or unreadable: the spelled forms still apply */ }
+    }
+    return [...forms];
+  }
+
   private async loadSinglePlugin(filePath: string): Promise<"loaded" | "skipped"> {
     // Side-channel: optional plugin.json manifest in the SAME directory as the
     // plugin .js file. If present and incompatible (e.g., evokore_min_version
@@ -286,13 +315,28 @@ export class PluginManager {
 
     // Transitively invalidate require cache for hot-reload
     const resolvedPath = require.resolve(filePath);
+    const cachedEntry = require.cache[resolvedPath];
     // Always invalidate the entry file itself (path format may differ from pluginsDir)
     delete require.cache[resolvedPath];
+    // Defensive hardening: require.resolve already returns Node's JS realpath, so on current Node the key dropped above is
+    // normally the same as these. Dropping both realpath flavours too is free and covers a spelling that differs (Windows 8.3
+    // or case). It is not what makes symlinked-directory reload work (the directory-wide invalidation below is), and no
+    // test fails without it; the PR discloses that.
+    const entryRealpaths = new Set<string>();
+    for (const real of [fsSync.realpathSync, fsSync.realpathSync.native]) {
+      try { entryRealpaths.add(real(filePath)); } catch { /* unreadable: the resolved key above still applies */ }
+    }
+    const realEntryEntries = [...entryRealpaths].map(real => require.cache[real]).filter(Boolean);
+    for (const real of entryRealpaths) delete require.cache[real];
+    // require.cache keys use Node's JS realpath, which can differ from the configured spelling (symlinked or junctioned
+    // plugin directory, 8.3 or case differences on Windows), so test every real form of the directory.
+    const dirForms = this.pluginDirForms();
+    const insideDir = (modId: string) => dirForms.some(dir => lexicalInside(dir, modId));
     // Also invalidate transitive deps within the plugins directory
     const toInvalidate = new Set<string>();
     const collect = (modId: string) => {
       if (toInvalidate.has(modId)) return;
-      if (!modId.startsWith(this.pluginsDir)) return;
+      if (!insideDir(modId)) return;
       toInvalidate.add(modId);
       const mod = require.cache[modId];
       if (mod) {
@@ -301,9 +345,8 @@ export class PluginManager {
         }
       }
     };
-    const cachedEntry = require.cache[resolvedPath];
-    if (cachedEntry) {
-      for (const child of cachedEntry.children) collect(child.id);
+    for (const entry of [cachedEntry, ...realEntryEntries]) {
+      if (entry) for (const child of entry.children) collect(child.id);
     }
     for (const p of toInvalidate) {
       delete require.cache[p];
@@ -325,6 +368,9 @@ export class PluginManager {
     const tools: PluginTool[] = [];
     const resources: PluginResource[] = [];
     const pluginName = manifest.name;
+    if (this.plugins.has(pluginName)) {
+      throw new Error(`Duplicate plugin name: ${pluginName}`);
+    }
 
     const context: PluginContext = {
       addTool(name, schema, handler) {
@@ -372,7 +418,12 @@ export class PluginManager {
       }
     };
 
-    await Promise.resolve(manifest.register(context));
+    try {
+      await Promise.resolve(manifest.register(context));
+    } catch (error) {
+      this.webhookManager?.unsubscribeAll(pluginName);
+      throw error;
+    }
 
     this.plugins.set(pluginName, {
       name: pluginName,

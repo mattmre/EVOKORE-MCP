@@ -17,6 +17,8 @@ resolutionHints:
 
 # Database Design & Migration Panel
 
+Follow the [panel operating contract](../PANEL_OPERATING_INSTRUCTIONS.md) for the selected scope. Roster selections, questions, pairings and templates are illustrative lenses, not required phases or output quotas. Distinguish simulated perspectives from independent executions; report skipped work honestly and retain actual user/repository-required reviews. Assess feasibility here; separate investigation needs a named unresolved unknown or governing acceptance requirement.
+
 ## Panel Composition
 
 | Expert | Role | Primary Lens |
@@ -55,7 +57,7 @@ Evaluate how schema or index changes affect query performance, write throughput,
 
 ### Step 1: CONVENE -- Select Mode and Experts
 
-| Mode | Active Experts |
+| Mode | Suggested Lenses |
 |---|---|
 | Schema Design | Margaret (DB), David, Sonia |
 | Migration Safety | Margaret (DB), Kenji, Sonia |
@@ -99,7 +101,7 @@ Evaluate how schema or index changes affect query performance, write throughput,
 - **Connection Pool:** [current utilization, max connections]
 ```
 
-### Step 3: SOLO -- Independent Expert Reviews
+### Step 3: SOLO -- Selected Domain Lenses
 
 **Dr. Margaret Chen (DB) (Database Internals Specialist) reviews:**
 - Query planner behavior -- have you run EXPLAIN ANALYZE on this query with production-scale data?
@@ -141,9 +143,9 @@ Evaluate how schema or index changes affect query performance, write throughput,
 - Pagination strategy -- if adding new query patterns, is pagination cursor-based or offset-based?
 - "Run this query against a copy of production data and show me the actual vs estimated rows at each plan node."
 
-### Step 4: CHALLENGE -- Cross-Expert Debate
+### Step 4: CHALLENGE — Illustrative Pairings
 
-Key challenges for this panel:
+Challenge material findings once; the pairings below are examples. Further rounds follow the operating contract.
 
 1. **David vs Sonia:** "This schema should be properly normalized for data integrity" vs "Denormalize this join -- it's in the critical query path and costs 200ms"
 2. **Kenji vs Margaret (DB):** "This migration must be zero-downtime with expand-contract" vs "A 30-second maintenance window is acceptable and dramatically simplifies the migration"
@@ -183,9 +185,9 @@ Key challenges for this panel:
 1. [Expert] argued [position] -- [rationale]
 ```
 
-### Step 6: FEASIBILITY -> DELIVER
+### Step 6: DELIVER — Conditional Feasibility Follow-up
 
-Top recommendations and alternative approaches go to [Feasibility Panel](feasibility-research.md).
+Assess feasibility here. Use the [Feasibility Panel](feasibility-research.md) only for a named unknown this review cannot resolve or an actual user/repository acceptance requirement. State the reason and bounded scope; otherwise report separate feasibility as skipped and deliver supported findings and next checks.
 
 ## Example Invocations
 
@@ -204,7 +206,7 @@ Key concerns:
 - Can the application run against both schemas during rollout?
 - What's the rollback plan if the migration fails at 60%?
 
-Full Mode B panel.
+Select relevant Mode B lenses for this scope.
 ```
 
 ### Schema Design Review

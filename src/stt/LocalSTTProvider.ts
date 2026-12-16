@@ -3,6 +3,46 @@ import { execFileSync } from "child_process";
 import fs from "fs";
 import path from "path";
 import os from "os";
+import { describeMissingCommand, findExecutable } from "../utils/findExecutable";
+
+export interface ResolveWhisperOptions {
+  platform?: NodeJS.Platform;
+  env?: Record<string, string | undefined>;
+  cwd?: string;
+  /** Replaces the filesystem probe (for tests). */
+  check?: (candidate: string) => boolean;
+}
+
+/**
+ * Absolute path of the whisper executable, or null. In-process, same on every OS (no where/which spawn):
+ * a path (absolute, or with a directory separator) is checked as given (X_OK on POSIX; an existing regular
+ * file on win32); a bare name is walked on PATH (win32: PATHEXT entries .exe/.com only, since the result is
+ * spawned without a shell and CreateProcess cannot run a .cmd/.bat shim or a .py script).
+ */
+export function resolveWhisperExecutable(whisperPath: string, opts: ResolveWhisperOptions = {}): string | null {
+  const platform = opts.platform || process.platform;
+  const win = platform === "win32";
+  const P = win ? path.win32 : path.posix;
+  const env = opts.env || process.env;
+  const name = win ? String(whisperPath || "").trim().replace(/^"(.*)"$/, "$1") : String(whisperPath || "").trim();
+  if (!name) return null;
+  const check = opts.check || ((candidate: string) => {
+    try {
+      if (!fs.existsSync(candidate) || !fs.statSync(candidate).isFile()) return false;
+      if (!win) fs.accessSync(candidate, fs.constants.X_OK);
+      return true;
+    } catch {
+      return false;
+    }
+  });
+  if (P.isAbsolute(name) || (win ? /[\\/]/.test(name) : name.includes("/"))) {
+    const candidate = P.resolve(opts.cwd || process.cwd(), name);
+    // A win32 .cmd/.bat cannot be spawned without a shell (EINVAL); report it unavailable up front.
+    if (win && /\.(cmd|bat)$/i.test(candidate)) return null;
+    return check(candidate) ? candidate : null;
+  }
+  return findExecutable(name, env, { platform, cwd: opts.cwd, direct: true, check });
+}
 
 /**
  * Local Whisper CLI-based STT provider.
@@ -18,6 +58,7 @@ export class LocalSTTProvider implements STTProvider {
   private whisperPath: string;
   private defaultModel: string;
   private available: boolean | null = null;
+  private resolvedPath: string | null = null;
 
   constructor() {
     this.whisperPath = process.env.EVOKORE_WHISPER_PATH || "whisper";
@@ -29,13 +70,8 @@ export class LocalSTTProvider implements STTProvider {
       return this.available;
     }
 
-    try {
-      const whichCmd = process.platform === "win32" ? "where" : "which";
-      execFileSync(whichCmd, [this.whisperPath], { stdio: "ignore" });
-      this.available = true;
-    } catch {
-      this.available = false;
-    }
+    this.resolvedPath = resolveWhisperExecutable(this.whisperPath);
+    this.available = this.resolvedPath !== null;
 
     return this.available;
   }
@@ -44,6 +80,7 @@ export class LocalSTTProvider implements STTProvider {
     if (!this.isAvailable()) {
       throw new Error(
         "LocalSTTProvider: whisper CLI is not installed. " +
+        `${describeMissingCommand(this.whisperPath)} ` +
         "Install with: pip install openai-whisper"
       );
     }
@@ -78,7 +115,7 @@ export class LocalSTTProvider implements STTProvider {
       }
 
       // Run whisper CLI with a 60-second timeout
-      execFileSync(this.whisperPath, args, {
+      execFileSync(this.resolvedPath || this.whisperPath, args, {
         stdio: "ignore",
         timeout: 60000,
       });

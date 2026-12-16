@@ -15,6 +15,8 @@ resolutionHints:
 
 # Repo Ingestion & Content Review Panel
 
+Follow the [panel operating contract](../PANEL_OPERATING_INSTRUCTIONS.md) for the selected scope. Roster selections, questions, pairings and templates are illustrative lenses, not required phases or output quotas. Distinguish simulated perspectives from independent executions; report skipped work honestly and retain actual user/repository-required reviews. Assess feasibility here; separate investigation needs a named unresolved unknown or governing acceptance requirement.
+
 ## Panel Composition
 
 | Expert | Role | Primary Lens |
@@ -52,7 +54,7 @@ Review a proposed integration plan created from repo comparison research.
 
 ### Step 1: CONVENE — Select Mode and Experts
 
-| Mode | Active Experts |
+| Mode | Suggested Lenses |
 |---|---|
 | Pre-Ingestion Assessment | All 5 |
 | Post-Ingestion Content Review | Kenji, Amara, Victor |
@@ -90,7 +92,7 @@ Review a proposed integration plan created from repo comparison research.
 - **Key Assumptions:** [what the plan assumes about both codebases]
 ```
 
-### Step 3: SOLO — Independent Expert Reviews
+### Step 3: SOLO — Selected Domain Lenses
 
 **Dr. Sarah Kim (Due Diligence) reviews:**
 - Repo activity health — last commit, PR merge rate, issue response time
@@ -137,9 +139,9 @@ Review a proposed integration plan created from repo comparison research.
 - For post-ingestion content: does OUR generated content accurately represent THEIR repo?
 - "Every factual claim in this document — is it verifiable? Is it current?"
 
-### Step 4: CHALLENGE — Cross-Expert Debate
+### Step 4: CHALLENGE — Illustrative Pairings
 
-Key challenges for this panel:
+Challenge material findings once; the pairings below are examples. Further rounds follow the operating contract.
 
 1. **Sarah vs Victor:** "The repo looks healthy, but can we actually integrate it without a 3-month migration?"
 2. **Henrik vs Amara:** "The docs are great but the dependencies are a security nightmare — is this worth the risk?"
@@ -174,9 +176,9 @@ Key challenges for this panel:
 1. [Expert] argued [position] — [rationale]
 ```
 
-### Step 6: FEASIBILITY → DELIVER
+### Step 6: DELIVER — Conditional Feasibility Follow-up
 
-Top recommendations go to [Feasibility Panel](feasibility-research.md) for approach validation.
+Assess feasibility here. Use the [Feasibility Panel](feasibility-research.md) only for a named unknown this review cannot resolve or an actual user/repository acceptance requirement. State the reason and bounded scope; otherwise report separate feasibility as skipped and deliver supported findings and next checks.
 
 ## Example Invocations
 

@@ -3,9 +3,8 @@
   "discovery": {
     "profiles": {
       "coding": {
-        "description": "Code-focused workflows: file ops, git, testing, native skill tools, and the 7 mandatory injection-point downstream skills.",
+        "description": "coding tool visibility profile",
         "mandatoryInjectionSkills": [
-          "release-readiness",
           "repo-ingestor",
           "docs-architect",
           "orch-review",
@@ -61,9 +60,8 @@
         ]
       },
       "research": {
-        "description": "Read/search-heavy workflows: memory, docs, navigation, registry, and lightweight read-only file ops.",
+        "description": "research tool visibility profile",
         "mandatoryInjectionSkills": [
-          "release-readiness",
           "repo-ingestor",
           "docs-architect",
           "orch-review",
@@ -102,9 +100,8 @@
         ]
       },
       "voice": {
-        "description": "Voice sidecar workflows: ElevenLabs MCP tools plus a minimal control surface (discovery + skill resolution).",
+        "description": "voice tool visibility profile",
         "mandatoryInjectionSkills": [
-          "release-readiness",
           "repo-ingestor",
           "docs-architect",
           "orch-review",
@@ -136,77 +133,40 @@
         ]
       },
       "legacy-full": {
-        "description": "Pre-v3.1 deprecation shim: every native AND every proxy tool ships in the initial tools/list. High token cost; prefer named profiles where possible.",
+        "description": "legacy-full tool visibility profile",
         "alwaysVisible": "all"
       },
       "legacy-dynamic": {
-        "description": "v3.0 dynamic-mode default: every native tool is always visible; proxy tools are dynamically activated via discover_tools. No tier filtering beyond native/proxy.",
+        "description": "legacy-dynamic tool visibility profile",
         "alwaysVisible": "all-native"
+      },
+      "operator": {
+        "description": "operator tool visibility profile",
+        "mandatoryInjectionSkills": [
+          "repo-ingestor",
+          "docs-architect",
+          "orch-review",
+          "orch-plan",
+          "tool-governance",
+          "orch-refactor"
+        ],
+        "alwaysVisible": [
+          "discover_tools",
+          "describe_tool",
+          "resolve_workflow",
+          "search_skills",
+          "get_skill_help",
+          "execute_skill",
+          "refresh_skills",
+          "proxy_server_status",
+          "get_telemetry",
+          "reset_telemetry",
+          "session_context_health",
+          "session_analyze_replay",
+          "session_work_ratio"
+        ]
       }
     }
   },
-  "servers": {
-    "github": {
-      "command": "npx",
-      "args": ["-y", "@modelcontextprotocol/server-github"],
-      "env": {
-        "GITHUB_PERSONAL_ACCESS_TOKEN": "${GITHUB_PERSONAL_ACCESS_TOKEN}"
-      }
-    },
-    "fs": {
-      "command": "npx",
-      "args": ["-y", "@modelcontextprotocol/server-filesystem", "./"]
-    },
-    "elevenlabs": {
-      "disabled": true,
-      "_comment": "disabled by default — requires ELEVENLABS_API_KEY env var. Re-enable once the API key is in your environment (and the optional dep `uvx` / elevenlabs-mcp is installed).",
-      "command": "uvx",
-      "args": ["elevenlabs-mcp"],
-      "env": {
-        "ELEVENLABS_API_KEY": "${ELEVENLABS_API_KEY}",
-        "ELEVENLABS_MCP_OUTPUT_MODE": "both"
-      }
-    },
-    "supabase": {
-      "disabled": true,
-      "_comment": "disabled by default — requires SUPABASE_ACCESS_TOKEN env var. Re-enable once the token is in your environment.",
-      "command": "npx",
-      "args": ["-y", "@supabase/mcp-server-supabase", "--read-only"],
-      "env": {
-        "SUPABASE_ACCESS_TOKEN": "${SUPABASE_ACCESS_TOKEN}"
-      }
-    },
-    "stitch": {
-      "disabled": true,
-      "_comment": "disabled by default — requires STITCH_API_KEY and confirmation that the upstream `@google/stitch-mcp` package is published. Re-enable only after both are confirmed.",
-      "command": "npx",
-      "args": ["-y", "@google/stitch-mcp"],
-      "env": {
-        "STITCH_API_KEY": "${STITCH_API_KEY}"
-      }
-    },
-    "ghidra_headless": {
-      "disabled": true,
-      "command": "${EVOKORE_RE_GHIDRA_HEADLESS_PYTHON}",
-      "args": ["-m", "ghidra_headless_mcp", "--ghidra-install-dir", "${GHIDRA_INSTALL_DIR}"],
-      "cwd": "${EVOKORE_RE_GHIDRA_HEADLESS_REPO}"
-    },
-    "reva": {
-      "disabled": true,
-      "command": "${EVOKORE_RE_REVA_PYTHON}",
-      "args": ["-m", "reva_cli"],
-      "cwd": "${EVOKORE_RE_REVA_REPO}"
-    },
-    "binary_analysis": {
-      "disabled": true,
-      "command": "${EVOKORE_RE_BINARY_MCP_PYTHON}",
-      "args": ["-m", "src.server"],
-      "cwd": "${EVOKORE_RE_BINARY_MCP_REPO}",
-      "env": {
-        "GHIDRA_HOME": "${GHIDRA_INSTALL_DIR}",
-        "WINDBG_PATH": "${WINDBG_PATH}",
-        "X64DBG_BRIDGE_URL": "${X64DBG_BRIDGE_URL}"
-      }
-    }
-  }
+  "servers": {}
 }

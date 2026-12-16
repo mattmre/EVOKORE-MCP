@@ -16,6 +16,8 @@ resolutionHints:
   - apply the deletion test
   - improve testability and AI-navigability
   - architecture refactor opportunities
+model: opus
+routing-task: architecture
 ---
 
 # Improve Codebase Architecture
@@ -26,7 +28,7 @@ Surface architectural friction inside one EVOKORE bounded context and propose **
 
 Use when an operator or panel asks for an architectural review, a deepening pass, or refactor candidates inside a specific area of EVOKORE — not for repo-wide audits.
 
-**Adjacency precondition (HARD GATE):** before producing any candidate, identify the EVOKORE bounded context the target module lives in. Read [`docs/adr/0005-bounded-contexts.md`](../../../docs/adr/0005-bounded-contexts.md) and name one of the eight contexts (Skill Registry & Discovery, Proxy & Routing, Auth & Security, Session & Continuity, Orchestration & Fleet, Audit & Webhooks, Telemetry & Analytics, Memory & Knowledge). If you cannot name the bounded context this module belongs to (per ADR-0005), STOP and invoke `domain-model` discipline first — that aep-framework Phase 1 step gives you the context map.
+**Adjacency precondition (HARD GATE):** before producing any candidate, identify the EVOKORE bounded context the target module lives in. Read your project bounded-contexts ADR and name one of the eight contexts (Skill Registry & Discovery, Proxy & Routing, Auth & Security, Session & Continuity, Orchestration & Fleet, Audit & Webhooks, Telemetry & Analytics, Memory & Knowledge). If you cannot name the bounded context this module belongs to (per ADR-0005), STOP and invoke `domain-model` discipline first — that aep-framework Phase 1 step gives you the context map.
 
 This skill REFUSES to operate repo-wide. One bounded context per invocation. A repo-wide deepening pass is a meta-task and must be split into one invocation per context, with each context's findings reviewed independently.
 
@@ -43,14 +45,14 @@ Do **not** use this skill for:
 
 ## Adapted From Upstream
 
-This skill is adapted from [`mattpocock/skills @ 90ea8eec03d4ae8f43427aaf6fe4722653561a42 / improve-codebase-architecture/SKILL.md`](../../upstream/mattpocock-skills/improve-codebase-architecture/SKILL.md), MIT licence (c) 2026 Matt Pocock. Upstream attribution and licence text live in the repo-root `NOTICE` and at `SKILLS/upstream/mattpocock-skills/LICENSE`. The vendored upstream tree is read-only; this adapter is the EVOKORE-consumable port.
+This skill is adapted from [`mattpocock/skills @ 90ea8eec03d4ae8f43427aaf6fe4722653561a42 / improve-codebase-architecture/SKILL.md`](https://github.com/mattpocock/skills), MIT licence (c) 2026 Matt Pocock. Upstream attribution and licence text live in the repo-root `NOTICE` and at `SKILLS/upstream/mattpocock-skills/LICENSE`. The vendored upstream tree is read-only; this adapter is the EVOKORE-consumable port.
 
 The upstream's three reference documents (`DEEPENING.md`, `INTERFACE-DESIGN.md`, `LANGUAGE.md`) are bundled as sibling files in this skill folder rather than re-exported from the submodule, so EVOKORE's SkillManager and the composition graph derive cleanly without indexing upstream paths. Each bundled file carries its own attribution header.
 
 ## EVOKORE-Specific Adaptations
 
 1. **Bundle-split.** The upstream inlines references inside one tree but EVOKORE splits them into separate sibling files: [./DEEPENING.md](./DEEPENING.md), [./INTERFACE-DESIGN.md](./INTERFACE-DESIGN.md), [./LANGUAGE.md](./LANGUAGE.md). The body references them as `See ./DEEPENING.md` etc. so the SKILL.md stays under the skill-creator size budget and progressive-disclosure principle.
-2. **Adjacency precondition (ADR-0005).** Upstream operates against any `CONTEXT.md`. EVOKORE replaces the freeform `CONTEXT.md` lookup with a hard gate against `docs/adr/0005-bounded-contexts.md`. The skill refuses to run repo-wide; one bounded context per invocation.
+2. **Adjacency precondition (ADR-0005).** Upstream operates against any `CONTEXT.md`. EVOKORE replaces the freeform `CONTEXT.md` lookup with a hard gate against `your project bounded-contexts ADR (`docs/adr/`)`. The skill refuses to run repo-wide; one bounded context per invocation.
 3. **`domain-model` discipline fallback.** If the operator cannot identify the bounded context, the skill stops and routes to the aep-framework Phase 1 `domain-model` discipline rather than guessing.
 4. **`orch-refactor` composition.** Upstream ends at "ask the user what to do next." EVOKORE composes downstream into `orch-refactor` so any chosen candidate is implemented under EVOKORE's existing extract / rename / simplify discipline (which itself is a Mandatory Injection Point for the panel-of-experts code-quality panel — coverage compounds).
 5. **Interface design via panel.** Where upstream's `INTERFACE-DESIGN.md` spawns ad hoc `Agent`-tool sub-agents, EVOKORE routes interface-design exploration through the `panel-of-experts` `design-an-interface` panel archetype so the output is structured, persisted to `docs/interface-designs/<slug>-comparative.md`, and feasibility-gated alongside other expert reviews.
@@ -62,7 +64,7 @@ The deepening procedure runs in three phases. Use `panel-of-experts` Architectur
 
 ### 1. Read the bounded context (HARD GATE)
 
-- Read [`docs/adr/0005-bounded-contexts.md`](../../../docs/adr/0005-bounded-contexts.md) and confirm which of the eight bounded contexts the target module lives in.
+- Read your project bounded-contexts ADR and confirm which of the eight bounded contexts the target module lives in.
 - Read any context-specific ADRs in `docs/adr/` whose titles or scope match the chosen context.
 - Read the source files for the target module and its direct callers inside the same bounded context. Do **not** load callers from other contexts in this phase — those are external to the seam by definition.
 - If you cannot name the bounded context, STOP and invoke `domain-model` discipline first.

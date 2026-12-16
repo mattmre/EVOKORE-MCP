@@ -4,8 +4,10 @@ description: Reference agent definitions with capability taxonomy for multi-agen
 category: Orchestration Framework
 metadata:
   version: "1.0"
-  source: "Agent33"
+  source: "evokore-orchestration"
   tags: ["agents", "archetypes", "capabilities", "orchestration", "multi-agent"]
+model: sonnet
+routing-task: coding
 ---
 
 # Agent Archetypes

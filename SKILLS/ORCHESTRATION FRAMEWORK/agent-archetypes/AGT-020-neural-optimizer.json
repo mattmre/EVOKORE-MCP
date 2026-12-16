@@ -20,7 +20,7 @@
     "escalation_target": "human-operator"
   },
   "inputs": {
-    "sessions_dir": { "type": "string", "description": "Path to ~/.evokore/sessions/ directory", "required": false },
+    "sessions_dir": { "type": "string", "description": "Path to <session-store-dir>/ directory", "required": false },
     "min_sessions": { "type": "number", "description": "Minimum sessions required before pattern extraction (default 5)", "required": false },
     "injection_path": { "type": "string", "description": "Path to MEMORY.md for pattern injection (default: ~/.claude/projects/.../memory/patterns.md)", "required": false }
   },
@@ -35,8 +35,8 @@
   "learning_loop": {
     "eval_harness": "scripts/eval-harness.js",
     "pattern_extractor": "scripts/pattern-extractor.js",
-    "patterns_store": "~/.evokore/patterns/patterns.jsonl",
-    "patterns_index": "~/.evokore/patterns/index.json",
+    "patterns_store": "<learned-patterns-dir>/patterns.jsonl",
+    "patterns_index": "<learned-patterns-dir>/index.json",
     "memory_injection": "~/.claude/projects/.../memory/patterns.md",
     "state_machine": {
       "candidate": "confidence < 0.70 OR relevant_sessions < 3",

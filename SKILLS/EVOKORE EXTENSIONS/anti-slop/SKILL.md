@@ -5,6 +5,8 @@ aliases: [no-slop, slop-watch, tool-call-hygiene]
 category: quality
 tags: [hooks, hygiene, post-tool-use, autonomous-loops]
 version: 1.0.0
+model: haiku
+routing-task: summarization
 ---
 
 # Anti-Slop Skill
@@ -128,9 +130,9 @@ in that case rather than omitting the key.
 
 ## Related
 
-- `scripts/anti-slop.js` — the runtime detectors used by both this
+- your project anti-slop checker script (if configured) — the runtime detectors used by both this
   skill and the hook.
-- `scripts/hooks/anti-slop.js` — fail-safe wrapper for PostToolUse.
+- your project anti-slop hook script (if configured) — fail-safe wrapper for PostToolUse.
 - `EVOKORE_ANTISLOP_HOOK` env var — opt in to live stderr warnings.
 - `EVOKORE_PROTECTION_PROFILE` — umbrella switch (Fix 2) that may
   enable the hook as part of a coordinated profile.

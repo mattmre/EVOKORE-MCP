@@ -5,6 +5,8 @@ description: Debug complex issues using competing hypotheses with parallel
   when debugging bugs with multiple potential causes, performing root cause
   analysis, or organizing parallel investigation workflows.
 version: 1.0.2
+model: sonnet
+routing-task: coding
 ---
 
 # Parallel Debugging

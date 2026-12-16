@@ -45,6 +45,8 @@ export interface JWTClaims {
   [key: string]: unknown;
 }
 
+const SUPPORTED_JWT_ROLES = new Set(["admin", "developer", "readonly"]);
+
 export interface AuthResult {
   /** Whether the request is authorized. */
   authorized: boolean;
@@ -83,6 +85,20 @@ export function loadAuthConfig(): AuthConfig {
 
   if (required) {
     console.error(`[EVOKORE-AUTH] Bearer token authentication enabled (mode: ${mode}).`);
+  }
+
+  if (!required && staticToken) {
+    console.error(
+      "[EVOKORE-AUTH] Warning: EVOKORE_AUTH_TOKEN is set but EVOKORE_AUTH_REQUIRED is not true. " +
+      "Bearer authentication is not enforced, and HTTP requests are accepted without a token."
+    );
+  }
+
+  if (!required && jwksUri) {
+    console.error(
+      "[EVOKORE-AUTH] Warning: EVOKORE_OAUTH_JWKS_URI is set but EVOKORE_AUTH_REQUIRED is not true. " +
+      "Bearer authentication is not enforced, and HTTP requests are accepted without a token."
+    );
   }
 
   return { required, mode, staticToken, issuer, audience, jwksUri };
@@ -132,6 +148,21 @@ export function validateToken(token: string, config: AuthConfig): boolean {
  */
 export function isPublicPath(pathname: string): boolean {
   return pathname === "/health" || pathname === "/health/";
+}
+
+export class MalformedRequestUrlError extends Error {
+  constructor() {
+    super("Malformed request URL");
+    this.name = "MalformedRequestUrlError";
+  }
+}
+
+export function parseRequestUrl(raw: string | undefined): URL {
+  try {
+    return new URL(raw && raw.length > 0 ? raw : "/", "http://localhost");
+  } catch {
+    throw new MalformedRequestUrlError();
+  }
 }
 
 // ---- JWKS Cache for JWT mode ----
@@ -197,7 +228,7 @@ export async function authenticateRequest(
   }
 
   // Public paths always bypass auth
-  const url = new URL(req.url || "/", "http://localhost");
+  const url = parseRequestUrl(req.url);
   if (isPublicPath(url.pathname)) {
     return { authorized: true };
   }
@@ -223,6 +254,24 @@ export async function authenticateRequest(
         statusCode: 401,
       };
     }
+    const role = result.claims?.role;
+    if (typeof role !== "string" || !SUPPORTED_JWT_ROLES.has(role)) {
+      return {
+        authorized: false,
+        error: "JWT is missing a supported role",
+        statusCode: 403,
+      };
+    }
+    if (process.env.EVOKORE_TENANT_SCOPING === "true") {
+      const subject = result.claims?.sub;
+      if (typeof subject !== "string" || subject.trim().length === 0) {
+        return {
+          authorized: false,
+          error: "JWT is missing a tenant subject",
+          statusCode: 403,
+        };
+      }
+    }
     return { authorized: true, claims: result.claims };
   }
 
@@ -239,26 +288,32 @@ export async function authenticateRequest(
 }
 
 /**
- * Send a JSON-RPC-style 401 error response.
- * Follows the MCP error format for consistency.
+ * Send a JSON-RPC-style authentication error response.
+ * Missing or invalid credentials return 401; authenticated callers without
+ * an allowed role return 403. The bearer challenge is only sent for 401.
  */
 export function sendUnauthorizedResponse(
   res: ServerResponse,
-  error: string
+  error: string,
+  statusCode: 401 | 403 = 401
 ): void {
+  const forbidden = statusCode === 403;
   const body = JSON.stringify({
     jsonrpc: "2.0",
     error: {
       code: -32001,
-      message: "Unauthorized",
+      message: forbidden ? "Forbidden" : "Unauthorized",
       data: { detail: error },
     },
     id: null,
   });
 
-  res.writeHead(401, {
+  const headers: Record<string, string> = {
     "Content-Type": "application/json",
-    "WWW-Authenticate": 'Bearer realm="evokore-mcp"',
-  });
+  };
+  if (!forbidden) {
+    headers["WWW-Authenticate"] = 'Bearer realm="evokore-mcp"';
+  }
+  res.writeHead(forbidden ? 403 : 401, headers);
   res.end(body);
 }

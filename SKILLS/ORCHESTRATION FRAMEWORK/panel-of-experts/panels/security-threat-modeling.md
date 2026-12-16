@@ -16,6 +16,8 @@ resolutionHints:
 
 # Security Threat Modeling Panel
 
+Follow the [panel operating contract](../PANEL_OPERATING_INSTRUCTIONS.md) for the selected scope. Roster selections, questions, pairings and templates are illustrative lenses, not required phases or output quotas. Distinguish simulated perspectives from independent executions; report skipped work honestly and retain actual user/repository-required reviews. Assess feasibility here; separate investigation needs a named unresolved unknown or governing acceptance requirement.
+
 > **Distinction from `security-audit`:** the audit panel reviews implemented code against known issues. This panel reasons proactively about *what could go wrong* in a design before code exists. Use them in sequence: this panel first, audit panel after implementation.
 
 ## Panel Composition
@@ -42,7 +44,7 @@ See [expert-roster.md](../expert-roster.md) for full persona definitions.
 
 ### Step 1: CONVENE — Select Active Experts
 
-| Artifact Type | Active Experts |
+| Artifact Type | Suggested Lenses |
 |---|---|
 | New system / service design | All 4 |
 | External integration | Imani, Felix, Sasha |
@@ -62,7 +64,7 @@ See [expert-roster.md](../expert-roster.md) for full persona definitions.
 - **Constraints:** [latency, regulatory, compatibility]
 ```
 
-### Step 3: SOLO — Independent Expert Reviews
+### Step 3: SOLO — Selected Domain Lenses
 
 **Dr. Imani Nyong'o (Threat Modeling Lead) reviews:**
 - Trust-boundary diagram completeness — are all crossings labeled with what flows across them?
@@ -96,7 +98,9 @@ See [expert-roster.md](../expert-roster.md) for full persona definitions.
 - Policy / process gaps that make abuse plausibly deniable
 - "If I am a disgruntled engineer with current valid access, what's the worst harm I can cause and how long until anyone notices?"
 
-### Step 4: CHALLENGE
+### Step 4: CHALLENGE — Illustrative Pairings
+
+Challenge material findings once; the pairings below are examples. Further rounds follow the operating contract.
 
 1. **Felix vs Imani:** "I have a working attack chain" vs "The threat model says this chain is acceptable"
 2. **Rohan vs Felix:** "That attack is theoretical" vs "I have produced PoCs for theoretical attacks before"

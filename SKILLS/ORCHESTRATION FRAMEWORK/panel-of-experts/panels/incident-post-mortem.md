@@ -18,6 +18,8 @@ resolutionHints:
 
 # Incident Response & Post-Mortem Panel
 
+Follow the [panel operating contract](../PANEL_OPERATING_INSTRUCTIONS.md) for the selected scope. Roster selections, questions, pairings and templates are illustrative lenses, not required phases or output quotas. Distinguish simulated perspectives from independent executions; report skipped work honestly and retain actual user/repository-required reviews. Assess feasibility here; separate investigation needs a named unresolved unknown or governing acceptance requirement.
+
 ## Panel Composition
 
 | Expert | Role | Primary Lens |
@@ -57,7 +59,7 @@ Proactively evaluate system resilience -- what failure modes haven't been tested
 
 ### Step 1: CONVENE -- Select Mode and Experts
 
-| Mode | Active Experts |
+| Mode | Suggested Lenses |
 |---|---|
 | Post-Mortem Review | Dr. Mbeki, Viktor, Patricia |
 | Incident Process Design | Patricia, Dr. Mbeki, Ryan |
@@ -104,7 +106,7 @@ Proactively evaluate system resilience -- what failure modes haven't been tested
 - **Incident History:** [relevant past incidents]
 ```
 
-### Step 3: SOLO -- Independent Expert Reviews
+### Step 3: SOLO -- Selected Domain Lenses
 
 **Dr. Aisha Mbeki (Human Factors & Incident Analyst) reviews:**
 - Root cause depth -- is this RCA finding the root cause, or the most recent cause?
@@ -146,9 +148,9 @@ Proactively evaluate system resilience -- what failure modes haven't been tested
 - Recovery automation -- is recovery automated, or does it require manual steps that are error-prone under pressure?
 - "Design a chaos experiment that would have caught this failure mode before it hit production. How long would it take to implement?"
 
-### Step 4: CHALLENGE -- Cross-Expert Debate
+### Step 4: CHALLENGE — Illustrative Pairings
 
-Key challenges for this panel:
+Challenge material findings once; the pairings below are examples. Further rounds follow the operating contract.
 
 1. **Dr. Mbeki vs Viktor:** "The system failed the humans -- the dashboard didn't show the right information" vs "The humans misconfigured the circuit breaker threshold -- this is a technical root cause"
 2. **Patricia vs Ryan:** "The incident response process worked, but the system wasn't resilient enough" vs "The process didn't account for this failure mode -- the runbook was incomplete"
@@ -193,9 +195,9 @@ Key challenges for this panel:
 1. [Expert] argued [position] -- [rationale]
 ```
 
-### Step 6: FEASIBILITY -> DELIVER
+### Step 6: DELIVER — Conditional Feasibility Follow-up
 
-Top recommendations and alternative approaches go to [Feasibility Panel](feasibility-research.md).
+Assess feasibility here. Use the [Feasibility Panel](feasibility-research.md) only for a named unknown this review cannot resolve or an actual user/repository acceptance requirement. State the reason and bounded scope; otherwise report separate feasibility as skipped and deliver supported findings and next checks.
 
 ## Example Invocations
 
@@ -214,7 +216,7 @@ Key concerns:
 - The post-mortem blames the deploying engineer -- is that appropriate?
 - Are the action items specific enough to prevent recurrence?
 
-Full Mode A panel.
+Select relevant Mode A lenses for this scope.
 ```
 
 ### Resilience Assessment

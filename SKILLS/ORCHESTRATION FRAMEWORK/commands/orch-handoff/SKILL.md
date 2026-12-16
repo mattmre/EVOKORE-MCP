@@ -4,122 +4,31 @@ description: Generate a session wrap summary documenting state, decisions, and r
 category: Orchestration Framework
 metadata:
   version: "1.0"
-  source: "Agent33"
+  source: "evokore-orchestration"
   original_command: "/handoff"
   tags: ["orchestration", "command", "handoff", "session-wrap", "continuity"]
+model: haiku
+routing-task: summarization
 ---
 
 # Orchestration Handoff
 
-## Purpose
+Use `orch-handoff [notes]` to summarize current tasks, decisions, blockers and next steps. This complements `session-wrap` (git, debt and evidence).
 
-Generate a session wrap summary for the next session, documenting current state, decisions made, and recommended next steps.
+## Context budget
 
-> **Note**: This skill complements the existing `session-wrap` skill in `SKILLS/GENERAL CODING WORKFLOWS/session-wrap/`. While `session-wrap` focuses on the git commit, PR, and session log workflow, `orch-handoff` focuses on synthesizing orchestration state (tasks, decisions, blockers, plans) into a structured handoff document for session continuity.
+Do not read `CLAUDE.md`. Do not read session logs; step 4 only appends to one.
 
-## Invocation
+1. Use current session state first. For missing facts, read only relevant rows from status, task, decision, plan or priority files: at most the first 40 lines of each needed file (last 40 lines for a decision log), 12 KB combined. Do not load all five automatically. Skip a missing file and name it.
+2. Identify completed and active tasks, changed decisions, blockers and plan changes. Missing files or evidence stay explicit; no activity yields a minimal handoff.
+3. Report prioritized, unblocked next actions and any required user decision. Preserve unresolved work and precise first resume commands.
+4. Display the summary and append it to the session-wrap log. Create a missing log with a header. Do not change git/publication permissions.
 
-```
-orch-handoff [notes]
-```
+Include session time (unknown if not measured), completed/active task IDs, decisions and rationale, blockers/mitigations, next steps and operator notes. Link prior decisions and evidence instead of copying them. Check task statuses, decision rationale and actionable resume steps before writing.
 
-### Arguments
+## Staleness & Redaction Rules (2026-12 Update)
 
-| Argument | Required | Description |
-|----------|----------|-------------|
-| notes | No | Additional context or notes to include |
-
-## Workflow
-
-### 1. Context Load
-
-Read the following project state documents:
-- Status/state tracking document (e.g., `STATUS.md`)
-- Task queue (e.g., `TASKS.md`)
-- Decision log (e.g., `DECISIONS.md`)
-- Current plan (e.g., `PLAN.md`)
-- Priorities list (e.g., `PRIORITIES.md`)
-
-### 2. Session Analysis
-
-Synthesize session activity:
-- **Completed Tasks**: Tasks moved to `done` this session
-- **Active Work**: Tasks still `in_progress`
-- **Decisions Made**: Entries added to decision log
-- **Blockers Encountered**: Issues that slowed progress
-- **Plan Changes**: Modifications to the plan
-
-### 3. Next Actions Derivation
-
-Determine recommended next steps:
-- Priority tasks from priorities list
-- Unblocked tasks ready for work
-- Review items awaiting input
-- Follow-up actions from decisions
-
-### 4. Handoff Generation
-
-Produce a structured session wrap:
-
-```markdown
-## Session Wrap: [YYYY-MM-DD HH:MM]
-
-### Status Summary
-
-**Session Duration**: [start] - [end]
-**Tasks Completed**: [count]
-**Tasks In Progress**: [count]
-**Blockers**: [count]
-
-### Completed This Session
-
-- [x] [task-id]: [description]
-- [x] [task-id]: [description]
-
-### Still In Progress
-
-- [ ] [task-id]: [description] - [status note]
-
-### Decisions Made
-
-| Decision | Rationale | Impact |
-|----------|-----------|--------|
-| [decision] | [why] | [what changes] |
-
-### Blockers & Issues
-
-- [blocker description and mitigation]
-
-### Recommended Next Steps
-
-1. **[Priority]**: [action description]
-2. **[Priority]**: [action description]
-3. **[Priority]**: [action description]
-
-### Notes
-
-[Additional context or operator notes]
-
----
-```
-
-## Outputs
-
-| Output | Destination | Action |
-|--------|-------------|--------|
-| Handoff summary | stdout | display |
-| Session wrap entry | Session wrap log | append |
-
-## Handoff Quality Checklist
-
-Before generating handoff:
-- [ ] All task statuses are current
-- [ ] Decisions are documented with rationale
-- [ ] Blockers have clear descriptions
-- [ ] Next steps are actionable
-
-## Error Handling
-
-- If state documents are missing, report which files are absent
-- If no session activity detected, generate minimal handoff noting "No activity this session"
-- If session wrap log doesn't exist, create it with header
+- Always stamp the exact **ISO date/time and HEAD commit SHA** at the top of the handoff, and explicitly warn the next session that repository state (branches, PRs, issues) may have moved since writing and must be re-verified before acting.
+- Store ad-hoc session handoffs in the OS temporary directory (`$TMPDIR` / `%TEMP%`) unless the project maintains a dedicated tracked handoff ledger.
+- **Redact every secret, token, API key, credential, and PII value** (`<REDACTED>`) before writing handoff notes.
+- Name the exact recommended skills for the next session instead of duplicating full specs or diffs already in git.

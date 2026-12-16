@@ -1,0 +1,27 @@
+# Example candidates file (SKILL.md step 5), one phase only (phase 1 here). Lines starting with # are comments.
+# path: absolute for dir/file/worktree; branch name for branch; remote/name for remote-branch.
+# kind: dir | file | worktree | branch | remote-branch
+# verdict: ABSORBED | SUPERSEDED | EMPTY | REGENERABLE | ARCHIVED (anything else is refused)
+# evidence: FILE or FILE ; note. FILE must exist; a relative FILE resolves against this file's folder.
+#   An absorption proof is absorb\LABEL-absorb.json (reference.md 5.4).
+#   A JSON evidence file with a "verdict" must say ABSORBED or VERIFIED.
+#   ARCHIVED needs the VERIFIED copy or zip receipt (reference.md 7) whose source is exactly this path,
+#   stored outside every path row of the same list.
+#   SUPERSEDED: absorb\LABEL-superseded.txt (surviving variant + diff + the item's fingerprint). A
+#   SUPERSEDED dir or file row also names its archive receipt: "FILE ; receipt=PATH" (checks 32-34).
+#   REGENERABLE dir: for a whole scanned folder the scan's summary.json; for a sub-folder of a scanned
+#   folder the scan's files.tsv plus "prefix=<relpath>/", whose prefix sum must give keep_bytes=0 and no
+#   evidence or source files by extension (checks 3 and 15).
+#   EMPTY: the fingerprint must show no entry of any kind (no file, no folder, no link) (checks 3, 14).
+# A branch or remote-branch row is refused if its name is the head OR the base of any open PR (checks
+# 25-26) or if the branch is checked out in any worktree, even one that is a row of the same list
+# (check 27). Branch rows belong to phase 6, after the worktree that holds them is gone.
+path	kind	verdict	evidence
+D:\repo\.worktrees\feature-x	worktree	ABSORBED	absorb\feature-x-1a2b3c4d-absorb.json
+D:\repo\out\run-0412\scratch	dir	REGENERABLE	scan-run-0412\files.tsv ; prefix=scratch/ bulk-dir:scratch, no evidence files
+D:\repo\out\run-0311	dir	ARCHIVED	E:\archive\run-0311.zip.receipt.json
+D:\repo\out\run-0198	dir	SUPERSEDED	absorb\run-0198-superseded.txt ; receipt=E:\archive\run-0198.zip.receipt.json
+# Phase 6 example (a later list, not this one). feature-x may be listed there only once its worktree is gone:
+# old-experiment	branch	ABSORBED	absorb\old-experiment-absorb.json
+# feature-x	branch	ABSORBED	absorb\feature-x-absorb.json
+# origin/old-experiment	remote-branch	ABSORBED	absorb\origin_old-experiment-absorb.json ; owner asked for remote deletes

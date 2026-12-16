@@ -16,6 +16,8 @@ resolutionHints:
 
 # Architecture & Phase Planning Panel
 
+Follow the [panel operating contract](../PANEL_OPERATING_INSTRUCTIONS.md) for the selected scope. Roster selections, questions, pairings and templates are illustrative lenses, not required phases or output quotas. Distinguish simulated perspectives from independent executions; report skipped work honestly and retain actual user/repository-required reviews. Assess feasibility here; separate investigation needs a named unresolved unknown or governing acceptance requirement.
+
 ## Panel Composition
 
 | Expert | Role | Primary Lens |
@@ -54,7 +56,7 @@ Evaluate high-level technical strategy and roadmap direction.
 
 ### Step 1: CONVENE — Select Mode and Experts
 
-| Mode | Active Experts |
+| Mode | Suggested Lenses |
 |---|---|
 | Architecture Decision | Robert, Wei, Yusuf |
 | Phase Plan | Diana, Wei, Carmen, Yusuf |
@@ -95,7 +97,7 @@ Evaluate high-level technical strategy and roadmap direction.
 - **Key Bets:** [what we're betting on being true]
 ```
 
-### Step 3: SOLO — Independent Expert Reviews
+### Step 3: SOLO — Selected Domain Lenses
 
 **Dr. Robert Nakamura (Enterprise Architect) reviews:**
 - Architectural trade-offs — what are we giving up for what we're gaining?
@@ -142,9 +144,9 @@ Evaluate high-level technical strategy and roadmap direction.
 - Contingency gaps — where do we have no fallback?
 - "What's the pre-mortem? Imagine this plan failed. Write the post-mortem. What went wrong?"
 
-### Step 4: CHALLENGE — Cross-Expert Debate
+### Step 4: CHALLENGE — Illustrative Pairings
 
-Key challenges for this panel:
+Challenge material findings once; the pairings below are examples. Further rounds follow the operating contract.
 
 1. **Robert vs Wei:** "This architecture is elegant, but can it be implemented by this team with these tools?"
 2. **Diana vs Carmen:** "This sequencing optimizes for delivery speed, but does it optimize for value?"
@@ -182,19 +184,19 @@ Key challenges for this panel:
 1. [Expert] argued [position] — [rationale]
 ```
 
-### Step 6: FEASIBILITY → DELIVER
+### Step 6: DELIVER — Conditional Feasibility Follow-up
 
-Top recommendations and alternative approaches go to [Feasibility Panel](feasibility-research.md).
+Assess feasibility here. Use the [Feasibility Panel](feasibility-research.md) only for a named unknown this review cannot resolve or an actual user/repository acceptance requirement. State the reason and bounded scope; otherwise report separate feasibility as skipped and deliver supported findings and next checks.
 
 ## Example Invocations
 
 ### Phase Plan Review
 ```
-Run an Architecture & Planning Panel review on docs/<your-integration-plan>.md.
+Run an Architecture & Planning Panel review on docs/ECC-INTEGRATION-PLAN.md.
 
-This is a multi-phase integration plan for adopting features from an
-upstream reference repo. Provide your own total estimated scope (sessions,
-new files) when invoking the panel.
+This is a 9-phase integration plan for adopting features from the
+everything-claude-code repo into EVOKORE-MCP. Total estimated scope
+is 28-43 sessions across ~75-110 new files.
 
 Key concerns:
 - Is the phase sequencing optimal for value delivery?
@@ -202,15 +204,17 @@ Key concerns:
 - What phases could be cut or combined?
 - What dependencies are we missing?
 
-Full panel, all experts. Include feasibility gate.
+Select relevant lenses for this scope. Separate feasibility only for a named unresolved unknown or governing acceptance requirement; otherwise record skipped.
 ```
 
 ### Architecture Decision
 ```
-Run an Architecture Decision review for a proposed subsystem
-(e.g., a continuous-learning pipeline that extracts patterns from
-session evidence, evolves behavioral instincts with confidence scores,
-and injects evolved rules into session context via a session-startup hook).
+Run an Architecture Decision review for the proposed Continuous Learning
+v2 system (Phase 4 of ECC Integration Plan).
+
+The system extracts patterns from session evidence, evolves behavioral
+instincts with confidence scores, and injects evolved rules into session
+context via the purpose-gate hook.
 
 Key question: Is this architecture sound, or are we building a system
 that will drift in unpredictable ways?

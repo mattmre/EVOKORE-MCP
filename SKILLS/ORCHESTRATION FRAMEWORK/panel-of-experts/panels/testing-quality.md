@@ -16,6 +16,8 @@ resolutionHints:
 
 # Testing & Quality Panel
 
+Follow the [panel operating contract](../PANEL_OPERATING_INSTRUCTIONS.md) for the selected scope. Roster selections, questions, pairings and templates are illustrative lenses, not required phases or output quotas. Distinguish simulated perspectives from independent executions; report skipped work honestly and retain actual user/repository-required reviews. Assess feasibility here; separate investigation needs a named unresolved unknown or governing acceptance requirement.
+
 ## Panel Composition
 
 | Expert | Role | Primary Lens |
@@ -39,7 +41,7 @@ See [expert-roster.md](../expert-roster.md) for full persona definitions.
 
 ### Step 1: CONVENE
 
-| Artifact Type | Active Experts |
+| Artifact Type | Suggested Lenses |
 |---|---|
 | Test strategy design | Patricia, Jun |
 | Coverage quality audit | Patricia, Ryan |
@@ -58,7 +60,7 @@ See [expert-roster.md](../expert-roster.md) for full persona definitions.
 - **Risk Areas:** [parts of the system most likely to have bugs]
 ```
 
-### Step 3: SOLO — Independent Expert Reviews
+### Step 3: SOLO — Selected Domain Lenses
 
 **Dr. Patricia Okonkwo (QA Architect) reviews:**
 - Assertion quality — do tests verify behavior or just exercise code paths?
@@ -88,7 +90,9 @@ See [expert-roster.md](../expert-roster.md) for full persona definitions.
 - Feedback loop speed — how quickly does a developer know if their change broke something?
 - "A developer pushes a commit. How many seconds until they know if it's broken?"
 
-### Step 4: CHALLENGE
+### Step 4: CHALLENGE — Illustrative Pairings
+
+Challenge material findings once; the pairings below are examples. Further rounds follow the operating contract.
 
 1. **Patricia vs Jun:** "We need more integration tests" vs "Integration tests are too slow for CI"
 2. **Ryan vs Patricia:** "We need chaos testing" vs "We need to fix the unit tests first"

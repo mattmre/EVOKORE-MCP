@@ -4,8 +4,10 @@ description: Agile Engineering Process (Align-Execute-Prove) methodology with ph
 category: Orchestration Framework
 metadata:
   version: "1.0"
-  source: "Agent33"
+  source: "evokore-orchestration"
   tags: ["methodology", "AEP", "agile", "planning", "verification", "evaluation"]
+model: sonnet
+routing-task: coding
 ---
 
 # AEP Framework (Align-Execute-Prove)

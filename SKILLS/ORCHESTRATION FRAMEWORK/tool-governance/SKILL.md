@@ -4,15 +4,17 @@ description: Tool governance framework with allowlists, progressive disclosure, 
 category: Orchestration Framework
 metadata:
   version: "1.0"
-  source: "Agent33"
+  source: "evokore-orchestration"
   tags: ["governance", "tools", "security", "allowlists", "progressive-disclosure"]
+model: sonnet
+routing-task: coding
 ---
 
 # Tool Governance Skill
 
 ## Overview
 
-This skill imports Agent33's tool governance framework, providing a structured approach to managing tool access, approval, and runtime constraints. The framework is built on three core principles:
+This skill imports the orchestration framework's tool governance framework, providing a structured approach to managing tool access, approval, and runtime constraints. The framework is built on three core principles:
 
 1. **Default-deny allowlisting** -- Tools and network access are off unless explicitly approved via allowlist entries with scoped permissions.
 2. **Provenance tracking** -- Every tool must pass a provenance checklist covering ownership, licensing, security posture, and revocation plans.
@@ -48,8 +50,8 @@ This skill imports Agent33's tool governance framework, providing a structured a
 
 This governance framework complements EVOKORE-MCP's existing security mechanisms:
 
-- **`damage-control-rules.yaml`** -- EVOKORE's PreToolUse hook (`scripts/damage-control.js`) already enforces a deny-list of dangerous commands, zero-access paths for secrets, read-only paths, and no-delete paths. Agent33's `shell.yml` definition provides the inverse view: an explicit *allowlist* of permitted executables. Together, the two layers form a defense-in-depth posture where EVOKORE blocks known-dangerous patterns and Agent33-style governance only permits known-safe commands.
+- **`damage-control-rules.yaml`** -- EVOKORE's PreToolUse hook (`damage-control-rules.yaml` (and any host-configured damage-control hook)) already enforces a deny-list of dangerous commands, zero-access paths for secrets, read-only paths, and no-delete paths. the orchestration framework's `shell.yml` definition provides the inverse view: an explicit *allowlist* of permitted executables. Together, the two layers form a defense-in-depth posture where EVOKORE blocks known-dangerous patterns and Agent33-style governance only permits known-safe commands.
 
-- **`permissions.yml`** -- EVOKORE's HITL permission system (`allow`, `require_approval`, `deny`) governs proxied MCP tool invocations at runtime. Agent33's `governance.required_scope` field and provenance checklists operate at the *registration* layer, ensuring tools are vetted before they ever reach the runtime permission check. The two systems are complementary: provenance gates tool onboarding, permissions gate tool execution.
+- **`permissions.yml`** -- EVOKORE's HITL permission system (`allow`, `require_approval`, `deny`) governs proxied MCP tool invocations at runtime. the orchestration framework's `governance.required_scope` field and provenance checklists operate at the *registration* layer, ensuring tools are vetted before they ever reach the runtime permission check. The two systems are complementary: provenance gates tool onboarding, permissions gate tool execution.
 
 - **Mapping** -- When adopting these specs operationally, each YAML definition's `governance.command_allowlist` or `governance.domain_allowlist` should be cross-referenced against `damage-control-rules.yaml` deny patterns to ensure no contradictions exist between the two policy sets.

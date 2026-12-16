@@ -1,0 +1,11 @@
+{
+  "list": "D:\\evidence\\sprawl-20260131\\phase1-list.tsv",
+  "list_sha256": "<sha256 of the list file exactly as shown to the owner; compute with: (Get-FileHash -Algorithm SHA256 -LiteralPath 'D:\\evidence\\sprawl-20260131\\phase1-list.tsv').Hash.ToLower()  or  sha256sum phase1-list.tsv>",
+  "rows": 2,
+  "total_bytes": 4509897994,
+  "quote": "Yes, all 2",
+  "by": "<owner>",
+  "approved_at": "2026-01-31T18:05:00Z",
+  "max_age_hours": 24,
+  "consumed_at": null
+}

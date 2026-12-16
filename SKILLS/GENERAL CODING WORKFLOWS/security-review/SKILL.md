@@ -4,8 +4,10 @@ description: Comprehensive security review checklist covering input validation, 
 category: General Coding Workflows
 metadata:
   version: "1.0"
-  source: "Agent33"
+  source: "evokore-orchestration"
   tags: ["security", "review", "OWASP", "vulnerability", "authentication"]
+model: opus
+routing-task: architecture
 ---
 
 # Security Review
@@ -220,4 +222,4 @@ After completing a security review, document findings using this template:
 
 - Risk triggers: `SKILLS/GENERAL CODING WORKFLOWS/pr-manager/SKILL.md` (Risk-Based Review Routing)
 - Session evidence: `SKILLS/GENERAL CODING WORKFLOWS/session-wrap/SKILL.md` (Evidence-First Handoff Protocol)
-- Damage control hook: `scripts/damage-control.js` + `damage-control-rules.yaml`
+- Damage control hook: `damage-control-rules.yaml` (and any host-configured damage-control hook) + `damage-control-rules.yaml`

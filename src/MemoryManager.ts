@@ -2,12 +2,15 @@
 import fs from "fs";
 import fsp from "fs/promises";
 import path from "path";
-import os from "os";
 import crypto from "crypto";
 import { Tool } from "@modelcontextprotocol/sdk/types.js";
+import { resolveEvokoreHome } from "./evokoreHome";
+import { namespacedSessionId } from "./stateNamespace";
 // @AI:NAV[END:imports]
 
-const DEFAULT_MEMORY_DIR = path.join(os.homedir(), ".evokore", "memory");
+function defaultMemoryDir(): string {
+  return path.join(resolveEvokoreHome(), "memory");
+}
 
 // @AI:NAV[SEC:memory-kinds] Memory kinds and default TTLs
 export type MemoryKind =
@@ -315,7 +318,7 @@ export class MemoryManager {
   private readonly backendName: "node-sqlite" | "json-fallback";
 
   constructor(options: MemoryManagerOptions = {}) {
-    this.dir = options.dir ?? DEFAULT_MEMORY_DIR;
+    this.dir = options.dir ?? defaultMemoryDir();
     this.now = options.now ?? (() => Date.now());
 
     let backend: MemoryBackend | null = null;
@@ -582,12 +585,12 @@ export class MemoryManager {
     );
   }
 
-  async handleToolCall(toolName: string, args: any): Promise<any> {
+  async handleToolCall(toolName: string, args: {session_id?: string; key?: string; kind?: MemoryKind; value?: unknown; tags?: string[]; ttl_ms?: number; query?: string; limit?: number}, namespace?: string) {
     try {
       if (toolName === "memory_store") {
-        const sessionId: string = args?.session_id;
-        const key: string = args?.key;
-        const kind: MemoryKind = args?.kind;
+        const sessionId = args?.session_id;
+        const key = args?.key;
+        const kind = args?.kind;
         if (!sessionId || typeof sessionId !== "string") {
           return {
             isError: true,
@@ -618,7 +621,7 @@ export class MemoryManager {
           };
         }
         const entry = this.store({
-          session_id: sessionId,
+          session_id: namespacedSessionId(namespace, sessionId),
           key,
           kind,
           value: args.value,
@@ -627,13 +630,13 @@ export class MemoryManager {
         });
         return {
           content: [
-            { type: "text", text: JSON.stringify({ stored: true, entry }, null, 2) },
+            { type: "text", text: JSON.stringify({ stored: true, entry: {...entry, session_id: sessionId} }, null, 2) },
           ],
         };
       }
 
       if (toolName === "memory_search") {
-        const sessionId: string = args?.session_id;
+        const sessionId = args?.session_id;
         if (!sessionId || typeof sessionId !== "string") {
           return {
             isError: true,
@@ -652,7 +655,7 @@ export class MemoryManager {
           };
         }
         const entries = this.search({
-          session_id: sessionId,
+          session_id: namespacedSessionId(namespace, sessionId),
           query: typeof args?.query === "string" ? args.query : undefined,
           kind: args?.kind,
           tags: Array.isArray(args?.tags) ? args.tags : undefined,
@@ -662,14 +665,14 @@ export class MemoryManager {
           content: [
             {
               type: "text",
-              text: JSON.stringify({ count: entries.length, entries }, null, 2),
+              text: JSON.stringify({ count: entries.length, entries: entries.map(entry => ({...entry, session_id: sessionId})) }, null, 2),
             },
           ],
         };
       }
 
       if (toolName === "memory_list") {
-        const sessionId: string = args?.session_id;
+        const sessionId = args?.session_id;
         if (!sessionId || typeof sessionId !== "string") {
           return {
             isError: true,
@@ -687,12 +690,12 @@ export class MemoryManager {
             ],
           };
         }
-        const entries = this.list(sessionId, args?.kind);
+        const entries = this.list(namespacedSessionId(namespace, sessionId), args?.kind);
         return {
           content: [
             {
               type: "text",
-              text: JSON.stringify({ count: entries.length, entries }, null, 2),
+              text: JSON.stringify({ count: entries.length, entries: entries.map(entry => ({...entry, session_id: sessionId})) }, null, 2),
             },
           ],
         };

@@ -1,11 +1,13 @@
 ---
 name: sparc-methodology
 description: "Use when you need to structure complex development work using the 5-phase SPARC methodology (Specification, Pseudocode, Architecture, Refinement, Completion)."
-aliases: [sparc, sparc-pipeline, 5-phase-sparc]
+aliases: [sparc, sparc-methodology, 5-phase-sparc]
 category: orchestration
 tags: [sparc, methodology, specification, architecture, refinement, planning]
 archetype: AGT-018
 version: 1.0.0
+model: opus
+routing-task: architecture
 ---
 
 # SPARC Methodology Skill
@@ -65,11 +67,11 @@ Produces: PR with all sections filled, docs updated, CLAUDE.md updated if patter
 Done criteria:
 - CI green
 - PR review checklist complete
-- next-session.md updated
+- your project handoff ledger (`docs/next-session.md` or equivalent) updated
 
 ## Usage
 
 ```
-/sparc-spec "{feature name}"     → Runs Phase 1 only
-/sparc-pipeline "{feature name}" → Runs all 5 phases sequentially with gate checks
+/SPARC Specification phase "{feature name}"     → Runs Phase 1 only
+/sparc-methodology "{feature name}" → Runs all 5 phases sequentially with gate checks
 ```

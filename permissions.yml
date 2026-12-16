@@ -31,6 +31,11 @@ roles:
       # Destructive operations denied
       supabase_create_project: deny
       supabase_delete_branch: deny
+      # Read-only multi-agent status surfaces stay open (F-16, 2026-08-10).
+      orchestration_status: allow
+      fleet_status: allow
+      worker_context: allow
+      claim_list: allow
 
   readonly:
     description: Read-only access
@@ -44,6 +49,22 @@ roles:
       supabase_get_project: allow
       supabase_list_tables: allow
       supabase_search_docs: allow
+      # Read-only multi-agent status surfaces stay open (F-16, 2026-08-10).
+      orchestration_status: allow
+      fleet_status: allow
+      worker_context: allow
+      claim_list: allow
+      # Explicit denies for multi-agent mutators (defense-in-depth; flat rules
+      # are also a ceiling that cannot elevate default deny — ARCH-AEP H1).
+      orchestration_start: deny
+      orchestration_stop: deny
+      fleet_spawn: deny
+      fleet_claim: deny
+      fleet_release: deny
+      worker_dispatch: deny
+      claim_acquire: deny
+      claim_release: deny
+      claim_sweep: deny
 
 # Active role (set via EVOKORE_ROLE env var, defaults to no role = flat permissions)
 # active_role: developer
@@ -79,3 +100,39 @@ rules:
   supabase_delete_branch: "deny"
   supabase_merge_branch: "require_approval"
   supabase_deploy_edge_function: "require_approval"
+
+  # Multi-agent orchestration surface (F-16, 2026-08-10): spawn/lock/destroy
+  # actions mutate shared process + resource state and require operator
+  # approval; read-only status surfaces stay open. claim_sweep is destructive
+  # and hard-denied. Gated via SecurityManager.checkPermission, which applies
+  # to native tools (src/index.ts RBAC gate).
+  # Flat rules are a RESTRICTIVENESS CEILING over role defaults (deny wins over
+  # require_approval over allow) — they never elevate readonly.default=deny.
+  orchestration_start: "require_approval"
+  orchestration_stop: "require_approval"
+  orchestration_status: "allow"
+  fleet_spawn: "require_approval"
+  fleet_claim: "require_approval"
+  fleet_release: "require_approval"
+  fleet_status: "allow"
+  worker_dispatch: "require_approval"
+  worker_context: "allow"
+  claim_acquire: "require_approval"
+  claim_release: "require_approval"
+  claim_sweep: "deny"
+  claim_list: "allow"
+
+  # Code execution, remote fetch, and mutations that were previously unlisted
+  # and therefore default-allow. Flat require_approval is a ceiling over role
+  # defaults. read-only status tools stay out of this list.
+  execute_skill: "require_approval"
+  fetch_skill: "require_approval"
+  skill_creator: "require_approval"
+  reload_plugins: "require_approval"
+  refresh_skills: "require_approval"
+  memory_store: "require_approval"
+  fs_edit_file: "require_approval"
+  fs_move_file: "require_approval"
+  fs_create_directory: "require_approval"
+  github_create_or_update_file: "require_approval"
+  github_create_branch: "require_approval"

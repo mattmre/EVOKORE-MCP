@@ -48,7 +48,7 @@ with implementation details.>
 ## Adapted From Upstream
 
 This adapter is derived from
-[`<upstream-path>`](../../../upstream/mattpocock-skills/<upstream-path>) in
+[`<upstream-path>`](https://github.com/mattpocock/skills) in
 the `mattpocock/skills` submodule pinned at
 `<SHA from .gitmodules>`.
 
@@ -71,7 +71,7 @@ adaptations for this skill:>
   `panel-of-experts` skill invocations against the relevant panel
   (e.g., `architecture`, `dependency-supply-chain`).
 - **Continuity manifest hooks.** Outputs are written through the shared
-  session manifest (`~/.evokore/sessions/{sessionId}.json`) instead of
+  session manifest (`<session-store-dir>/{sessionId}.json`) instead of
   ad-hoc text files.
 - **Native tool substitution.** Where the upstream assumed a generic CLI,
   the adapter calls the corresponding EVOKORE native tool (e.g.,

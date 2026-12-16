@@ -2,7 +2,7 @@
 import fs from "fs/promises";
 import fsSync from "fs";
 import path from "path";
-import os from "os";
+import crypto from "crypto";
 import yaml from "yaml";
 import { httpGet } from "./httpUtils";
 import Fuse from "fuse.js";
@@ -10,27 +10,50 @@ import { Tool, Resource, ErrorCode, McpError } from "@modelcontextprotocol/sdk/t
 import { ProxyManager } from "./ProxyManager";
 import { RegistryManager, RegistryEntry, RegistryIndex } from "./RegistryManager";
 import { TelemetryIndex } from "./TelemetryIndex";
+import { resolveEvokoreHome } from "./evokoreHome";
+import { mkdirPrivate, sharedWritableReasonAsync } from "./privateStorage";
+import { getBuildProvenance } from "./BuildProvenance";
+import { startSkillWatcher, type SkillWatcher } from "./skillWatcher";
 import { rerank as rerankCandidates } from "./rerank/successRerank";
-import { execFile } from "child_process";
-import { promisify } from "util";
 import {
 // @AI:NAV[END:imports]
+  assertSandboxEnv,
   createSandbox,
   normalizeSandboxLanguage,
   type SandboxLanguage,
   type SandboxOptions,
   type SandboxResult,
-  type SandboxMode,
 } from "./ContainerSandbox";
 
-const execFileAsync = promisify(execFile);
+// Shared offline controls also serve CLI adapters. Model roles here are
+// independent of SkillExecutionContext.role, which remains an RBAC identity.
+const { getRoleStatus, resolveControl, planDecision } = require("../scripts/routing/policy");
 
-const SKILLS_DIR = path.resolve(__dirname, "../SKILLS");
+// P1-7 (SL-11): allow an EVOKORE_SKILLS_DIR override so deployments can point
+// at a curated, host-specific skills tree without editing code. Resolved at
+// call time so tests (and late env injection) do not need a process restart.
+function resolveSkillsDir(): string {
+  return process.env.EVOKORE_SKILLS_DIR
+    ? path.resolve(process.env.EVOKORE_SKILLS_DIR)
+    : path.resolve(__dirname, "../SKILLS");
+}
+// Approval semantics change when fence parsing changes. Old approvals must
+// not authorize a different block at the same step after an upgrade.
+export const SKILL_CODE_PARSER_VERSION = "indented-fences-v1";
+const REMOTE_QUARANTINE_CATEGORY = "Remote Quarantine";
+function remoteQuarantineDirectory(): string {
+  return path.join(resolveEvokoreHome(), "remote-skills", REMOTE_QUARANTINE_CATEGORY);
+}
+
 const DEFAULT_CONFIG_FILE = path.resolve(__dirname, "../mcp.config.json");
 const DEFAULT_SKILL_GRAPH_FILE = path.resolve(__dirname, "../skill-graph.json");
 const SKIP_DIRS = new Set([
   "node_modules", ".git", "__pycache__", "__tests__",
   ".claude", "themes", "assets", "scripts",
+  // P1-7 (SL-02): the vendored AWESOME CLAUDE CODE RESOURCES prompt pack is
+  // not a skills library — 50+ foreign CLAUDE.md prompts were being indexed
+  // under auto-stamped generic frontmatter and polluting search.
+  "AWESOME CLAUDE CODE RESOURCES",
   // Vendored upstream submodules. Adapter SKILL.md files live in EVOKORE
   // category dirs and reference the submodule via `upstream:` /
   // `upstream-sha:` / `upstream-path:` frontmatter; the raw submodule
@@ -38,13 +61,139 @@ const SKIP_DIRS = new Set([
   "upstream"
 ]);
 
+// Strict SKILL.md-only indexing (v3.2.0): only exact `SKILL.md` directory
+// entries are indexed as skills. Loose Markdown files (reference leaves,
+// panel-of-experts sub-docs, examples, templates, and lowercase `skill.md`
+// on case-insensitive filesystems) are never indexed.
+const EXACT_SKILL_FILENAME = "SKILL.md";
+
+const PLACEHOLDER_SKILL_NAMES = new Set([
+  "kebab-case-name",
+  "skill-name",
+  "your-skill-name",
+  "my-skill-name",
+  "example-skill",
+  "sample-skill",
+  "template-skill",
+  "placeholder",
+  "placeholder-skill",
+  "todo",
+  "tbd",
+  "changeme",
+  "replace-me",
+  "saas-market-sizing-example"
+]);
+
+/**
+ * Returns true when a declared or fallback skill name is an unexpanded
+ * template placeholder (e.g., `<kebab-case-name>`, `kebab-case-name`,
+ * `{{skill_name}}`, `${name}`, `saas-market-sizing-example`).
+ */
+export function isPlaceholderSkillName(name: string): boolean {
+  const trimmed = String(name ?? "").trim();
+  if (!trimmed) return true;
+  if (/<[^>]+>/.test(trimmed)) return true;
+  if (/\{\{[^}]+\}\}/.test(trimmed)) return true;
+  if (/\$\{[^}]+\}/.test(trimmed)) return true;
+  if (/^\[[^\]]+\]$/.test(trimmed)) return true;
+
+  const normalized = trimmed.toLowerCase().replace(/[_\s]+/g, "-");
+  if (PLACEHOLDER_SKILL_NAMES.has(normalized)) return true;
+  if (normalized.startsWith("saas-market-sizing-example-")) return true;
+  return false;
+}
+
 const MAX_DEPTH = 5;
+// Deepest directory level (SKILLS root = 0) the indexer reads a SKILL.md from:
+// categories are level 1 (walked at depth 0), walkDirectory reads exact `SKILL.md`
+// inside the current directory up to depth MAX_DEPTH + 1 (level MAX_DEPTH + 2).
+// The per-directory watcher must reach that exact level so Linux refreshes match win32/darwin.
+export const WATCH_MAX_LEVEL = MAX_DEPTH + 2;
+
+// SL-03/SL-04 (2026-08-10): cap injected skill bodies to a fixed preview so
+// resolve_workflow / get_skill_help never blow the model context window.
+// The 2000-char default matches the pre-existing resolveWorkflowText (PROMPT
+// variant) behavior; EVOKORE_SKILL_BODY_PREVIEW_CHARS tunes it for smaller
+// windows (e.g. flash-tier hosts).
+const skillBodyPreviewEnv = Number(process.env.EVOKORE_SKILL_BODY_PREVIEW_CHARS);
+const SKILL_BODY_PREVIEW_CHARS =
+  Number.isFinite(skillBodyPreviewEnv) && skillBodyPreviewEnv > 0
+    ? Math.floor(skillBodyPreviewEnv)
+    : 2000;
+
+// Four call sites (resolve_workflow TOOL + PROMPT, get_skill_help TOOL +
+// PROMPT) MUST cap identically — truncatedSkillBody keeps them aligned.
+// previewSkillBody stays the raw slice so the 2000-char seam stays stable.
+export function previewSkillBody(content: string | undefined | null): string {
+  return String(content ?? "").slice(0, SKILL_BODY_PREVIEW_CHARS);
+}
+
+export function skillResourceUri(skill: {
+  category: string;
+  subcategory?: string;
+  name: string;
+}): string {
+  const subcatSegment = skill.subcategory
+    ? "/" + skill.subcategory.replace(/[^a-zA-Z0-9-/]/g, "-")
+    : "";
+  return (
+    "skill://" +
+    skill.category.replace(/[^a-zA-Z0-9-]/g, "-") +
+    subcatSegment +
+    "/" +
+    skill.name.replace(/[^a-zA-Z0-9-]/g, "-")
+  );
+}
+
+function skillBodyOffset(offset: number | undefined): number {
+  if (typeof offset !== "number" || !Number.isFinite(offset) || offset <= 0) return 0;
+  return Math.floor(offset);
+}
+
+/**
+ * Slice a skill body from offset and, when more remains, append the
+ * continuation marker. N is the first character not included.
+ */
+export function truncatedSkillBody(
+  content: string | undefined | null,
+  uri: string,
+  offset?: number,
+): string {
+  const text = String(content ?? "");
+  const start = skillBodyOffset(offset);
+  const slice = text.slice(start, start + SKILL_BODY_PREVIEW_CHARS);
+  const end = start + slice.length;
+  if (end >= text.length) return slice;
+  return (
+    slice +
+    "\n\n[truncated " + end + " of " + text.length +
+    " chars; read " + uri + " or pass offset]"
+  );
+}
+
+function descriptionFromSkillBytes(bytes: string): string {
+  const match = bytes.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+  if (!match) return "No description provided.";
+  try {
+    const frontmatter = yaml.parse(match[1]);
+    const description = frontmatter && typeof frontmatter === "object" && "description" in frontmatter
+      ? frontmatter.description
+      : undefined;
+    return typeof description === "string" && description.trim() ? description : "No description provided.";
+  } catch {
+    return "No description provided.";
+  }
+}
 
 // @AI:NAV[SEC:interface-skillexecutioncontext] interface SkillExecutionContext
 export interface SkillExecutionContext {
   sessionId: string;
   role: string | null;
   metadata: Map<string, unknown>;
+  /** Set only by server dispatch after consuming an exact-content approval. */
+  approvedSkillSha256?: string;
+  /** Trusted HTTP actor/session binding for native-delegated proxy calls. */
+  proxyApprovalScope?: string;
 }
 // @AI:NAV[END:interface-skillexecutioncontext]
 
@@ -56,6 +205,9 @@ export interface SkillDependency {
 // @AI:NAV[END:interface-skilldependency]
 
 // @AI:NAV[SEC:interface-skillmetadata] interface SkillMetadata
+/** Host fitness for SL-05 self-host inventory truth. */
+export type SkillHostFitness = "portable" | "self-host" | "claude-only";
+
 export interface SkillMetadata {
   name: string;
   description: string;
@@ -74,6 +226,89 @@ export interface SkillMetadata {
   version?: string;
   requires?: SkillDependency[];
   conflicts?: string[];
+  /** SL-05: default portable; claude-only filtered when EVOKORE_SKILL_HOST_MODE=self-host */
+  hostFitness: SkillHostFitness;
+}
+
+/** Known Claude-coupled skill names (migration SL-05). Tag without deleting. */
+export const CLAUDE_COUPLED_SKILL_NAMES = new Set([
+  "artifacts-builder",
+  "brand-guidelines",
+  "developer-growth-analysis",
+  "hooks-automation",
+  "internal-comms",
+  "theme-factory",
+]);
+
+/** Normalize skill query for SL-05 alias match (hyphen / underscore / collapsed). */
+export function normalizeSkillQueryKey(name: string): string {
+  return String(name || "")
+    .toLowerCase()
+    .trim()
+    .replace(/_/g, "-")
+    .replace(/\s+/g, "-");
+}
+
+/**
+ * True when the query is a known claude-only skill name or a trivial alias
+ * (underscores, missing hyphen). Used to refuse Fuse remaps under self-host.
+ */
+export function isClaudeOnlyQueryName(name: string): boolean {
+  const key = normalizeSkillQueryKey(name);
+  if (!key) return false;
+  if (CLAUDE_COUPLED_SKILL_NAMES.has(key)) return true;
+  const collapsed = key.replace(/-/g, "");
+  for (const n of CLAUDE_COUPLED_SKILL_NAMES) {
+    if (n.replace(/-/g, "") === collapsed) return true;
+  }
+  return false;
+}
+
+/**
+ * When EVOKORE_SKILL_HOST_MODE=self-host (or deepseek-local profile without
+ * override), claude-only skills are omitted from search/list/index stats.
+ */
+/** Categories hidden in EVOKORE_SKILL_HOST_MODE=core (reference packs). */
+export const CORE_HIDDEN_CATEGORIES: Record<string, true> = {
+  "WSHOBSON PLUGINS": true,
+  "Stitch Skills": true,
+  "HIVE FRAMEWORK": true,
+};
+
+export type SkillHostMode = "all" | "self-host" | "core";
+
+export function skillHostMode(env: NodeJS.ProcessEnv = process.env): SkillHostMode {
+  const raw = String(env.EVOKORE_SKILL_HOST_MODE || "").toLowerCase().trim();
+  if (raw === "core" || raw === "operator") return "core";
+  if (raw === "self-host" || raw === "selfhost") return "self-host";
+  if (raw === "all" || raw === "full") return "all";
+  // Product default: core (operator OS). Explicit `all` restores the catalog.
+  // deepseek-local without override still at least hides claude-only via core.
+  const profile = String(env.EVOKORE_MODEL_PROFILE || "").toLowerCase().replace(/_/g, "-");
+  if (profile === "deepseek-local" || profile === "deepseek" || profile === "local") {
+    return "core";
+  }
+  return "core";
+}
+
+export function isCoreHiddenCategory(category: string): boolean {
+  return CORE_HIDDEN_CATEGORIES[String(category || "").trim()] === true;
+}
+
+export function resolveHostFitness(
+  name: string,
+  frontmatter: Record<string, unknown> | null | undefined
+): SkillHostFitness {
+  const raw = String(
+    (frontmatter && (frontmatter["host-fitness"] || frontmatter["hostFitness"])) || ""
+  )
+    .toLowerCase()
+    .trim();
+  if (raw === "claude-only" || raw === "claude" || raw === "anthropic") return "claude-only";
+  if (raw === "self-host" || raw === "selfhost" || raw === "local") return "self-host";
+  if (raw === "portable" || raw === "any") return "portable";
+  if (CLAUDE_COUPLED_SKILL_NAMES.has(name)) return "claude-only";
+  return "portable";
 }
 // @AI:NAV[END:interface-skillmetadata]
 
@@ -113,7 +348,7 @@ export interface SkillCompositionEdge {
   line: number;
   kind: "direct" | "transitive";
   /**
-   * chars/4 token-cost estimate of the *source* SKILL.md
+   * Wave 0d-f — chars/4 token-cost estimate of the *source* SKILL.md
    * body, capped at 50000. The runtime uses this to apply soft budget
    * gating before auto-activating downstream tools.
    */
@@ -138,7 +373,7 @@ export interface SkillCompositionGraph {
   transitiveCloseExpand?: string[];
   maxDepth?: number;
   /**
-   * edges dropped during graph build because accepting them
+   * Wave 0d-f — edges dropped during graph build because accepting them
    * would close a cycle. Empty on a healthy graph.
    */
   _rejected_cycles?: SkillCompositionRejectedCycle[];
@@ -146,10 +381,12 @@ export interface SkillCompositionGraph {
 
 export interface SkillNextStep {
   skill: string;
-  reason: string;
-  /** token-cost estimate carried through from the edge. */
+  reason?: string;
+  /** Only kind "direct" is loaded into the tool result. Omitted kind is not direct. */
+  kind?: "direct" | "transitive";
+  /** Wave 0d-f — token-cost estimate carried through from the edge. */
   tokenCostEstimate?: number;
-  /** operator-facing diagnostic, e.g. "deferred_truth_score" or "deferred_budget". */
+  /** Delivery or deferral marker. Skill-only names use skill_instructions, not a silent skip. */
   hint?: string;
 }
 // @AI:NAV[END:interface-skillgraph]
@@ -198,11 +435,11 @@ export class SkillManager {
   private _loadTimeMs: number = 0;
   private _lastSearchMs: number = 0;
   private _fuseIndexSizeKb: number = 0;
-  private watcher: fsSync.FSWatcher | null = null;
+  private watcher: SkillWatcher | null = null;
   private onRefreshCallback: (() => void) | null = null;
   private telemetryIndex: TelemetryIndex;
   /**
-   * schema-deferred tools/list support. The describe_tool
+   * Sprint 3.x — schema-deferred tools/list support. The describe_tool
    * native needs a way to look up the *full* (non-deferred) schema for
    * any tool by name, including proxied tools. index.ts wires this
    * resolver during setup so SkillManager can answer describe_tool calls
@@ -229,12 +466,6 @@ export class SkillManager {
     'NODE_ENV', 'EVOKORE_SANDBOX', 'EVOKORE_SESSION_ROLE', 'EVOKORE_SESSION_ID'
   ]);
 
-  /** Keys that userEnv is never allowed to override (prevents PATH hijacking, preload injection, etc). */
-  private static readonly BLOCKED_ENV_OVERRIDES = new Set([
-    'PATH', 'HOME', 'NODE_OPTIONS', 'LD_PRELOAD', 'LD_LIBRARY_PATH',
-    'DYLD_LIBRARY_PATH', 'PYTHONPATH', 'SYSTEMROOT', 'COMSPEC'
-  ]);
-
   constructor(proxyManager: ProxyManager, registryManager?: RegistryManager, telemetryIndex?: TelemetryIndex) {
     this.proxyManager = proxyManager;
     this.registryManager = registryManager || new RegistryManager();
@@ -242,7 +473,7 @@ export class SkillManager {
   }
 
   /**
-   * wired by EvokoreMCPServer during setup so describe_tool
+   * Sprint 3.x — wired by EvokoreMCPServer during setup so describe_tool
    * can resolve full schemas (including proxied tools) without owning the
    * tool catalog. The resolver receives a tool name and returns the Tool
    * object with its full inputSchema, or undefined if unknown.
@@ -256,14 +487,32 @@ export class SkillManager {
     return this.telemetryIndex;
   }
 
+  /**
+   * Skills visible under the active host mode (SL-05). Full cache remains
+   * for explicit fetch by name; search/list/stats use this filter.
+   */
+  private *visibleSkills(): IterableIterator<SkillMetadata> {
+    const mode = skillHostMode();
+    for (const skill of this.skillsCache.values()) {
+      if (mode === "self-host" && skill.hostFitness === "claude-only") continue;
+      if (mode === "core") {
+        if (skill.hostFitness === "claude-only") continue;
+        if (isCoreHiddenCategory(skill.category)) continue;
+      }
+      yield skill;
+    }
+  }
+
   getStats(): SkillIndexStats {
     const categories = new Set<string>();
-    for (const skill of this.skillsCache.values()) {
+    let total = 0;
+    for (const skill of this.visibleSkills()) {
       categories.add(skill.category);
+      total++;
     }
 
     return {
-      totalSkills: this.skillsCache.size,
+      totalSkills: total,
       categories: Array.from(categories).sort(),
       loadTimeMs: this._loadTimeMs,
       fuseIndexSizeKb: this._fuseIndexSizeKb,
@@ -271,19 +520,19 @@ export class SkillManager {
     };
   }
 
-  async loadSkills() {
+  async loadSkills(failClosed = false) {
     const loadStart = Date.now();
     try {
       const newCache = new Map<string, SkillMetadata>();
 
       const scanStart = Date.now();
-      const categories = await fs.readdir(SKILLS_DIR).catch(() => []);
+      const categories = await fs.readdir(resolveSkillsDir()).catch(error => { if (failClosed) throw error; return []; });
 
       // Parallelize lstat calls for top-level categories
       const categoryStats = await Promise.all(
         categories.map(async (category) => {
-          const categoryPath = path.join(SKILLS_DIR, category);
-          const stat = await fs.lstat(categoryPath).catch(() => null);
+          const categoryPath = path.join(resolveSkillsDir(), category);
+          const stat = await fs.lstat(categoryPath).catch(error => { if (failClosed) throw error; return null; });
           return { category, categoryPath, stat };
         })
       );
@@ -299,10 +548,46 @@ export class SkillManager {
             stat && !stat.isSymbolicLink() && stat.isDirectory() && !SKIP_DIRS.has(category)
           )
           .map(({ categoryPath, category }) =>
-            this.walkDirectory(categoryPath, category, "", 0, newCache)
+            this.walkDirectory(categoryPath, category, "", 0, newCache, failClosed)
           )
       );
+      // Remote content lives outside the operator's source/skill checkout.
+      // Missing storage is empty; unreadable or linked storage fails closed.
+      const quarantine = remoteQuarantineDirectory();
+      let quarantineStat: fsSync.Stats | null = null;
+      try { quarantineStat = await fs.lstat(quarantine); }
+      catch (error: any) { if (error.code !== "ENOENT") throw error; }
+      if (quarantineStat) {
+        // On win32 each check is an icacls round trip (~0.2 s): it is awaited (sharedWritableReasonAsync, execFile), never execFileSync,
+        // because this is an async load that must not stall the event loop, and each distinct path is verified once per load.
+        const verified = new Map<string, string | null>();
+        const unsafe = async (p: string): Promise<boolean> => { if (!verified.has(p)) verified.set(p, await sharedWritableReasonAsync(p)); return verified.get(p) !== null; };
+        for (const parent of new Set([resolveEvokoreHome(), path.dirname(quarantine)])) {
+          const stat = await fs.lstat(parent);
+          // POSIX: no group/other write and our uid; win32: no Allow-write ACE for a principal other than us/SYSTEM/Administrators.
+          if (!stat.isDirectory() || stat.isSymbolicLink() || await unsafe(parent)) {
+            throw new Error("Unsafe quarantine storage: use private operator-owned directories.");
+          }
+        }
+        if (quarantineStat.isSymbolicLink() || !quarantineStat.isDirectory() || await unsafe(quarantine)) {
+          throw new Error("Unsafe quarantine directory: use a private operator-owned directory without symbolic links.");
+        }
+        await this.walkDirectory(quarantine, REMOTE_QUARANTINE_CATEGORY, "", 0, newCache, true);
+      }
       const dirScanMs = Date.now() - scanStart;
+
+      const duplicateNames = new Map<string, SkillMetadata[]>();
+      for (const skill of newCache.values()) {
+        const key = skill.name.toLowerCase();
+        const matches = duplicateNames.get(key) ?? [];
+        matches.push(skill);
+        duplicateNames.set(key, matches);
+      }
+      for (const [name, matches] of duplicateNames) {
+        if (matches.length < 2) continue;
+        matches.sort((left, right) => this.compareSkillPrecedence(left, right));
+        console.error(`[EVOKORE] Duplicate skill name '${name}': preferring ${matches[0].filePath}`);
+      }
 
       const fuseStart = Date.now();
       const newFuseIndex = new Fuse(Array.from(newCache.values()), {
@@ -331,15 +616,29 @@ export class SkillManager {
       this._fuseIndexSizeKb = Math.round((newCache.size * 2) * 100) / 100;
 
       this._loadTimeMs = Date.now() - loadStart;
-      console.error(`[EVOKORE] Skill indexing: ${dirScanMs}ms scan, ${fuseMs}ms index, ${this.skillsCache.size} skills`);
+      console.error(`[EVOKORE] Skill indexing: ${dirScanMs}ms scan, ${fuseMs}ms index, ${this.getSkillCount()} visible skills (${this.skillsCache.size} raw)`);
     } catch (e) {
       this._loadTimeMs = Date.now() - loadStart;
       console.error("[EVOKORE] Error loading skills directory:", e);
+      if (failClosed) throw new Error("Cannot verify existing skill names; remote fetch is refused.");
     }
   }
 
   async refreshSkills(): Promise<SkillRefreshResult> {
-    const oldKeys = new Set(this.skillsCache.keys());
+    // SL-05: added/removed/total describe the host-visible effective set, not
+    // the raw index. skillsCache holds every canonical SKILL.md; getSkillCount(),
+    // search/list/stats all iterate the host-mode filter, so refresh results
+    // must use the same filtered view or `total` silently disagrees with the
+    // served count under default core host mode.
+    const visibleKeys = (): Set<string> => {
+      const keys = new Set<string>();
+      for (const skill of this.visibleSkills()) {
+        keys.add(`${skill.category}/${skill.name}`.toLowerCase());
+      }
+      return keys;
+    };
+
+    const oldKeys = visibleKeys();
     const refreshStart = Date.now();
 
     // Invalidate the composition-graph cache so a subsequent
@@ -348,16 +647,17 @@ export class SkillManager {
 
     await this.loadSkills();
 
-    const newKeys = new Set(this.skillsCache.keys());
+    const newKeys = visibleKeys();
     const refreshTimeMs = Date.now() - refreshStart;
 
     const added = [...newKeys].filter(k => !oldKeys.has(k)).length;
     const removed = [...oldKeys].filter(k => !newKeys.has(k)).length;
-    const updated = this.skillsCache.size - added;
+    const total = newKeys.size;
+    const updated = total - added;
 
-    console.error(`[EVOKORE] Skill refresh: +${added} -${removed} ~${updated} = ${this.skillsCache.size} total (${refreshTimeMs}ms)`);
+    console.error(`[EVOKORE] Skill refresh: +${added} -${removed} ~${updated} = ${total} total visible (${refreshTimeMs}ms)`);
 
-    return { added, removed, updated, total: this.skillsCache.size, refreshTimeMs };
+    return { added, removed, updated, total, refreshTimeMs };
   }
 
   setOnRefreshCallback(cb: () => void): void {
@@ -454,7 +754,7 @@ export class SkillManager {
         edge.kind === "direct"
           ? `Referenced from ${edge.file}:L${edge.line}`
           : `Transitive from ${edge.from} (depth>=2, allowlisted)`;
-      const step: SkillNextStep = { skill: edge.to, reason };
+      const step: SkillNextStep = { skill: edge.to, reason, kind: edge.kind };
       if (typeof edge.tokenCostEstimate === "number") {
         step.tokenCostEstimate = edge.tokenCostEstimate;
       }
@@ -466,28 +766,22 @@ export class SkillManager {
   enableWatcher(): void {
     if (this.watcher) return;
 
-    if (!fsSync.existsSync(SKILLS_DIR)) {
+    if (!fsSync.existsSync(resolveSkillsDir())) {
       console.error("[EVOKORE] Skill watcher: SKILLS directory not found, watcher not started.");
       return;
     }
 
-    let debounceTimer: NodeJS.Timeout | null = null;
-    try {
-      this.watcher = fsSync.watch(SKILLS_DIR, { recursive: true }, () => {
-        if (debounceTimer) clearTimeout(debounceTimer);
-        debounceTimer = setTimeout(() => {
-          console.error("[EVOKORE] Skill watcher: filesystem change detected, refreshing...");
-          this.refreshSkills().then(() => {
-            this.onRefreshCallback?.();
-          }).catch((err) => {
-            console.error("[EVOKORE] Skill watcher: refresh failed:", err);
-          });
-        }, 1000);
+    // M-06: win32/darwin use one native recursive watch, Linux one watch per indexed directory (src/skillWatcher.ts).
+    // An OS watcher error degrades to manual refresh_skills; it never throws out of here or crashes the process.
+    this.watcher = startSkillWatcher(resolveSkillsDir(), () => {
+      console.error("[EVOKORE] Skill watcher: filesystem change detected, refreshing...");
+      this.refreshSkills().then(() => {
+        this.onRefreshCallback?.();
+      }).catch((err) => {
+        console.error("[EVOKORE] Skill watcher: refresh failed:", err);
       });
-      console.error("[EVOKORE] Skill watcher: watching SKILLS directory for changes.");
-    } catch (err) {
-      console.error("[EVOKORE] Skill watcher: failed to start:", err);
-    }
+    }, { skipDirs: SKIP_DIRS, maxDepth: WATCH_MAX_LEVEL });
+    if (!this.watcher.degraded) console.error(`[EVOKORE] Skill watcher: watching SKILLS directory for changes (${this.watcher.strategy}).`);
   }
 
   disableWatcher(): void {
@@ -498,19 +792,55 @@ export class SkillManager {
     }
   }
 
-  private async walkDirectory(dirPath: string, category: string, subcategoryPath: string, depth: number, targetCache: Map<string, SkillMetadata>) {
-    if (depth > MAX_DEPTH) return;
+  private async walkDirectory(
+    dirPath: string,
+    category: string,
+    subcategoryPath: string,
+    depth: number,
+    targetCache: Map<string, SkillMetadata>,
+    failClosed = false,
+    currentDirName: string = ""
+  ) {
+    if (depth > MAX_DEPTH + 1) return;
 
-    const entries = await fs.readdir(dirPath).catch(() => []);
+    // Deterministic duplicate-key policy. Keys are `${category}/${name}`.
+    // A collision must resolve to the SHALLOWEST skill (search tiers 1/2
+    // sort by pathDepth ascending and rely on "top-level wins over nested
+    // duplicate"); same depth ties break lexicographically on filePath.
+    // Covered by tests/integration/skill-upsert-collision.test.ts (same name
+    // at depth 0 vs nested; same-depth lexico filePath tie).
+    const upsertSkill = (cacheKey: string, metadata: SkillMetadata): void => {
+      const existing = targetCache.get(cacheKey);
+      if (!existing) {
+        targetCache.set(cacheKey, metadata);
+        return;
+      }
+      let keeper: SkillMetadata;
+      let loser: SkillMetadata;
+      if (existing.pathDepth !== metadata.pathDepth) {
+        keeper = existing.pathDepth < metadata.pathDepth ? existing : metadata;
+      } else {
+        keeper = existing.filePath < metadata.filePath ? existing : metadata;
+      }
+      loser = keeper === existing ? metadata : existing;
+      console.error(
+        `[EVOKORE] Skill key collision '${cacheKey}': ` +
+        `discarding ${loser.filePath} (dup), keeping ${keeper.filePath}`
+      );
+      targetCache.set(cacheKey, keeper);
+    };
+
+    const entries = await fs.readdir(dirPath).catch(error => { if (failClosed) throw error; return []; });
 
     // Parallelize lstat calls for all entries
     const stats = await Promise.all(
-      entries.map((entry) => fs.lstat(path.join(dirPath, entry)).catch(() => null))
+      entries.map((entry) => fs.lstat(path.join(dirPath, entry)).catch(error => { if (failClosed) throw error; return null; }))
     );
 
-    // Classify entries into loose .md files, SKILL.md directories, and subdirectories to recurse
-    const looseMdFiles: { entryPath: string; fallbackName: string }[] = [];
-    const skillMdDirs: { entryPath: string; skillMdPath: string; dirName: string }[] = [];
+    // Strict SKILL.md-only indexing: match only the exact directory entry name
+    // `SKILL.md` (prevents loose .md reference/panel/template indexing and
+    // prevents lowercase `skill.md` matches on case-insensitive filesystems).
+    let canonicalSkillMdPath: string | null = null;
     const subdirs: { entryPath: string; dirName: string }[] = [];
 
     for (let i = 0; i < entries.length; i++) {
@@ -522,9 +852,8 @@ export class SkillManager {
       const entryPath = path.join(dirPath, entry);
 
       if (!entryStat.isDirectory()) {
-        // Handle loose .md files at this level
-        if (entry.endsWith(".md") && entry !== "SKILL.md") {
-          looseMdFiles.push({ entryPath, fallbackName: entry.replace(".md", "") });
+        if (entry === EXACT_SKILL_FILENAME && entryStat.isFile()) {
+          canonicalSkillMdPath = entryPath;
         }
         continue;
       }
@@ -532,48 +861,37 @@ export class SkillManager {
       // Skip excluded directories
       if (SKIP_DIRS.has(entry)) continue;
 
-      skillMdDirs.push({ entryPath, skillMdPath: path.join(entryPath, "SKILL.md"), dirName: entry });
-      subdirs.push({ entryPath, dirName: entry });
+      if (depth <= MAX_DEPTH) {
+        subdirs.push({ entryPath, dirName: entry });
+      }
     }
 
-    // Parallelize readFile calls for loose .md files
-    await Promise.all(
-      looseMdFiles.map(async ({ entryPath, fallbackName }) => {
-        try {
-          const content = await fs.readFile(entryPath, "utf-8");
-          const metadata = this.parseSkillMarkdown(content, category, entryPath, fallbackName, subcategoryPath);
-          if (metadata) {
-            const cacheKey = (category + "/" + metadata.name).toLowerCase();
-            targetCache.set(cacheKey, metadata);
-          }
-        } catch {
-          // skip unreadable files
+    if (canonicalSkillMdPath) {
+      try {
+        const content = await fs.readFile(canonicalSkillMdPath, "utf-8");
+        const fallbackName = currentDirName || category;
+        const metadata = this.parseSkillMarkdown(content, category, canonicalSkillMdPath, fallbackName, subcategoryPath);
+        if (metadata) {
+          const cacheKey = (category + "/" + metadata.name).toLowerCase();
+          upsertSkill(cacheKey, metadata);
         }
-      })
-    );
+      } catch (error) {
+        if (failClosed) throw error;
+      }
+    }
 
-    // Parallelize SKILL.md reads for directories
-    await Promise.all(
-      skillMdDirs.map(async ({ skillMdPath, dirName }) => {
-        try {
-          const content = await fs.readFile(skillMdPath, "utf-8");
-          const metadata = this.parseSkillMarkdown(content, category, skillMdPath, dirName, subcategoryPath);
-          if (metadata) {
-            const cacheKey = (category + "/" + metadata.name).toLowerCase();
-            targetCache.set(cacheKey, metadata);
-          }
-        } catch {
-          // No SKILL.md here - still recurse via subdirs
-        }
-      })
-    );
+    // Parallelize recursive walkDirectory calls for subdirectories.
+    // Preserve exact subcategory and pathDepth semantics:
+    // - depth 0 (category dir): children inherit subcategory "" (pathDepth 0)
+    // - depth >= 1 (inside currentDirName): children inherit subcategory + "/" + currentDirName
+    const nextSubcategory = currentDirName
+      ? (subcategoryPath ? subcategoryPath + "/" + currentDirName : currentDirName)
+      : subcategoryPath;
 
-    // Parallelize recursive walkDirectory calls for subdirectories
     await Promise.all(
-      subdirs.map(({ entryPath, dirName }) => {
-        const nextSubcategory = subcategoryPath ? subcategoryPath + "/" + dirName : dirName;
-        return this.walkDirectory(entryPath, category, nextSubcategory, depth + 1, targetCache);
-      })
+      subdirs.map(({ entryPath, dirName }) =>
+        this.walkDirectory(entryPath, category, nextSubcategory, depth + 1, targetCache, failClosed, dirName)
+      )
     );
   }
 
@@ -583,9 +901,26 @@ export class SkillManager {
 
     try {
       const frontmatter = yaml.parse(match[1]);
+      if (!frontmatter || typeof frontmatter !== "object" || Array.isArray(frontmatter)) {
+        return null;
+      }
+      if (frontmatter.name !== undefined) {
+        if (typeof frontmatter.name !== "string" || !frontmatter.name.trim()) {
+          return null;
+        }
+      }
+      const skillName = typeof frontmatter.name === "string"
+        ? frontmatter.name.trim()
+        : String(fallbackName || "").trim();
+      if (isPlaceholderSkillName(skillName)) {
+        return null;
+      }
+
       const metadata = this.normalizeMetadata(frontmatter?.metadata);
       const tags = this.collectTags(frontmatter, metadata);
-      const aliases = this.collectAliases(frontmatter, metadata, fallbackName, subcategory, filePath);
+      const aliases = category.toLowerCase() === REMOTE_QUARANTINE_CATEGORY.toLowerCase()
+        ? [skillName]
+        : this.collectAliases(frontmatter, metadata, fallbackName, subcategory, filePath);
       const resolutionHints = this.collectResolutionHints(frontmatter, content, metadata);
 
       // Parse optional versioning and dependency fields
@@ -603,7 +938,7 @@ export class SkillManager {
         : [];
 
       return {
-        name: frontmatter?.name || fallbackName,
+        name: skillName,
         description: frontmatter?.description || "No description provided.",
         category,
         subcategory,
@@ -613,8 +948,9 @@ export class SkillManager {
         resolutionHints,
         metadata,
         metadataText: this.buildMetadataText(metadata, tags),
+        hostFitness: resolveHostFitness(skillName, frontmatter),
         searchableText: this.buildSearchableText(
-          frontmatter?.name || fallbackName,
+          skillName,
           frontmatter?.description || "No description provided.",
           category,
           subcategory,
@@ -627,7 +963,9 @@ export class SkillManager {
         ),
         pathDepth: subcategory ? subcategory.split("/").filter(Boolean).length : 0,
         filePath,
-        content: match[2].trim(),
+        // Remove empty boundary lines while preserving indentation on the
+        // first content line; it can be the opening of an indented fence.
+        content: match[2].replace(/^(?:[ \t]*\r?\n)+/, "").trimEnd(),
         ...(version ? { version: String(version) } : {}),
         ...(requires.length > 0 ? { requires } : {}),
         ...(conflicts.length > 0 ? { conflicts } : {})
@@ -702,7 +1040,7 @@ export class SkillManager {
       addAlias(segment);
     }
 
-    const relativePath = path.relative(SKILLS_DIR, filePath);
+    const relativePath = path.relative(resolveSkillsDir(), filePath);
     for (const segment of relativePath.split(path.sep)) {
       const cleaned = segment.replace(/\.md$/i, "").trim();
       if (cleaned && cleaned !== "SKILL") {
@@ -803,7 +1141,7 @@ export class SkillManager {
       ...tags,
       ...aliases,
       ...resolutionHints,
-      path.relative(SKILLS_DIR, filePath)
+      path.relative(resolveSkillsDir(), filePath)
     ].filter(Boolean).join(" ");
   }
 
@@ -816,7 +1154,6 @@ export class SkillManager {
   }
 
   private buildFallbackSearchVariants(query: string): string[] {
-    const normalizedQuery = query.trim().toLowerCase();
     const tokens = this.tokenizeSearchQuery(query);
     const variants = new Set<string>();
 
@@ -888,12 +1225,12 @@ export class SkillManager {
     const aliasExact: SkillSearchMatch[] = [];
     if (normalizedQuery) {
       const aliasMatches: SkillMetadata[] = [];
-      for (const skill of this.skillsCache.values()) {
+      for (const skill of this.visibleSkills()) {
         if (skill.aliases.some((alias) => alias.trim().toLowerCase() === normalizedQuery)) {
           aliasMatches.push(skill);
         }
       }
-      aliasMatches.sort((a, b) => a.pathDepth - b.pathDepth || a.name.localeCompare(b.name));
+      aliasMatches.sort((a, b) => this.compareSkillPrecedence(a, b));
       for (const skill of aliasMatches) {
         const key = skillKey(skill);
         if (used.has(key)) continue;
@@ -907,14 +1244,14 @@ export class SkillManager {
     const namePrefix: SkillSearchMatch[] = [];
     if (normalizedQuery) {
       const prefixMatches: SkillMetadata[] = [];
-      for (const skill of this.skillsCache.values()) {
+      for (const skill of this.visibleSkills()) {
         const key = skillKey(skill);
         if (used.has(key)) continue;
         if (skill.name.toLowerCase().startsWith(normalizedQuery)) {
           prefixMatches.push(skill);
         }
       }
-      prefixMatches.sort((a, b) => a.pathDepth - b.pathDepth || a.name.localeCompare(b.name));
+      prefixMatches.sort((a, b) => this.compareSkillPrecedence(a, b));
       for (const skill of prefixMatches) {
         const key = skillKey(skill);
         if (used.has(key)) continue;
@@ -932,6 +1269,9 @@ export class SkillManager {
     const candidateMap = new Map<string, SkillSearchMatch>();
 
     const upsertCandidate = (skill: SkillMetadata, baseScore: number) => {
+      // SL-05: never surface claude-only skills under self-host mode
+      if (skillHostMode() !== "all" && skill.hostFitness === "claude-only") return;
+      if (skillHostMode() === "core" && isCoreHiddenCategory(skill.category)) return;
       const key = skillKey(skill);
       if (used.has(key)) return;
       const existing = candidateMap.get(key);
@@ -1005,43 +1345,70 @@ export class SkillManager {
       };
     });
 
-    const fuzzy = scoredMatches.sort((left, right) => left.score - right.score);
+    const fuzzy = scoredMatches.sort((left, right) => left.score - right.score || this.compareSkillPrecedence(left.skill, right.skill));
 
     // ---------- Combine tiers and cap ----------
     return [...aliasExact, ...namePrefix, ...fuzzy].slice(0, limit);
   }
 
-  extractCodeBlocks(skillName: string): Array<{language: string; code: string; index: number}> {
+  extractCodeBlocks(skillName: string, approvedSkillSha256?: string): Array<{language: string; code: string; index: number}> {
     const skill = this.findSkillByName(skillName);
     if (!skill) throw new Error(this.buildSkillNotFoundMessage(skillName));
+    // Capture one immutable string and validate it at the extraction boundary.
+    // Another request may have refreshed skill.content after approval yielded.
+    const content = skill.content;
+    if (this.isQuarantined(skill) && !approvedSkillSha256) {
+      throw new Error("Quarantined skill execution requires human approval of these exact skill bytes.");
+    }
+    if (approvedSkillSha256 !== undefined
+      && crypto.createHash("sha256").update(content).digest("hex") !== approvedSkillSha256) {
+      throw new Error("Skill bytes changed after approval; a new approval token is required.");
+    }
 
     const blocks: Array<{language: string; code: string; index: number}> = [];
-    const lines = skill.content.split(/\r?\n/);
+    const lines = content.split(/\r?\n/);
     let inFence = false;
     let language = '';
     let codeLines: string[] = [];
+    let fenceIndent = "";
     let index = 0;
 
     for (const line of lines) {
       if (!inFence) {
-        const fenceMatch = line.match(/^```(\w*)$/);
+        const fenceMatch = line.match(/^([ \t]*)```(\w*)[ \t]*$/);
         if (fenceMatch) {
           inFence = true;
-          language = fenceMatch[1] || 'text';
+          fenceIndent = fenceMatch[1];
+          language = fenceMatch[2] || 'text';
           codeLines = [];
         }
       } else {
-        if (line === '```') {
-          blocks.push({ language, code: codeLines.join('\n').trim(), index: index++ });
+        if (/^[ \t]*```[ \t]*$/.test(line)) {
+          blocks.push({ language, code: codeLines.join('\n').replace(/^(?:[ \t]*\r?\n)+/, '').replace(/(?:\r?\n[ \t]*)+$/, ''), index: index++ });
           inFence = false;
           language = '';
           codeLines = [];
         } else {
-          codeLines.push(line);
+          codeLines.push(line.startsWith(fenceIndent) ? line.slice(fenceIndent.length) : line);
         }
       }
     }
     return blocks;
+  }
+
+  private isQuarantined(skill: SkillMetadata): boolean {
+    return skill.category.toLowerCase() === REMOTE_QUARANTINE_CATEGORY.toLowerCase();
+  }
+
+  requiresQuarantineApproval(skillName: string): boolean {
+    const skill = this.findSkillByName(skillName.trim());
+    return Boolean(skill && this.isQuarantined(skill));
+  }
+
+  private compareSkillPrecedence(left: SkillMetadata, right: SkillMetadata): number {
+    return Number(this.isQuarantined(left)) - Number(this.isQuarantined(right))
+      || left.pathDepth - right.pathDepth
+      || (left.filePath < right.filePath ? -1 : left.filePath > right.filePath ? 1 : 0);
   }
 
   async executeCodeBlock(
@@ -1049,20 +1416,17 @@ export class SkillManager {
     stepIndex: number,
     userEnv?: Record<string, string>,
     context?: SkillExecutionContext
-  ): Promise<{stdout: string; stderr: string; exitCode: number; timedOut: boolean; sandboxType?: string}> {
-    const blocks = this.extractCodeBlocks(skillName);
+  ): Promise<{stdout: string; stderr: string; exitCode: number; timedOut: boolean; sandboxType?: string; containment?: string; containmentWarning?: string}> {
+    const blocks = this.extractCodeBlocks(skillName, context?.approvedSkillSha256);
+    if (blocks.length === 0) {
+      throw new Error(`Skill '${skillName}' has no executable code blocks.`);
+    }
     if (stepIndex < 0 || stepIndex >= blocks.length) {
       throw new Error(`Step ${stepIndex} out of range (0-${blocks.length - 1})`);
     }
 
-    // Validate userEnv keys against the blocklist before any file I/O
-    if (userEnv) {
-      for (const key of Object.keys(userEnv)) {
-        if (SkillManager.BLOCKED_ENV_OVERRIDES.has(key)) {
-          throw new Error(`Blocked environment variable override: ${key}`);
-        }
-      }
-    }
+    // Reject caller env before any script file or child process exists.
+    assertSandboxEnv(userEnv);
 
     const block = blocks[stepIndex];
     let language: SandboxLanguage;
@@ -1096,7 +1460,7 @@ export class SkillManager {
     };
 
     // Create and execute via the unified sandbox layer
-    const { sandbox, mode } = await createSandbox();
+    const { sandbox } = await createSandbox();
     const result: SandboxResult = await sandbox.execute(sandboxOpts);
 
     return {
@@ -1105,11 +1469,45 @@ export class SkillManager {
       exitCode: result.exitCode,
       timedOut: result.timedOut,
       sandboxType: result.sandboxType,
+      // X5: the tier that actually held the tree and any downgrade reason reach the caller, never silently.
+      ...(result.containment ? { containment: result.containment } : {}),
+      ...(result.containmentWarning ? { containmentWarning: result.containmentWarning } : {}),
     };
   }
 
   getTools(): Tool[] {
-    return [
+    const tools: Tool[] = [
+      {
+        name: "resolve_model_role",
+        title: "Resolve Model Role",
+        description: "Inspect setup status, resolve shared work roles, or plan decision escalation offline. Native harness choices take precedence by default. Returns guidance and selection provenance; does not call a model, change host settings, or control the caller model.",
+        inputSchema: {
+          type: "object",
+          additionalProperties: false,
+          properties: {
+            operation: { type: "string", enum: ["status", "resolve", "decide"], description: "status shows setup requirements; resolve selects work controls; decide checks whether explicit decision review is needed." },
+            harness: { type: "string", description: "Target harness (for example omp, codex, claude, or grok). Required for resolve and decide." },
+            skill: { type: "string", description: "Inventoried definition name or repository-relative path." },
+            task: { type: "string", description: "Explicit classified task type." },
+            modelRole: { type: "string", description: "Shared work role; independent of permission/RBAC roles." },
+            phase: { type: "string", description: "Optional workflow phase for role selection." },
+            authority: { type: "string", enum: ["native", "evokore"], description: "native preserves the harness role settings (default); evokore explicitly requests the central model map." },
+            model: { type: "string", description: "Explicit per-run model override, never inferred from the connected caller." },
+            effort: { type: "string", description: "Explicit per-run reasoning effort override." },
+            nativeProfile: { type: "string", description: "Optional native harness profile name; no profile file is read or changed." },
+            profile: { type: "string", description: "Optional EVOKORE routing profile name." },
+            signals: { type: "array", uniqueItems: true, maxItems: 3, items: { type: "string", enum: ["ambiguous", "scope-mismatch", "failed-validation"] }, description: "Decision signals; accepted only by decide. No automatic retry or model launch occurs." }
+          },
+          required: ["operation"]
+        },
+        annotations: {
+          title: "Resolve Model Role",
+          readOnlyHint: true,
+          destructiveHint: false,
+          idempotentHint: true,
+          openWorldHint: false
+        }
+      },
       {
         name: "docs_architect",
         title: "Documentation Architect",
@@ -1117,7 +1515,8 @@ export class SkillManager {
         inputSchema: {
           type: "object",
           properties: {
-            target_dir: { type: "string", description: "The root directory of the project to document" }
+            target_dir: { type: "string", description: "The root directory of the project to document" },
+            _evokore_proxy_approval_token: { type: "string", description: "Approved child-tool token returned by this tool. Separate from any native-tool approval token." }
           },
           required: ["target_dir"]
         },
@@ -1132,13 +1531,14 @@ export class SkillManager {
       {
         name: "skill_creator",
         title: "Skill Creator",
-        description: "Guide for creating effective skills. Actively generates the skill scaffolding, directories, and basic SKILL.md template.",
+        description: "Create skill scaffolding through a connected fs_write_file child. Requires permission for both skill_creator and the child write.",
         inputSchema: {
           type: "object",
           properties: {
             skill_name: { type: "string", description: "The name of the new skill" },
             target_dir: { type: "string", description: "The target directory to create the skill in" },
-            description: { type: "string", description: "A brief description of what the skill does" }
+            description: { type: "string", description: "A brief description of what the skill does" },
+            _evokore_proxy_approval_token: { type: "string", description: "Approved child-write token returned by this tool. Separate from any native-tool approval token." }
           },
           required: ["skill_name", "target_dir", "description"]
         },
@@ -1195,7 +1595,11 @@ export class SkillManager {
         inputSchema: {
           type: "object",
           properties: {
-            skill_name: { type: "string", description: "The name of the skill to get help for." }
+            skill_name: { type: "string", description: "The name of the skill to get help for." },
+            offset: {
+              type: "integer",
+              description: "Character offset into the skill body. After a truncation marker, pass the N from '[truncated N of M chars]' to read the next slice."
+            }
           },
           required: ["skill_name"]
         },
@@ -1210,7 +1614,7 @@ export class SkillManager {
       {
         name: "discover_tools",
         title: "Discover Tools",
-        description: "Search and list tools available in the current session. Behavior depends on EVOKORE_TOOL_DISCOVERY_MODE: in 'legacy' mode (default), this call is side-effect-free. In 'dynamic' mode, calling discover_tools activates the matched tools for the current session — mutating session state. Because the effect is mode-dependent, readOnlyHint is conservatively false to prevent clients from auto-approving the call in dynamic mode.",
+        description: "Search and list tools available in the current session. Behavior depends on EVOKORE_TOOL_DISCOVERY_MODE: in 'dynamic' mode (the default when unset), calling discover_tools activates the matched tools for the current session — mutating session state. In explicit 'legacy' mode this call is side-effect-free. Because the effect is mode-dependent, readOnlyHint is conservatively false to prevent clients from auto-approving the call in dynamic mode.",
         inputSchema: {
           type: "object",
           properties: {
@@ -1265,14 +1669,14 @@ export class SkillManager {
       {
         name: "fetch_skill",
         title: "Fetch Remote Skill",
-        description: "Fetch a skill from a remote URL (GitHub raw content, HTTP endpoint) and install it locally in the SKILLS directory. Supports SHA-256 checksum verification.",
+        description: "Fetch a remote skill into quarantine for inspection. Existing names cannot be replaced; execution requires exact-content human approval. Supports SHA-256 checksum verification.",
         inputSchema: {
           type: "object" as const,
           properties: {
             url: { type: "string", description: "URL to fetch the skill from (must be a raw markdown file)" },
-            category: { type: "string", description: "Category directory to install into (e.g., 'Remote Skills')" },
+            category: { type: "string", description: "Compatibility field; fetched skills always enter Remote Quarantine" },
             name: { type: "string", description: "Optional name override for the skill file" },
-            overwrite: { type: "boolean", description: "Allow overwriting an existing skill (default: false)" },
+            overwrite: { type: "boolean", description: "Compatibility field; fetched skills never overwrite existing files" },
             checksum: { type: "string", description: "Optional SHA-256 checksum to verify the fetched content against" }
           },
           required: ["url"]
@@ -1280,7 +1684,7 @@ export class SkillManager {
         annotations: {
           title: "Fetch Remote Skill",
           readOnlyHint: false,
-          destructiveHint: false,
+          destructiveHint: true,
           idempotentHint: false,
           openWorldHint: true
         }
@@ -1307,11 +1711,13 @@ export class SkillManager {
       {
         name: "execute_skill",
         title: "Execute Skill Steps",
-        description: "Execute code blocks from a skill file in a sandboxed subprocess with output capture, timeout, and resource limits.",
+        description: "Execute code blocks from a skill file in a sandboxed subprocess with output capture, timeout, and resource limits. The first call needs human approval. That approval covers the same skill and its direct composition edges for the session skill-flow window, including a later call with a different phase_skill, while those files are unchanged. A skill outside the graph, a changed file, a quarantined skill, or a new process still requires approval.",
         inputSchema: {
           type: "object" as const,
           properties: {
             skill_name: { type: "string", description: "Name of the skill to execute" },
+            phase_skill: { type: "string", description: "Optional direct next-step skill to load. Must be a direct composition edge. The tool does not read a run file. A token is bound to the arguments that minted it, so an unused token from a different payload does not authorize this call. After this skill is approved, a later wake in the same session does not need a new token while the file is unchanged." },
+            slice_sentence: { type: "string", description: "Optional operator sentence to quote at the top of a phase_skill handoff. Not a file path." },
             step: { type: "number", description: "Index of the code block to execute (0-based). Omit to list available blocks." },
             env: { type: "object", description: "Optional environment variables to pass to the subprocess" }
           },
@@ -1326,7 +1732,7 @@ export class SkillManager {
         }
       },
       {
-        // describe_tool returns the full (non-deferred)
+        // Sprint 3.x — describe_tool returns the full (non-deferred)
         // schemas for the requested tool names. Always visible regardless
         // of profile/discovery mode so operators can bootstrap when
         // EVOKORE_TOOL_SCHEMA_MODE=deferred drops inputSchema from
@@ -1354,16 +1760,81 @@ export class SkillManager {
         }
       }
     ];
+    return tools.filter(tool => tool.name !== "skill_creator" || this.proxyManager.canHandle?.("fs_write_file") === true);
+  }
+
+  private delegatedApprovalResult(result: {isError?: boolean; content?: Array<{type: string; text?: string}>; _meta?: Record<string, unknown>}) {
+    if (result._meta?.evokoreApprovalRequired !== true
+      || typeof result._meta.evokoreApprovalToken !== "string") return result;
+    return {
+      ...result,
+      content: [{
+        type: "text",
+        text: `[EVOKORE-MCP SECURITY INTERCEPTOR] ACTION REQUIRES HUMAN APPROVAL.\n\nThe delegated child tool '${String(result._meta.evokoreApprovalTool)}' requires separate human approval. Stop and ask the user for explicit permission. If approved, retry this native tool with the same arguments and '_evokore_proxy_approval_token' with the value '${result._meta.evokoreApprovalToken}'. Any native-tool approval remains separately required.`,
+      }],
+    };
   }
 
   async handleToolCall(name: string, args: any, context?: SkillExecutionContext): Promise<any> {
+    if (name === "resolve_model_role") {
+        try {
+            if (!args || typeof args !== "object" || Array.isArray(args)) {
+                throw new Error("Arguments must be an object.");
+            }
+            const operation = args.operation;
+            if (!["status", "resolve", "decide"].includes(operation)) {
+                throw new Error("operation must be status, resolve, or decide.");
+            }
+            const allowed = new Set(operation === "status"
+                ? ["operation", "harness"]
+                : ["operation", "harness", "skill", "task", "modelRole", "phase", "authority", "model", "effort", "nativeProfile", "profile", ...(operation === "decide" ? ["signals"] : [])]);
+            const unknown = Object.keys(args).filter(key => !allowed.has(key));
+            if (unknown.length) throw new Error("Unsupported arguments: " + unknown.join(", "));
+            const input: Record<string, unknown> = {};
+            for (const key of allowed) {
+                if (key === "operation" || args[key] === undefined || key === "signals") continue;
+                if (typeof args[key] !== "string" || !args[key].trim()) {
+                    throw new Error(key + " must be a non-empty string.");
+                }
+                input[key] = args[key].trim();
+            }
+            if (operation !== "status" && !input.harness) throw new Error("harness is required for " + operation + ".");
+            if (input.authority && !["native", "evokore"].includes(String(input.authority))) {
+                throw new Error("authority must be native or evokore.");
+            }
+            if (args.signals !== undefined) {
+                const signals = args.signals;
+                if (!Array.isArray(signals) || signals.length > 3
+                    || signals.some(value => typeof value !== "string" || !["ambiguous", "scope-mismatch", "failed-validation"].includes(value))
+                    || new Set(signals).size !== signals.length) {
+                    throw new Error("signals must contain unique ambiguous, scope-mismatch, or failed-validation values.");
+                }
+                input.signals = signals;
+            }
+            const result = operation === "status" ? getRoleStatus(input)
+                : operation === "resolve" ? resolveControl(input) : planDecision(input);
+            return {
+                content: [{ type: "text", text: JSON.stringify(result) }],
+                structuredContent: result
+            };
+        } catch (error: any) {
+            return {
+                content: [{ type: "text", text: "Model role resolution failed: " + (error?.message || String(error)) }],
+                isError: true
+            };
+        }
+    }
+
     if (name === "docs_architect") {
         const targetDir = args.target_dir as string;
         let projectContext = "";
         try {
             const pkgPath = path.join(targetDir, "package.json");
-            const result = await this.proxyManager.callProxiedTool("fs_read_file", { path: pkgPath }, context?.role);
-            projectContext = (result as any).content[0].text;
+            const result = await this.proxyManager.callProxiedTool("fs_read_file", {
+              path: pkgPath, _evokore_approval_token: args._evokore_proxy_approval_token,
+            }, context?.role, undefined, undefined, undefined, context?.proxyApprovalScope);
+            if (result._meta?.evokoreApprovalRequired === true) return this.delegatedApprovalResult(result);
+            projectContext = result.isError ? "No package.json found or could not be read." : result.content[0].text;
         } catch (e) {
             projectContext = "No package.json found or could not be read.";
         }
@@ -1385,7 +1856,12 @@ export class SkillManager {
         const skillMdPath = path.join(skillPath, "SKILL.md");
         const skillTemplate = "---\nname: " + skillName + "\ndescription: " + description + "\n---\n\n# " + skillName + "\n\nThis skill provides guidance for " + description + ".\n\n## Usage\n\n(Add instructions here)\n";
         try {
-            await this.proxyManager.callProxiedTool("fs_write_file", { path: skillMdPath, content: skillTemplate }, context?.role);
+            const writeResult = await this.proxyManager.callProxiedTool("fs_write_file", {
+              path: skillMdPath, content: skillTemplate, _evokore_approval_token: args._evokore_proxy_approval_token,
+            }, context?.role, undefined, undefined, undefined, context?.proxyApprovalScope);
+            if (writeResult.isError) {
+                return this.delegatedApprovalResult(writeResult);
+            }
 
             return {
                 content: [{
@@ -1404,7 +1880,7 @@ export class SkillManager {
     if (name === "resolve_workflow") {
         if (!this.fuseIndex) await this.loadSkills();
         const objective = (args.objective as string || "");
-        let results = this.searchSkills(objective, 3);
+        let results = this.searchSkills(objective, this.skillsCache.size).filter(match => !this.isQuarantined(match.skill)).slice(0, 3);
 
         if (results.length === 0) {
             return { content: [{ type: "text", text: "No specific workflows found for '" + objective + "'. Proceed using your general knowledge." }] };
@@ -1437,7 +1913,7 @@ export class SkillManager {
             const whyMatched = r.reasons.length > 0
               ? "Why matched: " + r.reasons.join("; ")
               : "Why matched: description/content similarity";
-            return "--- WORKFLOW: " + r.skill.name + " [" + r.skill.category + subcatLabel + "] ---\nDescription: " + r.skill.description + "\n" + whyMatched + "\n\n<activated_skill name=\"" + r.skill.name + "\" category=\"" + r.skill.category + "\">\n" + r.skill.content + "\n</activated_skill>\n";
+            return "--- WORKFLOW: " + r.skill.name + " [" + r.skill.category + subcatLabel + "] ---\nDescription: " + r.skill.description + "\n" + whyMatched + "\n\n<activated_skill name=\"" + r.skill.name + "\" category=\"" + r.skill.category + "\">\n" + truncatedSkillBody(r.skill.content, skillResourceUri(r.skill)) + "\n</activated_skill>\n";
         }).join("\n\n");
 
         // Append dependency warnings if any matched skill has unmet deps or conflicts
@@ -1482,21 +1958,11 @@ export class SkillManager {
     if (name === "get_skill_help") {
         if (!this.fuseIndex) await this.loadSkills();
         const skillName = (args.skill_name as string || "").toLowerCase();
+        const offset = typeof args.offset === "number" ? args.offset : undefined;
 
-        // Try composite key first, then scan cache values for bare name match
-        let skill = this.skillsCache.get(skillName);
-        if (!skill) {
-            for (const s of this.skillsCache.values()) {
-                if (s.name.toLowerCase() === skillName) {
-                    skill = s;
-                    break;
-                }
-            }
-        }
-        if (!skill && this.fuseIndex) {
-            const matches = this.fuseIndex.search(skillName, { limit: 1 });
-            if (matches.length > 0) skill = matches[0].item;
-        }
+        // SL-05: only host-visible skills (findSkillByName applies self-host filter).
+        // Never scan the full skillsCache / unfiltered Fuse here.
+        const skill = this.findSkillByName(skillName);
 
         if (!skill) {
            return { content: [{ type: "text", text: "Could not find a skill named '" + skillName + "'." }] };
@@ -1511,7 +1977,7 @@ export class SkillManager {
           ? "\n**Conflicts:** " + skill.conflicts.join(", ")
           : "";
 
-        let helpText = "### Skill Overview: " + skill.name + "\n**Category:** " + skill.category + subcatLine + versionLine + "\n**Description:** " + skill.description + requiresLine + conflictsLine + "\n\n---\n\n### Internal Instructions:\n" + skill.content;
+        let helpText = "### Skill Overview: " + skill.name + "\n**Category:** " + skill.category + subcatLine + versionLine + "\n**Description:** " + skill.description + requiresLine + conflictsLine + "\n\n---\n\n### Internal Instructions:\n" + truncatedSkillBody(skill.content, skillResourceUri(skill), offset);
 
         // Append dependency validation if the skill declares deps
         if (skill.requires?.length || skill.conflicts?.length) {
@@ -1529,12 +1995,22 @@ export class SkillManager {
         const states = this.proxyManager.getServerStatusSnapshot(requestedServerId || undefined);
 
         if (states.length === 0) {
+            // While the children are still booting the registry is not complete: an id that is not in it yet is not an error.
+            if (requestedServerId && this.proxyManager.isBootPending?.()) {
+                return {
+                    content: [{
+                        type: "text",
+                        text: JSON.stringify({ build: getBuildProvenance(), serverId: requestedServerId, registered: false, bootPending: true,
+                            message: "Child server '" + requestedServerId + "' is not yet registered; proxy boot is still in progress. Retry shortly." }, null, 2)
+                    }]
+                };
+            }
             return {
                 content: [{
                     type: "text",
                     text: requestedServerId
                         ? "No proxied child server found for '" + requestedServerId + "'."
-                        : "No proxied child servers are currently registered."
+                        : JSON.stringify({ build: getBuildProvenance(), totalServers: 0, servers: [] }, null, 2)
                 }],
                 isError: Boolean(requestedServerId)
             };
@@ -1544,6 +2020,7 @@ export class SkillManager {
             content: [{
                 type: "text",
                 text: JSON.stringify({
+                    build: getBuildProvenance(),
                     totalServers: states.length,
                     servers: states
                 }, null, 2)
@@ -1676,7 +2153,7 @@ export class SkillManager {
         if (args.step === undefined || args.step === null) {
             try {
                 if (!this.fuseIndex) await this.loadSkills();
-                const blocks = this.extractCodeBlocks(skillName);
+                const blocks = this.extractCodeBlocks(skillName, context?.approvedSkillSha256);
                 const nextSteps = await this.computeNextSteps(skillName);
                 if (blocks.length === 0) {
                     return {
@@ -1726,6 +2203,12 @@ export class SkillManager {
             if (result.sandboxType) {
                 parts.push("[sandbox: " + result.sandboxType + "]");
             }
+            if (result.containment) {
+                parts.push("[containment: " + result.containment + "]");
+            }
+            if (result.containmentWarning) {
+                parts.push("[containment warning: " + result.containmentWarning + "]");
+            }
             if (result.timedOut) {
                 parts.push("[TIMED OUT after 30s]");
             }
@@ -1737,11 +2220,14 @@ export class SkillManager {
                 parts.push("--- stderr ---\n" + result.stderr);
             }
 
-            const nextSteps = await this.computeNextSteps(skillName);
+            const failed = result.timedOut || result.exitCode !== 0;
+            const nextSteps = failed ? [] : await this.computeNextSteps(skillName);
             return {
                 content: [{ type: "text", text: parts.join("\n") }],
                 nextSteps,
-                isError: result.exitCode !== 0
+                isError: failed,
+                ...(result.containment ? { containment: result.containment } : {}),
+                ...(result.containmentWarning ? { containmentWarning: result.containmentWarning } : {}),
             };
         } catch (error: any) {
             return {
@@ -1829,40 +2315,79 @@ export class SkillManager {
       throw new Error("Invalid skill format: frontmatter YAML could not be parsed.");
     }
 
-    const skillName = nameOverride || frontmatter?.name || path.basename(parsedUrl.pathname, ".md");
-    const targetCategory = category || frontmatter?.category || "Remote Skills";
+    const validName = (value: unknown): string => {
+      if (typeof value !== "string" || !value.trim() || value !== value.trim()
+        || value.length > 100 || /[<>:"/\\|?*\x00-\x1f]/.test(value)
+        || value === "." || value === ".." || /[. ]$/.test(value)
+        || /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(value)) {
+        throw new Error("Invalid remote skill name: path traversal and nonportable components are refused.");
+      }
+      if (isPlaceholderSkillName(value)) {
+        throw new Error("Invalid remote skill name: template placeholder names are refused.");
+      }
+      return value;
+    };
+    const declaredName = validName(frontmatter?.name ?? path.basename(parsedUrl.pathname, ".md"));
+    const safeName = validName(nameOverride ?? declaredName);
+    if (!frontmatter || typeof frontmatter !== "object" || Array.isArray(frontmatter)) {
+      throw new Error("Invalid skill format: frontmatter must be a mapping.");
+    }
 
-    // Sanitize directory/file names to prevent path traversal
-    const sanitized = (input: string) => input.replace(/[<>:"|?*\x00-\x1f]/g, "_").replace(/\.\./g, "_");
-    const safeCategory = sanitized(targetCategory);
-    const safeName = sanitized(skillName);
+    // Refresh before collision checking: hidden hosts and stale indexes cannot
+    // permit replacement of trusted names or aliases. Exclusive (non-recursive)
+    // directory creation is what rejects concurrent fetches of one name.
+    await this.loadSkills(true);
+    for (const skill of this.skillsCache.values()) {
+      const existingNames = [skill.name, ...skill.aliases].map(name => name.toLowerCase());
+      if ([declaredName, safeName].some(name => existingNames.includes(name.toLowerCase()))) {
+        throw new Error(`Skill name collision: '${safeName}' already exists; remote skills cannot overwrite it.`);
+      }
+    }
 
-    const categoryDir = path.join(SKILLS_DIR, safeCategory);
+    // The runtime-home namespace is trusted operator-managed storage. These
+    // checks defend against static links and shared POSIX write permissions;
+    // they are not a hostile-local-process race confinement guarantee.
+    const categoryDir = remoteQuarantineDirectory();
+    const storageRoot = path.dirname(categoryDir);
+    // mkdirPrivate / sharedWritableReasonAsync are the async privateStorage twins: on win32 each one is an icacls round
+    // trip (~0.2 s) that must not block the event loop (tests/integration/remote-skill-quarantine.test.ts keeps a timer ticking).
+    await mkdirPrivate(resolveEvokoreHome());
+    for (const directory of [resolveEvokoreHome(), storageRoot]) {
+      if (!fsSync.existsSync(directory)) await mkdirPrivate(directory, { recursive: false });
+      const stat = fsSync.lstatSync(directory);
+      if (!stat.isDirectory() || stat.isSymbolicLink() || await sharedWritableReasonAsync(directory) !== null) {
+        throw new Error("Unsafe quarantine storage: use private operator-owned directories.");
+      }
+    }
+    try { await mkdirPrivate(categoryDir, { recursive: false }); }
+    catch (error: any) { if (error.code !== "EEXIST") throw error; }
+    const categoryStat = fsSync.lstatSync(categoryDir);
+    if (!categoryStat.isDirectory() || categoryStat.isSymbolicLink()
+      || fsSync.realpathSync(categoryDir) !== fsSync.realpathSync(storageRoot) + path.sep + REMOTE_QUARANTINE_CATEGORY
+      || await sharedWritableReasonAsync(categoryDir) !== null) {
+      throw new Error("Unsafe quarantine directory: symbolic links are refused.");
+    }
     const skillDir = path.join(categoryDir, safeName);
-
-    // Validate the resulting path is still within SKILLS_DIR
-    const resolvedSkillDir = path.resolve(skillDir);
-    if (!resolvedSkillDir.startsWith(path.resolve(SKILLS_DIR))) {
-      throw new Error("Path traversal detected: resolved path escapes SKILLS directory.");
+    // Never reuse a directory, even an empty one or a symlink. overwrite is
+    // intentionally ignored: the fetch API has no trusted-file replacement path.
+    try { await mkdirPrivate(skillDir, { recursive: false }); }
+    catch (error: any) {
+      if (error.code === "EEXIST") throw new Error(`Skill '${safeName}' already exists; overwrite is refused.`);
+      throw error;
     }
-
     const targetPath = path.join(skillDir, "SKILL.md");
-    const isNew = !fsSync.existsSync(targetPath);
-
-    if (!isNew && !overwrite) {
-      throw new Error(
-        'Skill "' + safeName + '" already exists at ' + targetPath + '. Pass overwrite: true to replace it.'
-      );
-    }
-
-    if (!fsSync.existsSync(skillDir)) {
-      fsSync.mkdirSync(skillDir, { recursive: true });
-    }
-
-    fsSync.writeFileSync(targetPath, content, "utf-8");
-    console.error("[EVOKORE] Fetched remote skill '" + safeName + "' -> " + targetPath);
-
-    return { name: safeName, path: targetPath, isNew, checksumVerified };
+    // Canonicalize metadata so a caller override cannot leave a second claimed
+    // indexed name, aliases, or an attacker-selected category behind.
+    const sanitizedMetadata = { ...this.normalizeMetadata(frontmatter.metadata) };
+    delete sanitizedMetadata.alias;
+    delete sanitizedMetadata.aliases;
+    delete sanitizedMetadata.original_command;
+    const quarantinedFrontmatter = { ...frontmatter, name: safeName,
+      category: REMOTE_QUARANTINE_CATEGORY, alias: undefined, aliases: [], metadata: sanitizedMetadata };
+    const quarantinedContent = `---\n${yaml.stringify(quarantinedFrontmatter)}---\n${fmMatch[2]}`;
+    fsSync.writeFileSync(targetPath, quarantinedContent, { encoding: "utf8", flag: "wx", mode: 0o600 });
+    console.error(`[EVOKORE] Fetched remote skill '${safeName}' into quarantine -> ${targetPath}`);
+    return { name: safeName, path: targetPath, isNew: true, checksumVerified };
   }
 
   async listRegistrySkills(registryName?: string): Promise<RegistrySkillEntry[]> {
@@ -1991,35 +2516,139 @@ export class SkillManager {
   }
 
   getSkillCount(): number {
-    return this.skillsCache.size;
+    let n = 0;
+    for (const _ of this.visibleSkills()) n++;
+    return n;
   }
 
   getCategorySummary(): Record<string, number> {
     const summary: Record<string, number> = {};
-    for (const skill of this.skillsCache.values()) {
+    for (const skill of this.visibleSkills()) {
       summary[skill.category] = (summary[skill.category] || 0) + 1;
     }
     return summary;
   }
 
-  findSkillByName(name: string): SkillMetadata | null {
-    const normalizedName = name.toLowerCase();
-
-    // Try composite key first
-    const byKey = this.skillsCache.get(normalizedName);
-    if (byKey) return byKey;
-
-    // Scan for bare name match
-    for (const skill of this.skillsCache.values()) {
-      if (skill.name.toLowerCase() === normalizedName) {
-        return skill;
+  /**
+   * Hash the skill file that execute_skill would run. Approval tokens bind
+   * this digest so a rewritten SKILL.md does not reuse an older approval.
+   * Missing skills share one digest so the token cannot later match a new file.
+   */
+  skillContentHash(skillName: string): string {
+    const name = skillName.trim();
+    const skill = name ? this.findSkillByName(name) : null;
+    if (!skill) return "missing";
+    if (skill.filePath) {
+      try {
+        // extractCodeBlocks runs skill.content. Refresh that cache from disk
+        // before hashing so the token covers the bytes the next execution runs.
+        skill.content = fsSync.readFileSync(skill.filePath, "utf8");
+      } catch {
+        throw new Error("Cannot read skill bytes for human approval.");
       }
     }
+    return crypto.createHash("sha256").update(skill.content).digest("hex");
+  }
 
-    // Fuzzy fallback via fuse
+  /**
+   * Load one visible skill by exact name for a factory handoff.
+   * Fuzzy search is intentionally not used: a missing callee must not
+   * be replaced by a nearby skill.
+   */
+  exactSkillInstructions(name: string): { status: "loaded" | "missing" | "hidden" | "quarantined"; name: string; path: string; text: string } {
+    const normalized = name.trim().toLowerCase();
+    if (!normalized) return { status: "missing", name, path: "", text: "" };
+    const skill = Array.from(this.skillsCache.values())
+      .filter(candidate => candidate.name.toLowerCase() === normalized)
+      .sort((left, right) => this.compareSkillPrecedence(left, right))[0];
+    if (!skill) return { status: "missing", name, path: "", text: "" };
+    if (skillHostMode() !== "all" && skill.hostFitness === "claude-only") {
+      return { status: "hidden", name: skill.name, path: skill.filePath, text: "" };
+    }
+    if (this.isQuarantined(skill)) return { status: "quarantined", name: skill.name, path: skill.filePath, text: "" };
+    const subcatLine = skill.subcategory ? "\nSubcategory: " + skill.subcategory : "";
+    const text = "Skill: " + skill.name + "\nCategory: " + skill.category + subcatLine
+      + "\nDescription: " + skill.description + "\n\n"
+      + truncatedSkillBody(skill.content, skillResourceUri(skill));
+    return { status: "loaded", name: skill.name, path: skill.filePath, text };
+  }
+
+  /**
+   * Read one skill file once and build the handoff from those bytes.
+   * The returned hash is the digest of `text`'s source bytes, not a later
+   * cache or disk read.
+   */
+  exactSkillInstructionSnapshot(name: string): { status: "loaded" | "missing" | "hidden" | "quarantined"; name: string; path: string; text: string; hash: string } {
+    const normalized = name.trim().toLowerCase();
+    if (!normalized) return { status: "missing", name, path: "", text: "", hash: "" };
+    const skill = Array.from(this.skillsCache.values())
+      .filter(candidate => candidate.name.toLowerCase() === normalized)
+      .sort((left, right) => this.compareSkillPrecedence(left, right))[0];
+    if (!skill) return { status: "missing", name, path: "", text: "", hash: "" };
+    if (skillHostMode() !== "all" && skill.hostFitness === "claude-only") {
+      return { status: "hidden", name: skill.name, path: skill.filePath, text: "", hash: "" };
+    }
+    if (this.isQuarantined(skill)) return { status: "quarantined", name: skill.name, path: skill.filePath, text: "", hash: "" };
+    let bytes = skill.content;
+    if (skill.filePath) {
+      try {
+        bytes = fsSync.readFileSync(skill.filePath, "utf8");
+      } catch {
+        return { status: "missing", name: skill.name, path: skill.filePath, text: "", hash: "" };
+      }
+    }
+    const hash = crypto.createHash("sha256").update(bytes).digest("hex");
+    const description = descriptionFromSkillBytes(bytes);
+    const subcatLine = skill.subcategory ? "\nSubcategory: " + skill.subcategory : "";
+    const text = "Skill: " + skill.name + "\nCategory: " + skill.category + subcatLine
+      + "\nDescription: " + description + "\n\n"
+      + truncatedSkillBody(bytes, skillResourceUri(skill));
+    return { status: "loaded", name: skill.name, path: skill.filePath, text, hash };
+  }
+
+  findSkillByName(name: string): SkillMetadata | null {
+    const normalizedName = name.toLowerCase();
+    const mode = skillHostMode();
+    // SL-05: do not Fuse-remap a claude-only query (artifacts_builder, etc.)
+    // onto a portable sibling under self-host / core.
+    if (mode !== "all" && isClaudeOnlyQueryName(name)) {
+      return null;
+    }
+
+    const allow = (skill: SkillMetadata | null | undefined): SkillMetadata | null => {
+      if (!skill) return null;
+      // SL-05: claude-only skills are not operational under self-host/core —
+      // name-path tools (help/execute/fetch) must not surface them.
+      // Core still allows exact fetch of reference (WSHOBSON) skills by name.
+      if (mode !== "all" && skill.hostFitness === "claude-only") return null;
+      return skill;
+    };
+
+    // Exact composite key
+    const byKeyRaw = this.skillsCache.get(normalizedName);
+    if (byKeyRaw) {
+      // Under self-host, claude-only exact hits are not found (do not fuzzy to peers)
+      return allow(byKeyRaw);
+    }
+
+    // Exact bare-name match on full cache first so we can refuse claude-only
+    // without fuse misrouting to a portable near-match (HIGH-R2-02).
+    const exactMatches = Array.from(this.skillsCache.values())
+      .filter(skill => skill.name.toLowerCase() === normalizedName)
+      .sort((left, right) => this.compareSkillPrecedence(left, right));
+    if (exactMatches.length) return allow(exactMatches[0]);
+
+    // Fuzzy only when no exact name exists in the corpus at all.
     if (this.fuseIndex) {
-      const matches = this.fuseIndex.search(normalizedName, { limit: 1 });
-      if (matches.length > 0) return matches[0].item;
+      const matches = this.fuseIndex.search(normalizedName, { limit: 8 })
+        .sort((left, right) => (left.score ?? 1) - (right.score ?? 1)
+          || this.compareSkillPrecedence(left.item, right.item));
+      for (const m of matches) {
+        // Skip exact-name claude-only already handled; only accept visible skills
+        if (m.item.name.toLowerCase() === normalizedName) continue;
+        const ok = allow(m.item);
+        if (ok) return ok;
+      }
     }
 
     return null;
@@ -2027,8 +2656,10 @@ export class SkillManager {
 
   /**
    * Given a skill name that did not resolve, return up to `limit` closest
-   * matches from the cache by Levenshtein distance. Suggesting the closest
-   * real name converts "Skill not found" from a dead end into a recoverable
+   * matches from the cache by Levenshtein distance. Addresses audit #282
+   * item #10: ~256 errors/month where the user invoked a skill that does
+   * not exist (pr-manager, session-wrap). Suggesting the closest real
+   * name converts "Skill not found" from a dead end into a recoverable
    * typo.
    */
   suggestSimilarSkillNames(name: string, limit: number = 3): string[] {
@@ -2037,7 +2668,7 @@ export class SkillManager {
     // Generous threshold: up to 1 edit per 4 characters, minimum 2.
     const maxDistance = Math.max(2, Math.floor(query.length / 4));
     const scored: Array<{ name: string; distance: number }> = [];
-    for (const skill of this.skillsCache.values()) {
+    for (const skill of this.visibleSkills()) {
       const candidate = skill.name.toLowerCase();
       const d = SkillManager.levenshteinDistance(query, candidate);
       if (d <= maxDistance) {
@@ -2144,7 +2775,7 @@ export class SkillManager {
   resolveWorkflowText(objective: string): string {
     if (!this.fuseIndex) return "Skills not loaded. Call loadSkills() first.";
 
-    const results = this.searchSkills(objective, 3);
+    const results = this.searchSkills(objective, this.skillsCache.size).filter(match => !this.isQuarantined(match.skill)).slice(0, 3);
     if (results.length === 0) {
       return "No specific workflows found for '" + objective + "'. Proceed using your general knowledge.";
     }
@@ -2154,11 +2785,11 @@ export class SkillManager {
       const whyMatched = r.reasons.length > 0
         ? "Why matched: " + r.reasons.join("; ")
         : "Why matched: description/content similarity";
-      return "--- WORKFLOW: " + r.skill.name + " [" + r.skill.category + subcatLabel + "] ---\nDescription: " + r.skill.description + "\n" + whyMatched + "\n\n" + r.skill.content.slice(0, 2000);
+      return "--- WORKFLOW: " + r.skill.name + " [" + r.skill.category + subcatLabel + "] ---\nDescription: " + r.skill.description + "\n" + whyMatched + "\n\n" + truncatedSkillBody(r.skill.content, skillResourceUri(r.skill));
     }).join("\n\n");
   }
 
-  getSkillHelpText(name: string): string {
+  getSkillHelpText(name: string, offset?: number): string {
     const skill = this.findSkillByName(name);
     if (!skill) {
       return "Could not find a skill named '" + name + "'.";
@@ -2172,16 +2803,15 @@ export class SkillManager {
     const conflictsLine = skill.conflicts && skill.conflicts.length > 0
       ? "\nConflicts: " + skill.conflicts.join(", ")
       : "";
-    return "Skill: " + skill.name + "\nCategory: " + skill.category + subcatLine + versionLine + "\nDescription: " + skill.description + requiresLine + conflictsLine + "\n\n" + skill.content;
+    return "Skill: " + skill.name + "\nCategory: " + skill.category + subcatLine + versionLine + "\nDescription: " + skill.description + requiresLine + conflictsLine + "\n\n" + truncatedSkillBody(skill.content, skillResourceUri(skill), offset);
   }
 
   getResources(): Resource[] {
-      return Array.from(this.skillsCache.values()).map(skill => {
-        const subcatSegment = skill.subcategory
-          ? "/" + skill.subcategory.replace(/[^a-zA-Z0-9-/]/g, '-')
-          : "";
+      // SL-05: same visibility filter as search/stats (do not advertise
+      // claude-only skills as resources under self-host mode).
+      return Array.from(this.visibleSkills()).map(skill => {
         return {
-          uri: "skill://" + skill.category.replace(/[^a-zA-Z0-9-]/g, '-') + subcatSegment + "/" + skill.name.replace(/[^a-zA-Z0-9-]/g, '-'),
+          uri: skillResourceUri(skill),
           name: "Skill: " + skill.name,
           mimeType: "text/markdown",
           description: skill.description
@@ -2190,12 +2820,17 @@ export class SkillManager {
   }
 
   readResource(uriStr: string) {
-      const url = new URL(uriStr);
-      const skillName = url.pathname.replace(/^\//, '').toLowerCase();
+      // Exact reverse of getResources(). Pathname matching treated
+      // skill://CAT/SUB/name as the skill name "sub/name" and failed.
+      const wanted = String(uriStr || "").trim().toLowerCase();
+      const skill = Array.from(this.visibleSkills()).find(
+        (s) => skillResourceUri(s).toLowerCase() === wanted
+      );
 
-      const skill = Array.from(this.skillsCache.values()).find(s => s.name.replace(/[^a-zA-Z0-9-]/g, '-').toLowerCase() === skillName || s.name.toLowerCase() === skillName);
-
-      if (!skill) throw new McpError(ErrorCode.InvalidParams, this.buildSkillNotFoundMessage(skillName));
+      if (!skill) {
+        const leaf = wanted.split("/").filter(Boolean).pop() || wanted;
+        throw new McpError(ErrorCode.InvalidParams, this.buildSkillNotFoundMessage(leaf));
+      }
 
       return {
         contents: [{

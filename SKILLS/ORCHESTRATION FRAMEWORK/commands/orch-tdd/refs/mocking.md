@@ -1,4 +1,4 @@
-> Adapted from mattpocock/skills @ 90ea8eec / tdd/mocking.md (MIT, (c) 2026 Matt Pocock).
+<!-- Adapted from mattpocock/skills @ 4cf254eb (MIT License, Copyright (c) 2026 Matt Pocock) -->
 
 # When to Mock
 
@@ -38,8 +38,7 @@ function processPayment(order) {
 
 **2. Prefer SDK-style interfaces over generic fetchers**
 
-Create specific functions for each external operation instead of one
-generic function with conditional logic:
+Create specific functions for each external operation instead of one generic function with conditional logic:
 
 ```typescript
 // GOOD: Each function is independently mockable
@@ -56,18 +55,7 @@ const api = {
 ```
 
 The SDK approach means:
-
 - Each mock returns one specific shape
 - No conditional logic in test setup
 - Easier to see which endpoints a test exercises
 - Type safety per endpoint
-
-## Anti-pattern: mocking the layer boundary
-
-A common failure mode of horizontal slicing is mocking the *internal*
-boundary between layers — for example, mocking the service from the
-controller's test. The test passes because the mock returns whatever the
-test author imagined, but the actual integration breaks because the
-real service has a different contract. The slice-shape panel rejects
-these tests on sight: every assertion must run against a real internal
-collaborator. Mock only at the genuine system boundary.

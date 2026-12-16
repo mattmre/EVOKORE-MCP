@@ -2,7 +2,7 @@ import Fuse from "fuse.js";
 import { Tool } from "@modelcontextprotocol/sdk/types.js";
 import type { DiscoveryProfile } from "./ProfileResolver";
 
-export type ToolCatalogSource = "native" | "proxy";
+export type ToolCatalogSource = "native" | "plugin" | "proxy";
 
 export interface ToolCatalogEntry {
   name: string;
@@ -15,6 +15,12 @@ export interface ToolCatalogEntry {
   keywords: string[];
 }
 
+export interface ProxyToolRoute {
+  serverId: string;
+  originalName: string;
+  taskSupport?: NonNullable<Tool["execution"]>["taskSupport"];
+}
+
 export interface ToolDiscoveryMatch {
   entry: ToolCatalogEntry;
   alreadyVisible: boolean;
@@ -25,7 +31,13 @@ export class ToolCatalogIndex {
   private readonly entriesByName: Map<string, ToolCatalogEntry>;
   private readonly fuse: Fuse<ToolCatalogEntry>;
 
-  constructor(nativeTools: Tool[], proxiedTools: Tool[], profile?: DiscoveryProfile) {
+  constructor(
+    nativeTools: Tool[],
+    proxiedTools: Tool[],
+    profile?: DiscoveryProfile,
+    pluginTools: Tool[] = [],
+    proxyRoutes?: ReadonlyMap<string, ProxyToolRoute>,
+  ) {
     const visibilitySet =
       profile && Array.isArray(profile.alwaysVisible)
         ? new Set(profile.alwaysVisible)
@@ -33,7 +45,7 @@ export class ToolCatalogIndex {
     const allVisible =
       profile && profile.alwaysVisible === "all";
     const isAlwaysVisible = (tool: Tool, source: ToolCatalogSource): boolean => {
-      // describe_tool is the bootstrap path for
+      // Sprint 3.x — describe_tool is the bootstrap path for
       // schema-deferred tools/list responses. Operators must always be
       // able to call it to fetch full schemas, so it is force-visible
       // across every profile/discovery mode regardless of allowlist
@@ -45,7 +57,7 @@ export class ToolCatalogIndex {
       if (visibilitySet) {
         return visibilitySet.has(tool.name);
       }
-      // "all" sentinel: every native AND every proxy tool ships in the
+      // "all" sentinel: every native, plugin, AND proxy tool ships in the
       // initial tools/list. Used by the `legacy-full` preset to restore
       // the pre-v3.1 unrestricted surface for operators who want it.
       if (allVisible) {
@@ -53,16 +65,58 @@ export class ToolCatalogIndex {
       }
       // Default ("all-native" or no profile supplied): preserve the
       // v3.0 dynamic-mode behavior (now also called `legacy-dynamic`)
-      // — every native tool is always visible, proxied tools are
+      // — every native and plugin tool is always visible, proxied tools are
       // dynamic. NOTE: pre-v3.1 "legacy" mode is the broader
       // unrestricted surface and is selected via the `legacy-full`
       // preset (handled by the `allVisible` branch above).
-      return source === "native";
+      return source === "native" || source === "plugin";
     };
+
+    const validateTool = (tool: Tool, source: ToolCatalogSource): void => {
+      if (!tool || typeof tool.name !== "string" || tool.name.trim().length === 0) {
+        throw new Error(`Invalid ${source} tool: every catalog entry requires a non-empty name`);
+      }
+
+      const inputSchema = (tool as any).inputSchema;
+      if (
+        !inputSchema ||
+        typeof inputSchema !== "object" ||
+        Array.isArray(inputSchema) ||
+        inputSchema.type !== "object"
+      ) {
+        throw new Error(`Invalid ${source} tool '${tool.name}': inputSchema.type must be 'object'`);
+      }
+    };
+
+    const namesBySource = new Map<string, ToolCatalogSource>();
+    for (const [source, tools] of [
+      ["native", nativeTools],
+      ["plugin", pluginTools],
+      ["proxy", proxiedTools],
+    ] as const) {
+      for (const tool of tools) {
+        validateTool(tool, source);
+        const previousSource = namesBySource.get(tool.name);
+        if (previousSource) {
+          throw new Error(
+            `Tool catalog collision for '${tool.name}': ${previousSource} and ${source} entries cannot be published together`,
+          );
+        }
+        namesBySource.set(tool.name, source);
+      }
+    }
 
     this.entries = [
       ...nativeTools.map((tool) => this.createEntry(tool, "native", isAlwaysVisible(tool, "native"))),
-      ...proxiedTools.map((tool) => this.createEntry(tool, "proxy", isAlwaysVisible(tool, "proxy")))
+      ...pluginTools.map((tool) => this.createEntry(tool, "plugin", isAlwaysVisible(tool, "plugin"))),
+      ...proxiedTools.map((tool) =>
+        this.createEntry(
+          tool,
+          "proxy",
+          isAlwaysVisible(tool, "proxy"),
+          proxyRoutes?.get(tool.name),
+        )
+      )
     ];
 
     this.entriesByName = new Map(this.entries.map((entry) => [entry.name, entry]));
@@ -77,10 +131,17 @@ export class ToolCatalogIndex {
     });
   }
 
-  private createEntry(tool: Tool, source: ToolCatalogSource, alwaysVisible: boolean): ToolCatalogEntry {
-    const serverSplitIndex = source === "proxy" ? tool.name.indexOf("_") : -1;
-    const serverId = serverSplitIndex > 0 ? tool.name.slice(0, serverSplitIndex) : undefined;
-    const originalName = serverSplitIndex > 0 ? tool.name.slice(serverSplitIndex + 1) : undefined;
+  private createEntry(
+    tool: Tool,
+    source: ToolCatalogSource,
+    alwaysVisible: boolean,
+    route?: ProxyToolRoute,
+  ): ToolCatalogEntry {
+    // Route ownership and task support come from ProxyManager's registration
+    // record, never from splitting the prefixed name: server IDs may contain
+    // underscores (e.g. 'ghidra_headless').
+    const serverId = route?.serverId;
+    const originalName = route?.originalName;
 
     const entry: ToolCatalogEntry = {
       name: tool.name,
@@ -119,7 +180,7 @@ export class ToolCatalogIndex {
       collect("proxy");
       collect("proxied");
     } else {
-      collect("native");
+      collect(entry.source);
     }
 
     return Array.from(tokens);
@@ -143,6 +204,10 @@ export class ToolCatalogIndex {
 
   isNativeTool(toolName: string): boolean {
     return this.entriesByName.get(toolName)?.source === "native";
+  }
+
+  isPluginTool(toolName: string): boolean {
+    return this.entriesByName.get(toolName)?.source === "plugin";
   }
 
   discover(query: string, activatedToolNames: Iterable<string> = [], limit = 8): ToolDiscoveryMatch[] {

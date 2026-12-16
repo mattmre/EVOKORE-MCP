@@ -3,7 +3,8 @@ import { IncomingMessage } from "http";
 import fs from "fs";
 import path from "path";
 import os from "os";
-import { spawn, execSync } from "child_process";
+import { createVoicePlayback } from "./voicePlayback";
+import { installGracefulShutdown } from "./gracefulShutdown";
 import type { STTProvider, STTResult } from "./STTProvider";
 import type { TTSProvider, TTSVoiceConfig } from "./TTSProvider";
 import { ElevenLabsTTSProvider } from "./tts/ElevenLabsTTSProvider";
@@ -73,10 +74,15 @@ const SHUTDOWN_DRAIN_MS = 2000;
 const MAX_PAYLOAD_BYTES = 1 * 1024 * 1024; // 1 MB
 
 const STT_ENABLED = process.env.EVOKORE_STT_ENABLED === "true";
-const STT_PROVIDER_NAME = process.env.EVOKORE_STT_PROVIDER || "whisper-api";
+// F-07 (rail 2-15): self-host first — default to a local Whisper build.
+// Set EVOKORE_STT_PROVIDER=whisper-api for the cloud path.
+const STT_PROVIDER_NAME = process.env.EVOKORE_STT_PROVIDER || "local-whisper";
 const STT_MAX_AUDIO_BYTES = 25 * 1024 * 1024; // 25 MB (Whisper API limit)
 
-const TTS_PROVIDER_NAME = process.env.EVOKORE_TTS_PROVIDER || "elevenlabs";
+// F-07 (rail 2-15): self-host first — default to the OpenAI-compatible local
+// TTS endpoint (EVOKORE_TTS_BASE_URL). Set EVOKORE_TTS_PROVIDER=elevenlabs
+// for the paid cloud path.
+const TTS_PROVIDER_NAME = process.env.EVOKORE_TTS_PROVIDER || "openai-compat";
 const TTS_BASE_URL = process.env.EVOKORE_TTS_BASE_URL || "http://127.0.0.1:8880";
 const TTS_API_KEY = process.env.EVOKORE_TTS_API_KEY || "";
 
@@ -143,34 +149,12 @@ function cleanupStaleTempFiles(): void {
 
 // --- Audio Playback ---
 
+// Player selection per OS (absolute paths, fixed Windows script reading $env:EVOKORE_AUDIO_FILE, Linux probe done
+// once) lives in voicePlayback.ts so it can be tested with injected platform/PATH/spawn. Never rejects.
+const voicePlayback = createVoicePlayback();
+
 function playAudio(filePath: string): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const platform = process.platform;
-    let proc;
-
-    if (platform === "win32") {
-      proc = spawn("powershell", [
-        "-NoProfile", "-c",
-        `Start-Process -Wait '${filePath}'`
-      ], { stdio: "ignore" });
-    } else if (platform === "darwin") {
-      proc = spawn("afplay", [filePath], { stdio: "ignore" });
-    } else {
-      // Linux: try mpv first
-      try {
-        execSync("which mpv", { stdio: "ignore" });
-        proc = spawn("mpv", ["--no-terminal", filePath], { stdio: "ignore" });
-      } catch {
-        proc = spawn("aplay", [filePath], { stdio: "ignore" });
-      }
-    }
-
-    proc.on("close", () => resolve());
-    proc.on("error", (err) => {
-      console.error("[VoiceSidecar] Playback error:", err.message);
-      resolve(); // Don't crash on playback failure
-    });
-  });
+  return voicePlayback.playAudio(filePath);
 }
 
 // --- Playback Queue ---
@@ -206,31 +190,10 @@ function enqueuePlayback(task: () => Promise<void>): void {
 
 // --- Post-Process Speed (ffmpeg) ---
 
+// ffmpeg is resolved to an absolute path by an in-process PATH walk (no where/which, no bare-name spawn); the atempo
+// chain (max 2.0 per pass) lives in voicePlayback.ts next to the spawn.
 function postProcessSpeed(input: string, output: string, tempo: number): Promise<boolean> {
-  return new Promise((resolve) => {
-    try {
-      // Check if ffmpeg is available
-      execSync(process.platform === "win32" ? "where ffmpeg" : "which ffmpeg", { stdio: "ignore" });
-    } catch {
-      resolve(false);
-      return;
-    }
-
-    // Chain atempo filters for speeds > 2.0 (atempo max is 2.0 per pass)
-    const filters: string[] = [];
-    let remaining = tempo;
-    while (remaining > 2.0) {
-      filters.push("atempo=2.0");
-      remaining /= 2.0;
-    }
-    filters.push(`atempo=${remaining.toFixed(4)}`);
-
-    const filterStr = filters.join(",");
-    const proc = spawn("ffmpeg", ["-y", "-i", input, "-filter:a", filterStr, output], { stdio: "ignore" });
-
-    proc.on("close", (code) => resolve(code === 0));
-    proc.on("error", () => resolve(false));
-  });
+  return voicePlayback.postProcessSpeed(input, output, tempo);
 }
 
 // --- Shared Finalize Pipeline ---
@@ -298,7 +261,7 @@ function initSTTProvider(): STTProvider | null {
       return provider;
     }
 
-    // Default: whisper-api
+    // Explicit cloud path when EVOKORE_STT_PROVIDER=whisper-api (default is local-whisper)
     const { WhisperSTTProvider } = require("./stt/WhisperSTTProvider");
     const provider = new WhisperSTTProvider();
     if (!provider.isAvailable()) {
@@ -318,7 +281,7 @@ function createTTSProvider(voice: TTSVoiceConfig, apiKey: string): TTSProvider {
   if (TTS_PROVIDER_NAME === "openai-compat" || TTS_PROVIDER_NAME === "openai") {
     return new OpenAICompatTTSProvider(voice, TTS_BASE_URL, TTS_API_KEY);
   }
-  // Default: elevenlabs
+  // Explicit cloud path when EVOKORE_TTS_PROVIDER=elevenlabs (default is openai-compat)
   return new ElevenLabsTTSProvider(voice, apiKey);
 }
 
@@ -527,8 +490,10 @@ function startServer(): void {
   });
 
   // --- Graceful shutdown ---
-  function gracefulShutdown(): void {
-    console.error("\n[VoiceSidecar] Shutting down...");
+  // One idempotent path shared with the server (src/gracefulShutdown.ts): signals (SIGTERM/SIGINT/SIGHUP, or
+  // SIGINT/SIGBREAK/SIGHUP on Windows), the {type:'evokore:shutdown'} IPC message, and opt-in stdin close.
+  async function gracefulShutdown(reason: string): Promise<void> {
+    console.error(`\n[VoiceSidecar] Shutting down (${reason})...`);
     clearInterval(heartbeatInterval);
 
     // Close all clients with 1001 (Going Away)
@@ -536,17 +501,15 @@ function startServer(): void {
       client.close(1001, "Server shutting down");
     }
 
-    // Drain period then exit
-    setTimeout(() => {
-      wss.close(() => {
-        console.error("[VoiceSidecar] Shutdown complete");
-        process.exit(0);
-      });
-    }, SHUTDOWN_DRAIN_MS);
+    // Drain period, then stop the listener and drop anything still connected
+    await new Promise<void>((resolve) => setTimeout(resolve, SHUTDOWN_DRAIN_MS));
+    playbackQueue.length = 0;
+    voicePlayback.stopAll();
+    for (const client of wss.clients) client.terminate();
+    await new Promise<void>((resolve) => wss.close(() => resolve()));
   }
 
-  process.on("SIGINT", gracefulShutdown);
-  process.on("SIGTERM", gracefulShutdown);
+  installGracefulShutdown(gracefulShutdown, { mode: "sidecar" });
 }
 
 // --- Load .env and start ---

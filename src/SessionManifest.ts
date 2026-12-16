@@ -5,6 +5,10 @@
  * append-only JSONL log. Each hook process appends one JSON line per event;
  * the folded `SessionManifestState` is reconstructed on read.
  *
+ * See `docs/adr/0001-session-manifest-jsonl.md` for the architectural
+ * decision and `scripts/session-continuity.js` `buildBaseState()` for the
+ * legacy folded shape this module reproduces.
+ *
  * Contract:
  *   - `appendEvent` never throws — hook scripts MUST NOT crash Claude Code.
  *   - `readManifest` folds lines left-to-right; later values win for the
@@ -12,7 +16,7 @@
  *   - `compactIfNeeded` atomically rewrites the JSONL file as a single
  *     `__snapshot__` line when the file exceeds `maxBytes` (default 1 MB),
  *     and also writes a legacy `{sessionId}.json` snapshot for reader
- *     compatibility during the migration window.
+ *     compatibility during the Phase 0-C / 0-D migration window.
  */
 
 // @AI:NAV[SEC:imports] Import declarations
@@ -20,6 +24,7 @@ import * as fs from "node:fs";
 import * as readline from "node:readline";
 import * as os from "node:os";
 import * as path from "node:path";
+import { atomicReplaceSync } from "./atomicReplace";
 
 import {
 // @AI:NAV[END:imports]
@@ -33,16 +38,39 @@ const SNAPSHOT_TYPE = "__snapshot__";
 const DEFAULT_COMPACT_THRESHOLD_BYTES = 1_000_000; // 1 MB
 
 // @AI:NAV[SEC:function-resolveevokorehome] function resolveEvokoreHome
-function resolveEvokoreHome(): string {
-  return process.env.EVOKORE_HOME ?? path.join(os.homedir(), ".evokore");
-}
+// Shared resolver (CD-MIG-012 / EVOKORE_HOME). Local binding + re-export for callers.
+import {
+  resolveEvokoreHome,
+  resolveEvokoreSessionsDir as resolveSessionsDir,
+} from "./evokoreHome";
+export { resolveEvokoreHome, resolveSessionsDir };
 // @AI:NAV[END:function-resolveevokorehome]
 
-// @AI:NAV[SEC:function-resolvesessionsdir] function resolveSessionsDir
-function resolveSessionsDir(): string {
-  return path.join(resolveEvokoreHome(), "sessions");
+// @AI:NAV[SEC:function-resolveextrasessionsdirs] function resolveExtraSessionsDirs
+// P0-2 (CA-03): additional session/artifact directories to scan for replay +
+// evidence JSONL (e.g. per-host replay locations for omp/pi/hermes). The
+// primary directory is always included; these are extras only.
+export function resolveExtraSessionsDirs(env: NodeJS.ProcessEnv = process.env): string[] {
+  const raw = env.EVOKORE_EXTRA_SESSION_DIRS;
+  if (!raw) {
+    return [];
+  }
+  return raw
+    .split(path.delimiter)
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .map((s) => path.resolve(s));
 }
-// @AI:NAV[END:function-resolvesessionsdir]
+// @AI:NAV[END:function-resolveextrasessionsdirs]
+
+// @AI:NAV[SEC:function-resolveallsessionsdirs] function resolveAllSessionsDirs
+export function resolveAllSessionsDirs(
+  env: NodeJS.ProcessEnv = process.env
+): string[] {
+  // Primary must honor the same `env` as extras (N-08-02).
+  return [resolveSessionsDir(env), ...resolveExtraSessionsDirs(env)];
+}
+// @AI:NAV[END:function-resolveallsessionsdirs]
 
 // @AI:NAV[SEC:function-ensuresessionsdir] function ensureSessionsDir
 function ensureSessionsDir(): void {
@@ -191,6 +219,7 @@ function foldEvent(state: SessionManifestState, evt: SessionEvent): void {
       state.lastPromptAt = evt.ts;
       if (p.purposeSetAt) state.purposeSetAt = p.purposeSetAt;
       if (p.modeSetAt) state.set_at = p.modeSetAt;
+      if (p.mode) state.mode = p.mode;
       break;
     }
     case "purpose_reminder": {
@@ -290,16 +319,11 @@ export async function compactIfNeeded(
       payload: state as unknown as Record<string, unknown>,
     };
 
-    const tmp = manifestPath + ".tmp";
-    fs.writeFileSync(tmp, JSON.stringify(snapshot) + "\n", "utf8");
-    fs.renameSync(tmp, manifestPath);
+    // Unique tmp per call (concurrent compactions never share one) and the win32 transient-rename retry.
+    atomicReplaceSync(manifestPath, JSON.stringify(snapshot) + "\n");
 
     // Legacy JSON snapshot for readers that have not migrated yet.
-    fs.writeFileSync(
-      getLegacySnapshotPath(sessionId),
-      JSON.stringify(state, null, 2),
-      "utf8",
-    );
+    atomicReplaceSync(getLegacySnapshotPath(sessionId), JSON.stringify(state, null, 2));
     return true;
   } catch {
     return false;

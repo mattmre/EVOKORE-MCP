@@ -51,6 +51,13 @@ export interface WebhookPayload {
   data: Record<string, unknown>;
 }
 
+export interface WebhookSubscriber {
+  pluginId: string;
+  handler: (event: WebhookPayload) => void;
+}
+
+export type WebhookSubscriptionState = Map<string, WebhookSubscriber[]>;
+
 /**
  * Result of a single delivery attempt (used internally for retry logic).
  */
@@ -81,17 +88,35 @@ export class WebhookManager {
 
   private webhooks: WebhookConfig[] = [];
   private enabled: boolean = false;
-  private subscribers: Map<string, Array<{ pluginId: string; handler: (event: WebhookPayload) => void }>> = new Map();
+  private subscribers: Map<string, WebhookSubscriber[]> = new Map();
 
   constructor() {
     this.enabled = process.env.EVOKORE_WEBHOOKS_ENABLED === "true";
+  }
+
+  captureSubscriptionState(): WebhookSubscriptionState {
+    return new Map(
+      Array.from(this.subscribers.entries()).map(([eventType, subscribers]) => [
+        eventType,
+        subscribers.slice(),
+      ]),
+    );
+  }
+
+  restoreSubscriptionState(state: WebhookSubscriptionState): void {
+    this.subscribers = new Map(
+      Array.from(state.entries()).map(([eventType, subscribers]) => [
+        eventType,
+        subscribers.slice(),
+      ]),
+    );
   }
 
   /**
    * Load webhook configurations from mcp.config.json.
    * Safe to call even if the config file is missing or has no webhooks key.
    */
-  loadWebhooks(configPath: string = CONFIG_PATH): void {
+  loadWebhooks(configPath: string = process.env.EVOKORE_MCP_CONFIG_PATH || CONFIG_PATH): void {
     if (!this.enabled) {
       return;
     }

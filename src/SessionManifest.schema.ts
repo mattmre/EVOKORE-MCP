@@ -2,7 +2,8 @@
  * SessionManifest schema definitions.
  *
  * This module defines the append-only JSONL event schema that all Claude Code
- * hook scripts write to `~/.evokore/sessions/{sessionId}.jsonl`.
+ * hook scripts write to `~/.evokore/sessions/{sessionId}.jsonl`. See
+ * `docs/adr/0001-session-manifest-jsonl.md` for the architectural decision.
  *
  * Schema is versioned: every appended event line carries `schemaVersion: 1`.
  * Increment `SCHEMA_VERSION` only when making a breaking change to the event
@@ -102,6 +103,7 @@ export interface SessionManifestState {
   canonicalRepoRoot?: string;
   repoName?: string;
   purpose?: string | null;
+  mode?: string;
   created?: string;
   createdAt?: string;
   updatedAt?: string;

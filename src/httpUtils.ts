@@ -57,37 +57,136 @@ function isPrivateIPv4(addr: string): boolean {
   return false;
 }
 
+/** Parse a valid IPv6 address into its 128-bit numeric value. */
+function parseIPv6(addr: string): bigint | undefined {
+  let address = addr.toLowerCase();
+
+  // Expand an IPv4 dotted tail into the equivalent two hexadecimal groups.
+  if (address.includes(".")) {
+    const lastColon = address.lastIndexOf(":");
+    const ipv4Tail = address.slice(lastColon + 1);
+    if (!net.isIPv4(ipv4Tail)) return undefined;
+    const octets = ipv4Tail.split(".").map(Number);
+    const firstGroup = ((octets[0] << 8) | octets[1]).toString(16);
+    const secondGroup = ((octets[2] << 8) | octets[3]).toString(16);
+    address = address.slice(0, lastColon + 1) + firstGroup + ":" + secondGroup;
+  }
+
+  const halves = address.split("::");
+  if (halves.length > 2) return undefined;
+  const left = halves[0] ? halves[0].split(":") : [];
+  const right = halves.length === 2 && halves[1] ? halves[1].split(":") : [];
+  const hasCompression = halves.length === 2;
+  const zeroGroups = hasCompression ? 8 - left.length - right.length : 0;
+  if (hasCompression ? zeroGroups < 1 : left.length !== 8) return undefined;
+
+  const groups = hasCompression
+    ? [...left, ...Array<string>(zeroGroups).fill("0"), ...right]
+    : left;
+  if (groups.length !== 8 || groups.some((group) => !/^[0-9a-f]{1,4}$/.test(group))) {
+    return undefined;
+  }
+
+  return groups.reduce((value, group) => (value << 16n) | BigInt("0x" + group), 0n);
+}
+
+function ipv6InPrefix(address: bigint, prefix: string, prefixLength: number): boolean {
+  const prefixValue = parseIPv6(prefix);
+  if (prefixValue === undefined) return false;
+  const shift = BigInt(128 - prefixLength);
+  return address >> shift === prefixValue >> shift;
+}
+
+function ipv4FromLow32(address: bigint): string {
+  return [24n, 16n, 8n, 0n]
+    .map((shift) => Number((address >> shift) & 0xffn))
+    .join(".");
+}
+
 /**
- * Check whether a literal IPv6 address is loopback, link-local, unique-local,
- * or an IPv4-mapped private address. Returns false for non-IPv6 strings.
+ * Check whether a literal IPv6 address is non-public under the SSRF policy.
+ * This includes loopback, link-local, unique-local, private IPv4-mapped or
+ * IPv4-compatible addresses, and the listed non-globally-reachable special-use
+ * prefixes. Public IPv4-mapped addresses remain allowed. Returns false for
+ * non-IPv6 strings.
  */
 function isPrivateIPv6(addr: string): boolean {
-  const lower = addr.toLowerCase();
-  // Loopback
-  if (lower === "::1") return true;
-  // Unspecified
-  if (lower === "::" || lower === "::0") return true;
-  // Link-local fe80::/10
-  if (/^fe[89ab][0-9a-f]?:/i.test(lower)) return true;
-  // Unique-local fc00::/7 (fc00::/8 + fd00::/8)
-  if (/^f[cd][0-9a-f]{2}:/i.test(lower)) return true;
-  // IPv4-mapped (::ffff:a.b.c.d) — extract embedded IPv4 and recurse.
-  const mapped = lower.match(/^::ffff:([0-9.]+)$/);
-  if (mapped) {
-    return isPrivateIPv4(mapped[1]);
+  const value = parseIPv6(addr);
+  if (value === undefined) return false;
+
+  // IPv4-mapped ::ffff:0:0/96 and deprecated IPv4-compatible ::/96 forms.
+  // Test the embedded IPv4 numerically so all legal IPv6 spellings agree.
+  const mappedPrefix = parseIPv6("::ffff:0:0");
+  if (mappedPrefix !== undefined && value >> 32n === mappedPrefix >> 32n) {
+    return isPrivateIPv4(ipv4FromLow32(value));
   }
-  // IPv4-compatible (deprecated, ::a.b.c.d)
-  const compat = lower.match(/^::([0-9.]+)$/);
-  if (compat) {
-    return isPrivateIPv4(compat[1]);
+  if (value >> 32n === 0n) {
+    return isPrivateIPv4(ipv4FromLow32(value));
   }
-  return false;
+
+  // The well-known NAT64 prefix is globally reachable, but its IPv4 payload
+  // can target a private IPv4 endpoint through a translating network.
+  if (ipv6InPrefix(value, "64:ff9b::", 96)) {
+    return isPrivateIPv4(ipv4FromLow32(value));
+  }
+
+  // IANA marks 2001::/23 non-global except for more-specific globally
+  // reachable allocations. Keep those explicit exceptions usable.
+  const globallyReachableIetfPrefixes: ReadonlyArray<[string, number]> = [
+    ["2001:1::1", 128], // PCP anycast
+    ["2001:1::2", 128], // TURN anycast
+    ["2001:1::3", 128], // DNS-SD anycast
+    ["2001:3::", 32], // AMT
+    ["2001:4:112::", 48], // AS112-v6
+    ["2001:20::", 28], // ORCHIDv2
+    ["2001:30::", 28], // Drone Remote ID DETs
+  ];
+  if (
+    ipv6InPrefix(value, "2001::", 23) &&
+    !globallyReachableIetfPrefixes.some(([prefix, bits]) =>
+      ipv6InPrefix(value, prefix, bits),
+    )
+  ) {
+    return true;
+  }
+
+  // 6to4 is deprecated and embeds an IPv4 relay address. Reject the entire
+  // range conservatively; this also blocks legacy public 6to4 destinations.
+  if (ipv6InPrefix(value, "2002::", 16)) return true;
+
+  if (
+    ipv6InPrefix(value, "::", 128) || // unspecified
+    ipv6InPrefix(value, "::1", 128) || // loopback
+    ipv6InPrefix(value, "fe80::", 10) || // link-local
+    ipv6InPrefix(value, "fc00::", 7) // unique-local
+  ) {
+    return true;
+  }
+
+  // These IANA special-purpose ranges are not globally reachable. This is a
+  // deliberate deny list, not a complete mirror of the changing registry.
+  // Source reviewed 2026-09-22: https://www.iana.org/assignments/iana-ipv6-special-registry
+  // IANA notes that registry entries alone do not guarantee routability; this
+  // blocks these reviewed false-global entries but does not claim to classify
+  // every special-purpose range or actual network route.
+  const nonGlobalSpecialPurposePrefixes: ReadonlyArray<[string, number]> = [
+    ["64:ff9b:1::", 48], // IPv4-IPv6 translation, local-use
+    ["100::", 64], // discard-only
+    ["2001:2::", 48], // benchmarking
+    ["2001:db8::", 32], // documentation
+    ["3fff::", 20], // documentation
+    ["5f00::", 16], // Segment Routing SIDs
+  ];
+  return nonGlobalSpecialPurposePrefixes.some(([prefix, bits]) =>
+    ipv6InPrefix(value, prefix, bits),
+  );
 }
 
 /**
  * Check whether a hostname (literal IP or DNS name) is one of the always-blocked
  * names — `localhost`, the IPv4/IPv6 unspecified address, or a literal address
- * in a private, loopback, link-local, or unique-local range.
+ * in a private, loopback, link-local, unique-local, or explicitly blocked
+ * non-global special-purpose range.
  *
  * Note: this is a *literal* check. It does NOT perform DNS resolution. For
  * full SSRF protection that defeats DNS rebinding, use `assertResolvesPublic()`
@@ -168,8 +267,14 @@ export async function assertResolvesPublic(
 /**
  * Perform an HTTP(S) GET request and return the response body as a string.
  *
- * Security: Private, loopback, and link-local addresses are rejected (SSRF
- * protection). This applies to both the initial URL and any redirect targets.
+ * Security: Private, loopback, link-local, unique-local, and selected
+ * non-global special-purpose addresses are rejected (SSRF protection). This
+ * applies to both the initial URL and any redirect targets. The IPv6
+ * special-purpose list is an explicit deny list, not a complete or live IANA
+ * registry mirror. For compatibility, only IANA-listed globally reachable
+ * exceptions inside 2001::/23 and public IPv4 payloads in the well-known NAT64
+ * prefix remain allowed; the deprecated 2002::/16 6to4 range is blocked in
+ * full, including legacy public destinations.
  * The check can be bypassed for local development by setting the environment
  * variable `EVOKORE_HTTP_ALLOW_PRIVATE=true`.
  *
@@ -205,6 +310,7 @@ export async function httpGet(url: string, options: HttpGetOptions = {}): Promis
     // SSRF protection: literal-name check + DNS resolution check.
     // The DNS step defeats rebinding by re-validating every resolved IP and
     // pinning the request to the first public address we resolved.
+    let pinnedAddress: { address: string; family: number } | undefined;
     if (!allowPrivate) {
       // Literal check first — fast path that doesn't hit DNS.
       if (isPrivateAddress(parsedUrl.hostname)) {
@@ -215,16 +321,48 @@ export async function httpGet(url: string, options: HttpGetOptions = {}): Promis
       }
       // DNS-rebinding defense: resolve and re-check every address.
       // Throws on any private result.
-      await assertResolvesPublic(parsedUrl.hostname);
+      const publicAddresses = await assertResolvesPublic(parsedUrl.hostname);
+      // Carry the validated address into the socket connection. Passing only
+      // the hostname to http(s).get would perform a second DNS lookup and
+      // re-open the DNS-rebinding window between validation and connect.
+      pinnedAddress = publicAddresses[0];
     }
 
     return new Promise<string>((resolve, reject) => {
       const mod = parsedUrl.protocol === "https:" ? https : http;
-      const req = mod.get(targetUrl, { headers: { "User-Agent": userAgent } }, (res) => {
+      const requestOptions: http.RequestOptions & { servername?: string } = {
+        headers: { "User-Agent": userAgent },
+      };
+      if (pinnedAddress) {
+        // Connect to the validated IP directly while preserving the original
+        // Host header and HTTPS SNI name for virtual-hosted endpoints.
+        requestOptions.hostname = pinnedAddress.address;
+        requestOptions.headers = {
+          "User-Agent": userAgent,
+          Host: parsedUrl.host,
+        };
+        // SNI accepts DNS hostnames, not IP literals. For a DNS target, keep
+        // the original name here so certificate selection and verification
+        // continue to use the requested virtual host after pinning the socket.
+        if (
+          parsedUrl.protocol === "https:" &&
+          !net.isIP(stripIPv6Brackets(parsedUrl.hostname))
+        ) {
+          requestOptions.servername = parsedUrl.hostname;
+        }
+      }
+      const req = mod.get(targetUrl, requestOptions, (res) => {
         // Follow redirects
         if (res.statusCode && res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
           res.resume();
-          doGet(res.headers.location, redirectDepth + 1).then(resolve).catch(reject);
+          let redirectUrl: string;
+          try {
+            redirectUrl = new URL(res.headers.location, parsedUrl).toString();
+          } catch {
+            reject(new Error("Invalid URL: " + res.headers.location));
+            return;
+          }
+          doGet(redirectUrl, redirectDepth + 1).then(resolve).catch(reject);
           return;
         }
 

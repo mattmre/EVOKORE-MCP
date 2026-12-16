@@ -13,14 +13,51 @@
 
 import fs from "fs/promises";
 import path from "path";
-import os from "os";
+import { createHash } from "node:crypto";
+import {legacySessionUpgrade} from "../SessionStore";
+import {isDeepStrictEqual} from "node:util";
 
 import type { SessionState } from "../SessionIsolation";
 import { resolveTenantSessionDir } from "../SessionIsolation";
-import type { SessionStore } from "../SessionStore";
-import { serializeSessionState, deserializeSessionState } from "../SessionStore";
+import type { VersionedSessionStore, SessionVersion, SerializedSessionState } from "../SessionStore";
+import { acquireSessionFileLock } from "../sessionFileLock";
+import { serializeSessionState, deserializeSessionState, validateSessionVersion, assertSerializedSessionState, SessionStoreError, SessionStoreUnavailableError, isSessionStoreError } from "../SessionStore";
+import { resolveEvokoreHome } from "../evokoreHome";
+import { isLegitimatelyMissingStateFile } from "../stateFileStatus";
+import { atomicReplace, readFileRetry, retryAsync } from "../atomicReplace";
+import type { Dirent } from "fs";
 
-const DEFAULT_STORE_DIR = path.join(os.homedir(), ".evokore", "session-store");
+function defaultStoreDir(): string {
+  return path.join(resolveEvokoreHome(), "session-store");
+}
+
+const errnoCode = (error: unknown): string => String((error as NodeJS.ErrnoException | undefined)?.code ?? "");
+
+export interface UnlinkIfPresentOptions {
+  platform?: NodeJS.Platform;
+  unlink?: (file: string) => Promise<void>;
+  sleepAsync?: (ms: number) => Promise<void>;
+  isMissing?: (file: string) => boolean;
+}
+
+/**
+ * unlink that treats ONLY a legitimately absent file as already gone (S5-5): a raw ENOENT counts when the nearest
+ * existing ancestor is a directory, never when a regular file stands where a parent should be (win32 reports ENOENT
+ * there, POSIX ENOTDIR). On win32 ONLY a transient EPERM/EACCES/EBUSY (a reader or scanner holds the record) is
+ * retried with the shared bounded backoff; any other error, and the last retry's, is rethrown unchanged. Returns
+ * whether this call removed the file. `platform`, `unlink`, `sleepAsync` and `isMissing` are injectable so both
+ * branches run on every host.
+ */
+export async function unlinkIfPresent(file: string, o: UnlinkIfPresentOptions = {}): Promise<boolean> {
+  const unlink = o.unlink ?? ((target: string) => fs.unlink(target));
+  try {
+    await retryAsync(() => unlink(file), { platform: o.platform, sleepAsync: o.sleepAsync }); // the shared W0 backoff (src/atomicReplace.ts), not a private copy
+    return true;
+  } catch (error) {
+    if (errnoCode(error) === "ENOENT" && (o.isMissing ?? isLegitimatelyMissingStateFile)(file)) return false;
+    throw error;
+  }
+}
 
 export interface FileSessionStoreOptions {
   /**
@@ -32,13 +69,15 @@ export interface FileSessionStoreOptions {
   directory?: string;
 }
 
-export class FileSessionStore implements SessionStore {
+export class FileSessionStore implements VersionedSessionStore {
   private directory: string;
   private initialized: boolean = false;
   private fileOps: Map<string, Promise<void>> = new Map();
 
   constructor(options?: FileSessionStoreOptions) {
-    this.directory = options?.directory ?? DEFAULT_STORE_DIR;
+    // Resolve at construct time so EVOKORE_HOME set before require still works
+    // when tests mutate env then construct.
+    this.directory = options?.directory ?? defaultStoreDir();
   }
 
   /**
@@ -57,19 +96,16 @@ export class FileSessionStore implements SessionStore {
     return sessionId.replace(/[^a-zA-Z0-9_-]/g, "_");
   }
 
-  private sessionFilePath(sessionId: string): string {
-    return path.join(this.directory, `${this.safeSessionName(sessionId)}.json`);
-  }
 
   /**
    * Resolve the concrete file path for a session, honoring tenant scoping.
-   * When `EVOKORE_TENANT_SCOPING=true` and `tenantId` is set, the file lives
-   * under `{EVOKORE_HOME}/tenants/{tenantId}/sessions/`. Otherwise the
-   * configured flat `directory` is used.
+   * When `EVOKORE_TENANT_SCOPING=true` and a session carries a `tenantId`,
+   * writes are redirected to `{EVOKORE_HOME}/tenants/{tenantId}/sessions/`
+   * instead. The configured `directory` remains the legacy/default read path.
    */
   private tenantSessionFilePath(sessionId: string, tenantId?: string): string {
     const safeName = this.safeSessionName(sessionId);
-    if (process.env.EVOKORE_TENANT_SCOPING === "true" && tenantId) {
+    if (process.env.EVOKORE_TENANT_SCOPING === "true" && tenantId !== undefined) {
       return path.join(resolveTenantSessionDir(tenantId), `${safeName}.json`);
     }
     return path.join(this.directory, `${safeName}.json`);
@@ -87,11 +123,20 @@ export class FileSessionStore implements SessionStore {
     }
   }
 
-  private async queueFileOp(filePath: string, operation: () => Promise<void>): Promise<void> {
+  private async queueFileOp(filePath: string, operation: () => Promise<void>, operationName: string): Promise<void> {
     const previous = this.fileOps.get(filePath) ?? Promise.resolve();
     const current = previous
       .catch(() => {})
-      .then(operation);
+      .then(async () => {
+        try {
+          const slot = createHash("sha256").update(path.basename(filePath).toLowerCase()).digest()[0] & 63;
+          const release = await acquireSessionFileLock(path.join(path.dirname(filePath), ".evokore-session-locks", `${slot}.lock`));
+          try { await operation(); } finally { await release(); }
+        } catch (error) {
+          if (isSessionStoreError(error)) throw error;
+          throw new SessionStoreUnavailableError(operationName, error);
+        }
+      });
 
     this.fileOps.set(filePath, current);
 
@@ -104,162 +149,181 @@ export class FileSessionStore implements SessionStore {
     }
   }
 
-  /**
-   * Read a session file and return its deserialized state, or `undefined`
-   * when the file is missing. Non-ENOENT errors surface to the caller.
-   */
-  private async readSessionFile(filePath: string): Promise<SessionState | undefined> {
-    await this.waitForPendingFileOp(filePath);
+  /** Missing is distinct from an unreadable or malformed durable record. */
+  private async readStoredFile(filePath: string, sessionId: string | undefined, operation: string): Promise<SerializedSessionState | undefined> {
+    let content: string;
     try {
-      const content = await fs.readFile(filePath, "utf-8");
-      const data = JSON.parse(content);
-      return deserializeSessionState(data);
-    } catch (err: any) {
-      if (err.code === "ENOENT") {
-        return undefined;
-      }
-      throw err;
+      content = await readFileRetry(filePath, "utf8"); // win32: transient EPERM/EBUSY is retried; ENOENT still throws at once
+    } catch (error: unknown) {
+      // ENOENT is "missing" only when the nearest existing ancestor is a
+      // directory. Windows reports ENOENT for a child under a regular file,
+      // and a vanished or unreachable parent is an unavailable store.
+      if (error && typeof error === "object" && "code" in error && error.code === "ENOENT" && isLegitimatelyMissingStateFile(filePath)) return undefined;
+      throw new SessionStoreUnavailableError(operation === "deserialize" ? "get" : operation, error);
+    }
+    try {
+      const data: unknown = JSON.parse(content);
+      assertSerializedSessionState(data);
+      if ((sessionId !== undefined && data.sessionId !== sessionId) ||
+          path.basename(filePath) !== `${this.safeSessionName(data.sessionId)}.json`) throw new TypeError("Invalid stored session identity");
+      return data;
+    } catch (error) {
+      throw new SessionStoreError("corrupt", operation, error);
     }
   }
 
-  async get(sessionId: string): Promise<SessionState | undefined> {
-    // Fast path: legacy/default flat directory first so single-operator
-    // deployments are untouched.
-    const flatPath = this.sessionFilePath(sessionId);
-    const flat = await this.readSessionFile(flatPath);
-    if (flat) return flat;
+  async get(sessionId: string, tenantId?: string): Promise<SessionState | undefined> {
+    const filePath = this.tenantSessionFilePath(sessionId, tenantId);
+    await this.waitForPendingFileOp(filePath);
+    const data = await this.readStoredFile(filePath, sessionId, "deserialize");
+    if (!data || (process.env.EVOKORE_TENANT_SCOPING === "true" && tenantId !== undefined && data.tenantId !== tenantId)) return undefined;
+    return deserializeSessionState(data);
+  }
 
-    // Fallback: when tenant scoping is enabled, scan tenant subdirs for the
-    // sessionId. This supports reload after process restart when we do not
-    // yet know which tenant owns the session id.
-    if (process.env.EVOKORE_TENANT_SCOPING === "true") {
-      const tenantsRoot = path.join(
-        process.env.EVOKORE_HOME ?? path.join(os.homedir(), ".evokore"),
-        "tenants"
-      );
-      let tenantDirs: string[];
-      try {
-        tenantDirs = await fs.readdir(tenantsRoot);
-      } catch (err: any) {
-        if (err.code === "ENOENT") return undefined;
-        throw err;
-      }
+  private async writeVersioned(filePath: string, content: string): Promise<void> {
+    await atomicReplace(filePath, content, { tmpPath: this.tempFilePath(filePath) });
+  }
 
-      const safeName = this.safeSessionName(sessionId);
-      for (const tenantDir of tenantDirs) {
-        const candidate = path.join(tenantsRoot, tenantDir, "sessions", `${safeName}.json`);
-        const found = await this.readSessionFile(candidate);
-        if (found) return found;
-      }
-    }
+  async createIfAbsent(sessionId: string, state: SessionState): Promise<boolean> {
+    if (state.sessionId !== sessionId || state.revision !== 0) throw new Error("Invalid initial session version");
+    validateSessionVersion({ generation: state.generation!, revision: state.revision, tenantId: state.tenantId });
+    const filePath = this.tenantSessionFilePath(sessionId, state.tenantId);
+    const serialized = serializeSessionState(state);
+    assertSerializedSessionState(serialized);
+    const content = JSON.stringify(serialized);
+    let created = false;
+    await this.queueFileOp(filePath, async () => {
+      if (await this.readStoredFile(filePath, sessionId, "createIfAbsent")) return;
+      await this.writeVersioned(filePath, content); created = true;
+    }, "createIfAbsent");
+    return created;
+  }
 
-    return undefined;
+  async upgradeLegacyIfCurrent(sessionId: string, expected: SessionState, generation: string): Promise<boolean> {
+    const upgraded = legacySessionUpgrade(sessionId, expected, generation);
+    const content = JSON.stringify(serializeSessionState(upgraded));
+    const filePath = this.tenantSessionFilePath(sessionId, expected.tenantId);
+    // Capture the expected payload before waiting for the cross-process lock.
+    const snapshot = JSON.parse(JSON.stringify(serializeSessionState(expected)));
+    let changed = false;
+    await this.queueFileOp(filePath, async () => {
+      const current = await this.readStoredFile(filePath, sessionId, "upgradeLegacyIfCurrent");
+      if (!current || current.tenantId !== expected.tenantId || !isDeepStrictEqual(current, snapshot)) return;
+      await this.writeVersioned(filePath, content);
+      changed = true;
+    }, "upgradeLegacyIfCurrent");
+    return changed;
+  }
+
+  async updateIfCurrent(sessionId: string, state: SessionState, expected: SessionVersion): Promise<boolean> {
+    validateSessionVersion(expected, true);
+    if (state.sessionId !== sessionId || state.generation !== expected.generation || state.revision !== expected.revision || state.tenantId !== expected.tenantId) return false;
+    const filePath = this.tenantSessionFilePath(sessionId, expected.tenantId);
+    const serialized = serializeSessionState({ ...state, revision: expected.revision + 1 });
+    assertSerializedSessionState(serialized);
+    const content = JSON.stringify(serialized);
+    let updated = false;
+    await this.queueFileOp(filePath, async () => {
+      const current = await this.readStoredFile(filePath, sessionId, "updateIfCurrent");
+      if (!current) return;
+      if (current.generation !== expected.generation || current.revision !== expected.revision || current.tenantId !== expected.tenantId) return;
+      await this.writeVersioned(filePath, content); updated = true;
+    }, "updateIfCurrent");
+    return updated;
+  }
+
+  async deleteIfCurrent(sessionId: string, expected: SessionVersion): Promise<boolean> {
+    validateSessionVersion(expected);
+    const filePath = this.tenantSessionFilePath(sessionId, expected.tenantId);
+    let deleted = false;
+    await this.queueFileOp(filePath, async () => {
+      const current = await this.readStoredFile(filePath, sessionId, "deleteIfCurrent");
+      if (!current) return;
+      if (current.generation !== expected.generation || current.revision !== expected.revision || current.tenantId !== expected.tenantId) return;
+      deleted = await unlinkIfPresent(filePath);
+    }, "deleteIfCurrent");
+    return deleted;
   }
 
   async set(sessionId: string, state: SessionState): Promise<void> {
     const filePath = this.tenantSessionFilePath(sessionId, state.tenantId);
     const targetDir = path.dirname(filePath);
     const serialized = serializeSessionState(state);
+    assertSerializedSessionState(serialized);
+    if (state.sessionId !== sessionId) throw new TypeError("Invalid session identity");
     const content = JSON.stringify(serialized, null, 2);
 
     await this.queueFileOp(filePath, async () => {
       await this.ensureDir(targetDir);
-      // Use a unique temp file per write so overlapping persists do not race on the same .tmp path.
-      const tmpPath = this.tempFilePath(filePath);
-      await fs.writeFile(tmpPath, content, "utf-8");
-      await fs.rename(tmpPath, filePath);
-    });
+      const current = await this.readStoredFile(filePath, sessionId, "set");
+      if (current && current.tenantId !== state.tenantId) throw new SessionStoreError("corrupt", "set");
+      await this.writeVersioned(filePath, content);
+    }, "set");
   }
 
-  async delete(sessionId: string): Promise<void> {
-    // Delete from flat dir plus any tenant-scoped copy. Both are ENOENT-safe.
-    const targets: string[] = [this.sessionFilePath(sessionId)];
+  async delete(sessionId: string, tenantId?: string): Promise<void> {
+    const filePath = this.tenantSessionFilePath(sessionId, tenantId);
+    await this.queueFileOp(filePath, async () => {
+      const current = await this.readStoredFile(filePath, sessionId, "delete");
+      if (!current || (tenantId !== undefined && current.tenantId !== tenantId)) return;
+      await unlinkIfPresent(filePath);
+    }, "delete");
+  }
 
-    if (process.env.EVOKORE_TENANT_SCOPING === "true") {
-      const tenantsRoot = path.join(
-        process.env.EVOKORE_HOME ?? path.join(os.homedir(), ".evokore"),
-        "tenants"
-      );
-      let tenantDirs: string[] = [];
-      try {
-        tenantDirs = await fs.readdir(tenantsRoot);
-      } catch (err: any) {
-        if (err.code !== "ENOENT") throw err;
-      }
-
-      const safeName = this.safeSessionName(sessionId);
-      for (const tenantDir of tenantDirs) {
-        targets.push(path.join(tenantsRoot, tenantDir, "sessions", `${safeName}.json`));
-      }
+  /**
+   * Record file names in the flat directory. Only a legitimately absent directory is "no sessions" (S5-5); any other
+   * readdir error is an unavailable store, never an empty one. Directories are skipped (S5-6: files only), so a
+   * directory named `x.json` cannot poison list()/cleanup() with an EISDIR read.
+   */
+  private async recordFileNames(operation: "list" | "cleanup"): Promise<string[]> {
+    let entries: Dirent[];
+    try {
+      entries = await fs.readdir(this.directory, { withFileTypes: true });
+    } catch (error: unknown) {
+      if (errnoCode(error) === "ENOENT" && isLegitimatelyMissingStateFile(this.directory)) return [];
+      throw new SessionStoreUnavailableError(operation, error);
     }
-
-    for (const filePath of targets) {
-      await this.queueFileOp(filePath, async () => {
-        try {
-          await fs.unlink(filePath);
-        } catch (err: any) {
-          if (err.code === "ENOENT") {
-            // Already gone, that is fine
-            return;
-          }
-          throw err;
-        }
-      });
+    const names: string[] = [];
+    for (const entry of entries) {
+      if (!entry.name.endsWith(".json") || entry.name.endsWith(".tmp") || entry.isDirectory()) continue;
+      if (entry.isSymbolicLink()) {
+        // A link is a record only when its target is a file. A directory target, or a dangling link/junction (ENOENT/ENOTDIR/ELOOP), is not a session
+        // file: listing it would make cleanup() fail on an entry no store operation can ever read. Any other stat error is an unavailable store.
+        try { if ((await fs.stat(path.join(this.directory, entry.name))).isDirectory()) continue; }
+        catch (error) { if (["ENOENT", "ENOTDIR", "ELOOP"].includes(errnoCode(error))) continue; throw new SessionStoreUnavailableError(operation, error); }
+      }
+      names.push(entry.name);
     }
+    return names;
   }
 
   async list(): Promise<string[]> {
-    try {
-      const entries = await fs.readdir(this.directory);
-      return entries
-        .filter((entry) => entry.endsWith(".json") && !entry.endsWith(".tmp"))
-        .map((entry) => {
-          // Read the actual sessionId from inside the file would be costly;
-          // instead strip the .json extension (this matches the sanitized name).
-          // For correct round-trip, we read the file to get the real sessionId.
-          return entry.slice(0, -5);
-        });
-    } catch (err: any) {
-      if (err.code === "ENOENT") {
-        return [];
-      }
-      throw err;
-    }
+    // The sanitized file name is the id; reading every file for the real sessionId would be costly.
+    return (await this.recordFileNames("list")).map((entry) => entry.slice(0, -5));
   }
 
   async cleanup(maxAgeMs: number): Promise<number> {
     const now = Date.now();
     let removed = 0;
+    const unavailable: unknown[] = [];
 
-    let entries: string[];
-    try {
-      entries = await fs.readdir(this.directory);
-    } catch (err: any) {
-      if (err.code === "ENOENT") return 0;
-      throw err;
-    }
-
-    for (const entry of entries) {
-      if (!entry.endsWith(".json") || entry.endsWith(".tmp")) continue;
-
+    for (const entry of await this.recordFileNames("cleanup")) {
       const filePath = path.join(this.directory, entry);
       try {
         await this.queueFileOp(filePath, async () => {
-          const content = await fs.readFile(filePath, "utf-8");
-          const data = JSON.parse(content);
-          if ((now - data.lastAccessedAt) > maxAgeMs) {
-            await fs.unlink(filePath);
-            removed++;
-          }
-        });
-      } catch {
-        // Skip files that cannot be read or parsed
+          const data = await this.readStoredFile(filePath, undefined, "cleanup");
+          if (data && (now - data.lastAccessedAt) > maxAgeMs && await unlinkIfPresent(filePath)) removed++;
+        }, "cleanup");
+      } catch (error) {
+        if (isSessionStoreError(error) && error.kind === "corrupt") continue;
+        if (!isSessionStoreError(error)) throw error;
+        unavailable.push(error.cause ?? error); // one unreadable record must not starve the sweep of every later one; reported below
       }
     }
 
+    if (unavailable.length) throw new SessionStoreUnavailableError("cleanup", unavailable.length === 1 ? unavailable[0] : new AggregateError(unavailable, `${unavailable.length} session records could not be cleaned`));
     return removed;
   }
-
   /**
    * Get the configured storage directory path. Useful for testing.
    */

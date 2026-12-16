@@ -5,10 +5,12 @@
 #   DC-01..DC-14: Baseline protections
 #   DC-15..DC-30: Post-roadmap expansion covering reverse shells,
 #                 encoded payloads, exfiltration, and repo guardrails
-#   DC-33..DC-43: git/gh guardrail expansion. New rules use the
-#                 `argv_match:` schema (argv-token aware) instead of regex
-#                 against the joined command string. Legacy `pattern:` rules
-#                 continue to work unchanged.
+#   DC-33..DC-43: Wave 0g git/gh guardrail expansion, DC-44 TDD red-commit.
+#                 DC-33/DC-34..DC-38 etc. use the argv_match: schema
+#                 (argv-token aware) instead of regex against the joined
+#                 command string.
+#   DC-45..DC-49: GPU/vLLM serving ops (kill/restart/model-swap/hard-block),
+#                 authored with the legacy `pattern:` regex schema.
 
 dangerous_commands:
   - id: DC-01
@@ -33,7 +35,7 @@ dangerous_commands:
   - id: DC-04
     pattern: 'git\s+reset\s+--hard'
     reason: 'Hard reset discards uncommitted changes'
-    ask: true
+    ask: false
   - id: DC-05
     pattern: 'git\s+clean\s+-[a-zA-Z]*f'
     reason: 'git clean -f permanently deletes untracked files'
@@ -160,7 +162,7 @@ dangerous_commands:
     ask: true
 
   # ---------------------------------------------------------------------------
-  # argv-aware git/gh guardrails (DC-33..DC-43)
+  # Wave 0g: argv-aware git/gh guardrails (DC-33..DC-43)
   #
   # These rules use the `argv_match:` schema, evaluated by the argv-aware
   # matcher in scripts/damage-control.js. Argv parsing avoids the false
@@ -236,9 +238,15 @@ dangerous_commands:
       any_of:
         - { program: git, subcommand: push, require_token_glob: ':main' }
         - { program: git, subcommand: push, require_token_glob: ':master' }
-        - { program: git, subcommand: push, require_any_flag: ['--delete'], target_protected_refs: ['main', 'master'] }
+        - { program: git, subcommand: push, require_token_glob: ':refs/heads/main' }
+        - { program: git, subcommand: push, require_token_glob: ':refs/heads/master' }
+        - { program: git, subcommand: push, require_any_flag: ['--mirror'] }
+        - { program: git, subcommand: push, require_token_glob: ':release/*' }
+        - { program: git, subcommand: push, require_token_glob: ':refs/heads/release/*' }
+        - { program: git, subcommand: push, require_any_flag: ['--delete', '-d'], target_protected_refs: ['main', 'master'], target_protected_ref_globs: ['release/*'] }
         - { program: git, subcommand: update-ref, require_any_flag: ['-d'], target_token_glob: 'refs/heads/main' }
         - { program: git, subcommand: update-ref, require_any_flag: ['-d'], target_token_glob: 'refs/heads/master' }
+        - { program: git, subcommand: update-ref, require_any_flag: ['-d'], target_token_glob: 'refs/heads/release/*' }
     reason: 'Deletion of a protected ref (main/master/release/*) — irreversible without admin recovery.'
     _rationale: |
       Mirrors DC-33 protected-ref allowlist. `git push origin :feature-x` and
@@ -352,6 +360,43 @@ dangerous_commands:
       DC-33..DC-43 is contiguous and explicit. No standalone matcher logic
       runs for DC-40 — it is a documentation marker.
     inert: true
+
+  - id: DC-49
+    # Model-swap / new-weights load (HITL): symlink/move to weight artifacts.
+    # Matches ln -sfn / ln -sf / ln -s / mv. End-anchor extension so
+    # model.safetensors.bak is not treated as a live weight file (DC-46 parity).
+    pattern: '(?:ln\s+-s(?:fn?|f)?|mv)\b[^|;&\n]*(\.(?:safetensors|gguf)(?:\s|$)|/(?:model-)?weights/)'
+    reason: 'Model swap on the serving stack requires operator confirmation'
+    ask: true
+
+  - id: DC-48
+    # Serving-stack restart via container/supervisor (HITL). Covers docker,
+    # docker compose, docker-compose, podman, systemctl stop|restart|kill.
+    pattern: '((?:docker(?:-compose)?|podman)(?:\s+compose)?\s+(?:restart|stop|kill|down)|systemctl\s+(?:stop|restart|kill))\b[^|;&\n]*(vllm|serving|sglang|llama)'
+    reason: 'Restarting the serving stack requires operator approval'
+    ask: true
+
+  - id: DC-47
+    # GPU clock / persistence-mode mutation can destabilize inference (HITL).
+    pattern: 'nvidia-smi\b[^|;&\n]*?(--lock-gpu-clocks|--application-clocks|--lock-memory-clocks|--persistence-mode|-pm\s+[01])'
+    reason: 'GPU clock/persistence changes can destabilize the serving stack'
+    ask: true
+
+  - id: DC-46
+    # Weight/model artifact deletion (hard block) — irreversible, no rollback.
+    # End-anchor extension: model.safetensors matches; model.safetensors.bak does not.
+    pattern: 'rm\s+(-[a-zA-Z]*f[a-zA-Z]*\s+)?\S*\.(safetensors|gguf)(?:\s|$)'
+    reason: 'Deletion of model weights is irreversible — hard denied'
+    ask: false
+
+  - id: DC-45
+    # Direct kill / pkill of a serving process (HITL). Anchored to command
+    # position + word-bounded serving keywords so prose ('do not kill the
+    # vllm server') or substring names ('dynamodb') do not false-positive.
+    # bash/sh -c wrappers are expanded in damage-control.js before match (H5).
+    pattern: '(?:^|[;&|]\s*)(pkill|kill(?:all)?|kill\s+-9)\b[^|;&\n]*(vllm|dynamo|sglang|llama|serving)(?![a-z])'
+    reason: 'Killing a serving process requires operator confirmation'
+    ask: true
 
 zero_access_paths:
   - '.env'

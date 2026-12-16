@@ -18,6 +18,8 @@ resolutionHints:
 
 # Infrastructure & Cloud Architecture Panel
 
+Follow the [panel operating contract](../PANEL_OPERATING_INSTRUCTIONS.md) for the selected scope. Roster selections, questions, pairings and templates are illustrative lenses, not required phases or output quotas. Distinguish simulated perspectives from independent executions; report skipped work honestly and retain actual user/repository-required reviews. Assess feasibility here; separate investigation needs a named unresolved unknown or governing acceptance requirement.
+
 ## Panel Composition
 
 | Expert | Role | Primary Lens |
@@ -58,7 +60,7 @@ Assess cloud spending for right-sizing, waste elimination, and cost attribution.
 
 ### Step 1: CONVENE -- Select Mode and Experts
 
-| Mode | Active Experts |
+| Mode | Suggested Lenses |
 |---|---|
 | Architecture Review | Hassan, James (Cloud), Natasha (Infra), Maria |
 | IaC Code Review | Lin, Hassan, James (Cloud) |
@@ -103,7 +105,7 @@ Assess cloud spending for right-sizing, waste elimination, and cost attribution.
 - **Budget Constraints:** [target budget, hard limits]
 ```
 
-### Step 3: SOLO -- Independent Expert Reviews
+### Step 3: SOLO -- Selected Domain Lenses
 
 **Hassan Al-Rashid (Cloud Infrastructure Architect) reviews:**
 - Blast radius -- what's the blast radius if this AZ goes down? If this region goes down?
@@ -155,9 +157,9 @@ Assess cloud spending for right-sizing, waste elimination, and cost attribution.
 - Growth modeling -- what's the estimated monthly cost, and have you modeled 6-month growth?
 - "What's the estimated monthly cost of this architecture, and who owns the budget approval?"
 
-### Step 4: CHALLENGE -- Cross-Expert Debate
+### Step 4: CHALLENGE — Illustrative Pairings
 
-Key challenges for this panel:
+Challenge material findings once; the pairings below are examples. Further rounds follow the operating contract.
 
 1. **Hassan vs Maria:** "Multi-AZ with hot standby is required for this SLA" vs "That redundancy costs 2x and the SLA doesn't justify it"
 2. **Lin vs Natasha (Infra):** "All infrastructure changes must go through IaC, no exceptions" vs "Sometimes you need to `kubectl exec` in production to diagnose an issue"
@@ -200,9 +202,9 @@ Key challenges for this panel:
 1. [Expert] argued [position] -- [rationale]
 ```
 
-### Step 6: FEASIBILITY -> DELIVER
+### Step 6: DELIVER — Conditional Feasibility Follow-up
 
-Top recommendations and alternative approaches go to [Feasibility Panel](feasibility-research.md).
+Assess feasibility here. Use the [Feasibility Panel](feasibility-research.md) only for a named unknown this review cannot resolve or an actual user/repository acceptance requirement. State the reason and bounded scope; otherwise report separate feasibility as skipped and deliver supported findings and next checks.
 
 ## Example Invocations
 
@@ -221,7 +223,7 @@ Key concerns:
 - Are the network boundaries secure for PCI compliance?
 - What's the estimated monthly cost vs single-region?
 
-Full Mode A panel. Include feasibility gate.
+Select relevant Mode A lenses for this scope. Separate feasibility only for a named unresolved unknown or governing acceptance requirement; otherwise record skipped.
 ```
 
 ### IaC Code Review

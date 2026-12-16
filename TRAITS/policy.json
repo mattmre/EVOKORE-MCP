@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "selection": {
+    "enabled_by_default": false,
+    "max_traits": 4,
+    "max_context_bytes": 4096
+  },
+  "inspection": {
+    "automatic": false,
+    "max_rounds": 2,
+    "max_delegates": 1,
+    "evaluation_role": "review"
+  },
+  "protected": {
+    "panel_depth": true,
+    "native_roles": true,
+    "permissions": true,
+    "gate_l": true
+  }
+}

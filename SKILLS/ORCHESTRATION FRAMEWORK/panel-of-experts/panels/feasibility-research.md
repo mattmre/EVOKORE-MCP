@@ -16,9 +16,11 @@ resolutionHints:
 
 # Feasibility Research Panel
 
+Follow the [panel operating contract](../PANEL_OPERATING_INSTRUCTIONS.md) for the selected scope. Roster selections, questions, pairings and templates are illustrative lenses, not required phases or output quotas. Distinguish simulated perspectives from independent executions; report skipped work honestly and retain actual user/repository-required reviews. Assess feasibility here; separate investigation needs a named unresolved unknown or governing acceptance requirement.
+
 ## Purpose
 
-The Feasibility Panel is the **final gate** in every panel review cycle. It receives the top recommendations from domain-specific panels and evaluates them for practical viability. Brilliant recommendations that can't be implemented are noise — this panel separates actionable insight from theoretical ideals.
+This panel investigates a named viability unknown that the current domain review cannot resolve, or fulfills an actual user/repository acceptance requirement. Evaluate practical alternatives using existing evidence; it is not an automatic final gate.
 
 ## Panel Composition
 
@@ -33,15 +35,15 @@ See [expert-roster.md](../expert-roster.md) for full persona definitions.
 
 ## When to Invoke
 
-- As the final gate in any panel review cycle (automatic)
+- For a named unresolved viability unknown or an actual user/repository acceptance requirement
 - Independently when evaluating approach options for a known problem
 - When comparing multiple implementation strategies
-- Before committing to a multi-session effort
+- When a named uncertainty prevents choosing an implementation approach
 - When a domain panel's recommendations seem impractical
 
 ## Standalone Use
 
-While other panels always route through Feasibility as a gate, this panel can also be invoked independently:
+For an explicitly requested standalone assessment, name the decision and uncertainty to investigate:
 
 ```
 Run a standalone Feasibility Panel assessment on [these recommendations / this approach / these competing options].
@@ -55,16 +57,16 @@ Constraints: [budget, timeline, skill, tooling]
 
 ### Step 1: RECEIVE — Intake from Domain Panel
 
-The Feasibility Panel receives:
+For the selected investigation, supply the named unknown or governing requirement and relevant evidence:
 ```
 ## Recommendations to Evaluate
-- **Source Panel:** [which domain panel]
+- **Source / Reason:** [domain review or standalone request; named unknown or governing acceptance requirement]
 - **Recommendations:** [prioritized list from convergence report]
 - **Dissenting Opinions:** [minority views that may be worth investigating]
 - **Constraints:** [from the original briefing]
 ```
 
-### Step 2: SOLO — Independent Feasibility Reviews
+### Step 2: SOLO — Selected Feasibility Lenses
 
 **Dr. Michael Torres (Research Engineer) reviews:**
 - Prior art — has this been done before? What were the results?
@@ -103,7 +105,9 @@ The Feasibility Panel receives:
 - Build vs buy vs adapt — should we build this, adopt something, or modify something existing?
 - "Build the hardest 10% in a day. If that works, the rest is time. If not, redesign."
 
-### Step 3: CHALLENGE — Feasibility Debate
+### Step 3: CHALLENGE — Illustrative Pairings
+
+Challenge material findings once; the pairings below are examples. Further rounds follow the operating contract.
 
 1. **Michael vs Ingrid:** "This existing tool solves it" vs "That tool doesn't fit our architecture"
 2. **Angela vs David:** "The ROI is negative" vs "The strategic value exceeds the ROI calculation"

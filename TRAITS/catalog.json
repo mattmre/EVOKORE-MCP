@@ -1,0 +1,4887 @@
+{
+  "version": 1,
+  "status": "pilot",
+  "authority": "advisory",
+  "baseline_revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+  "source_of_truth": "TRAITS/<work-style>/<id>/TRAIT.md",
+  "digest_note": "sha256 hashes complete TRAIT.md UTF-8 bytes. The native runtime computes its own catalog_sha256; this index is an authoring snapshot, not an approval or usage receipt.",
+  "trait_count": 100,
+  "work_styles": [
+    {
+      "id": "implementation",
+      "count": 10
+    },
+    {
+      "id": "review",
+      "count": 10
+    },
+    {
+      "id": "architecture",
+      "count": 10
+    },
+    {
+      "id": "testing",
+      "count": 10
+    },
+    {
+      "id": "debugging",
+      "count": 10
+    },
+    {
+      "id": "documentation",
+      "count": 10
+    },
+    {
+      "id": "handoff",
+      "count": 10
+    },
+    {
+      "id": "orchestration",
+      "count": 10
+    },
+    {
+      "id": "evidence",
+      "count": 10
+    },
+    {
+      "id": "efficiency",
+      "count": 10
+    }
+  ],
+  "traits": [
+    {
+      "id": "architecture-alternative-consequences",
+      "version": 1,
+      "name": "Alternative consequences",
+      "work_style": "architecture",
+      "path": "TRAITS/architecture/architecture-alternative-consequences/TRAIT.md",
+      "sha256": "3dcbad228e0288a015262487dd66a8fa9945173419517c7b486e0764f329a10a",
+      "file_bytes": 1319,
+      "definition": {
+        "id": "architecture-alternative-consequences",
+        "version": 1,
+        "name": "Alternative consequences",
+        "work_style": "architecture",
+        "subject": "Design tradeoffs",
+        "requirement": "Record the selected alternative and at least one realistic rejected alternative with its relevant consequence.",
+        "purpose": "Preserve why the decision was made for later maintainers.",
+        "applicability": {
+          "phases": [
+            "planning",
+            "design"
+          ],
+          "artifact_types": [
+            "design-document",
+            "source-code",
+            "api-contract"
+          ],
+          "excluded_artifact_types": [
+            "generated-code",
+            "binary"
+          ],
+          "conditions": "A significant architectural choice is being recorded.",
+          "exceptions": []
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/WSHOBSON PLUGINS/documentation-generation/architecture-decision-records/SKILL.md",
+              "sha256": "b293a3da89750f566f93522eca9ea542473441216ca7d4b94fad8525e34f63d6",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "Template 1: Standard ADR (MADR Format)"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "architecture-bounded-vocabulary",
+      "version": 1,
+      "name": "Bounded vocabulary",
+      "work_style": "architecture",
+      "path": "TRAITS/architecture/architecture-bounded-vocabulary/TRAIT.md",
+      "sha256": "792cf6886ae6898e9b72a38026c586a2db81d83a072874c526e7ce1581ee14d8",
+      "file_bytes": 1278,
+      "definition": {
+        "id": "architecture-bounded-vocabulary",
+        "version": 1,
+        "name": "Bounded vocabulary",
+        "work_style": "architecture",
+        "subject": "Domain terminology",
+        "requirement": "Define ambiguous domain terms within their bounded context and record how values translate across contexts.",
+        "purpose": "Avoid assuming identical words have identical domain meanings.",
+        "applicability": {
+          "phases": [
+            "planning",
+            "design"
+          ],
+          "artifact_types": [
+            "design-document",
+            "source-code",
+            "api-contract"
+          ],
+          "excluded_artifact_types": [
+            "generated-code",
+            "binary"
+          ],
+          "conditions": "Two modules or teams use overlapping domain terms.",
+          "exceptions": []
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/WSHOBSON PLUGINS/backend-development/architecture-patterns/SKILL.md",
+              "sha256": "511d917e9bd6fddef53b6156beac1a6420917581ba4b799894ee228d1ad6d32a",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "3. Domain-Driven Design (DDD)"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "architecture-consistency-boundary",
+      "version": 1,
+      "name": "Consistency boundary",
+      "work_style": "architecture",
+      "path": "TRAITS/architecture/architecture-consistency-boundary/TRAIT.md",
+      "sha256": "a759fed42a0e1726de6a5fa2805c8ab65a626daf84ad0abf82367519f591647c",
+      "file_bytes": 1299,
+      "definition": {
+        "id": "architecture-consistency-boundary",
+        "version": 1,
+        "name": "Consistency boundary",
+        "work_style": "architecture",
+        "subject": "State consistency",
+        "requirement": "State which values change atomically and where consistency may be delayed, including how callers observe the delay.",
+        "purpose": "Make data integrity assumptions explicit in the design.",
+        "applicability": {
+          "phases": [
+            "planning",
+            "design"
+          ],
+          "artifact_types": [
+            "design-document",
+            "source-code",
+            "api-contract"
+          ],
+          "excluded_artifact_types": [
+            "generated-code",
+            "binary"
+          ],
+          "conditions": "A design spreads a logical operation across stored values or components.",
+          "exceptions": []
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/WSHOBSON PLUGINS/backend-development/architecture-patterns/SKILL.md",
+              "sha256": "511d917e9bd6fddef53b6156beac1a6420917581ba4b799894ee228d1ad6d32a",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "3. Domain-Driven Design (DDD)"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "architecture-decision-drivers",
+      "version": 1,
+      "name": "Decision drivers",
+      "work_style": "architecture",
+      "path": "TRAITS/architecture/architecture-decision-drivers/TRAIT.md",
+      "sha256": "2c0690a4aed152715fe05f4e311b355c33dd2a8456fe6b35e14b1fcf71b93584",
+      "file_bytes": 1260,
+      "definition": {
+        "id": "architecture-decision-drivers",
+        "version": 1,
+        "name": "Decision drivers",
+        "work_style": "architecture",
+        "subject": "Design criteria",
+        "requirement": "List the concrete constraints driving a significant design choice before comparing solutions.",
+        "purpose": "Keep solution comparison tied to the actual problem.",
+        "applicability": {
+          "phases": [
+            "planning",
+            "design"
+          ],
+          "artifact_types": [
+            "design-document",
+            "source-code",
+            "api-contract"
+          ],
+          "excluded_artifact_types": [
+            "generated-code",
+            "binary"
+          ],
+          "conditions": "A design decision has multiple plausible implementations.",
+          "exceptions": []
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/WSHOBSON PLUGINS/documentation-generation/architecture-decision-records/SKILL.md",
+              "sha256": "b293a3da89750f566f93522eca9ea542473441216ca7d4b94fad8525e34f63d6",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "Template 1: Standard ADR (MADR Format)"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "architecture-decision-reversibility",
+      "version": 1,
+      "name": "Decision reversibility",
+      "work_style": "architecture",
+      "path": "TRAITS/architecture/architecture-decision-reversibility/TRAIT.md",
+      "sha256": "2cb918312d3bf4fc66eb30bef97070a1c7be8929e5799a0c3b2ec44a43723e69",
+      "file_bytes": 1338,
+      "definition": {
+        "id": "architecture-decision-reversibility",
+        "version": 1,
+        "name": "Decision reversibility",
+        "work_style": "architecture",
+        "subject": "Design evolution",
+        "requirement": "Describe the migration or replacement cost of the chosen design and the signal that would justify revisiting it.",
+        "purpose": "Make long-term lock-in visible without predicting a fixed future.",
+        "applicability": {
+          "phases": [
+            "planning",
+            "design"
+          ],
+          "artifact_types": [
+            "design-document",
+            "source-code",
+            "api-contract"
+          ],
+          "excluded_artifact_types": [
+            "generated-code",
+            "binary"
+          ],
+          "conditions": "A design choice affects persistent data, public interfaces or provider coupling.",
+          "exceptions": []
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/WSHOBSON PLUGINS/documentation-generation/architecture-decision-records/SKILL.md",
+              "sha256": "b293a3da89750f566f93522eca9ea542473441216ca7d4b94fad8525e34f63d6",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "3. ADR Lifecycle"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "architecture-dependency-direction",
+      "version": 1,
+      "name": "Dependency direction",
+      "work_style": "architecture",
+      "path": "TRAITS/architecture/architecture-dependency-direction/TRAIT.md",
+      "sha256": "f2368ef4d3d5deb5f7528727bab9cb59880460342a5e89a6b89d25762b6ab197",
+      "file_bytes": 1331,
+      "definition": {
+        "id": "architecture-dependency-direction",
+        "version": 1,
+        "name": "Dependency direction",
+        "work_style": "architecture",
+        "subject": "Architectural dependencies",
+        "requirement": "Describe the permitted dependency direction between domain logic, adapters and infrastructure, including any intentional crossing.",
+        "purpose": "Make layering decisions reviewable before implementation.",
+        "applicability": {
+          "phases": [
+            "planning",
+            "design"
+          ],
+          "artifact_types": [
+            "design-document",
+            "source-code",
+            "api-contract"
+          ],
+          "excluded_artifact_types": [
+            "generated-code",
+            "binary"
+          ],
+          "conditions": "A design introduces or reorganizes dependencies across architectural layers.",
+          "exceptions": []
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/WSHOBSON PLUGINS/backend-development/architecture-patterns/SKILL.md",
+              "sha256": "511d917e9bd6fddef53b6156beac1a6420917581ba4b799894ee228d1ad6d32a",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "1. Clean Architecture (Uncle Bob)"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "architecture-failure-containment",
+      "version": 1,
+      "name": "Failure containment",
+      "work_style": "architecture",
+      "path": "TRAITS/architecture/architecture-failure-containment/TRAIT.md",
+      "sha256": "50621f16c8b2f1881059f9ed62ee8ca2255418d11fbbdfd6481618a7b2ac683e",
+      "file_bytes": 1309,
+      "definition": {
+        "id": "architecture-failure-containment",
+        "version": 1,
+        "name": "Failure containment",
+        "work_style": "architecture",
+        "subject": "Dependency failure design",
+        "requirement": "Define the boundary at which a dependency failure is contained and the observable degraded or failed result beyond that boundary.",
+        "purpose": "Make blast radius part of the component contract.",
+        "applicability": {
+          "phases": [
+            "planning",
+            "design"
+          ],
+          "artifact_types": [
+            "design-document",
+            "source-code",
+            "api-contract"
+          ],
+          "excluded_artifact_types": [
+            "generated-code",
+            "binary"
+          ],
+          "conditions": "A dependency failure could affect unrelated requests or components.",
+          "exceptions": []
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/WSHOBSON PLUGINS/developer-essentials/error-handling-patterns/SKILL.md",
+              "sha256": "b3b8d5eb9ad76cd65f6ceb7efa19be83d213b1e97bd039f4180d634cf43a6b92",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "Pattern 1: Circuit Breaker"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "architecture-replacement-seam",
+      "version": 1,
+      "name": "Replacement seam",
+      "work_style": "architecture",
+      "path": "TRAITS/architecture/architecture-replacement-seam/TRAIT.md",
+      "sha256": "a0dd33a7ff08423a6ff7f3c98dfce870b7048aed9d3b2592e70fc912ea04c3bc",
+      "file_bytes": 1391,
+      "definition": {
+        "id": "architecture-replacement-seam",
+        "version": 1,
+        "name": "Replacement seam",
+        "work_style": "architecture",
+        "subject": "Component replacement",
+        "requirement": "Identify the interface that would let one expected external component change without changing domain behavior.",
+        "purpose": "Locate a practical seam rather than adding abstraction everywhere.",
+        "applicability": {
+          "phases": [
+            "planning",
+            "design"
+          ],
+          "artifact_types": [
+            "design-document",
+            "source-code",
+            "api-contract"
+          ],
+          "excluded_artifact_types": [
+            "generated-code",
+            "binary"
+          ],
+          "conditions": "An external technology or provider is expected to vary.",
+          "exceptions": [
+            "Do not add a speculative extension mechanism without an expected substitution."
+          ]
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/WSHOBSON PLUGINS/backend-development/architecture-patterns/SKILL.md",
+              "sha256": "511d917e9bd6fddef53b6156beac1a6420917581ba4b799894ee228d1ad6d32a",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "2. Hexagonal Architecture (Ports and Adapters)"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "architecture-runtime-boundary",
+      "version": 1,
+      "name": "Runtime boundary",
+      "work_style": "architecture",
+      "path": "TRAITS/architecture/architecture-runtime-boundary/TRAIT.md",
+      "sha256": "c0a9b3f7b7209cf262ef28a32b0e75e392cb13a419d94cbc1d33ccb790121bb9",
+      "file_bytes": 1317,
+      "definition": {
+        "id": "architecture-runtime-boundary",
+        "version": 1,
+        "name": "Runtime boundary",
+        "work_style": "architecture",
+        "subject": "Environment-dependent design",
+        "requirement": "Separate deployment assumptions from domain guarantees and name the configuration or adapter that supplies each assumption.",
+        "purpose": "Keep environmental coupling visible to implementers.",
+        "applicability": {
+          "phases": [
+            "planning",
+            "design"
+          ],
+          "artifact_types": [
+            "design-document",
+            "source-code",
+            "api-contract"
+          ],
+          "excluded_artifact_types": [
+            "generated-code",
+            "binary"
+          ],
+          "conditions": "A design depends on host paths, credentials, process layout or deployment topology.",
+          "exceptions": []
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/ORCHESTRATION FRAMEWORK/panel-of-experts/panels/code-refinement.md",
+              "sha256": "11425e41eb3d51920a21444e0a3bb53c26f2ae6cd8d911cd670d05eb5fab82ba",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "Step 3: SOLO — Independent Expert Reviews"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "architecture-version-transition",
+      "version": 1,
+      "name": "Version transition",
+      "work_style": "architecture",
+      "path": "TRAITS/architecture/architecture-version-transition/TRAIT.md",
+      "sha256": "7722aef18ac06d07f90069e0aca66f72a4e1644ef25f6a0e280637c35ff42014",
+      "file_bytes": 1248,
+      "definition": {
+        "id": "architecture-version-transition",
+        "version": 1,
+        "name": "Version transition",
+        "work_style": "architecture",
+        "subject": "API evolution design",
+        "requirement": "Describe how old and new consumers distinguish contract versions and how the transition ends.",
+        "purpose": "Avoid ambiguous coexistence of incompatible contracts.",
+        "applicability": {
+          "phases": [
+            "planning",
+            "design"
+          ],
+          "artifact_types": [
+            "design-document",
+            "source-code",
+            "api-contract"
+          ],
+          "excluded_artifact_types": [
+            "generated-code",
+            "binary"
+          ],
+          "conditions": "A design changes a public contract incompatibly.",
+          "exceptions": []
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/WSHOBSON PLUGINS/backend-development/api-design-principles/SKILL.md",
+              "sha256": "bd5427121552ef148772778c4ac3aa46eab83443e35c513fe1ba7df9560c0656",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "3. API Versioning Strategies"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "debugging-causal-timeline",
+      "version": 1,
+      "name": "Causal timeline",
+      "work_style": "debugging",
+      "path": "TRAITS/debugging/debugging-causal-timeline/TRAIT.md",
+      "sha256": "780664af87455457931b943d639f6108aa6f4c2d1e18a06883abd5c2337c74c6",
+      "file_bytes": 1271,
+      "definition": {
+        "id": "debugging-causal-timeline",
+        "version": 1,
+        "name": "Causal timeline",
+        "work_style": "debugging",
+        "subject": "Cross-component diagnosis",
+        "requirement": "Build a timeline using correlated request or operation identities and distinguish observed order from inferred causality.",
+        "purpose": "Connect relevant events without assuming timestamps alone prove a cause.",
+        "applicability": {
+          "phases": [
+            "debugging"
+          ],
+          "artifact_types": [
+            "diagnostic-report",
+            "source-code",
+            "runtime-trace"
+          ],
+          "excluded_artifact_types": [
+            "binary"
+          ],
+          "conditions": "The failure crosses asynchronous boundaries or multiple components.",
+          "exceptions": []
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/WSHOBSON PLUGINS/observability-monitoring/distributed-tracing/SKILL.md",
+              "sha256": "90c9a40b5ecd36297e85cccfe8181d09453ec26be6a22bcfd21eadcb954bc789",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "Key Components"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "debugging-environment-differential",
+      "version": 1,
+      "name": "Environment differential",
+      "work_style": "debugging",
+      "path": "TRAITS/debugging/debugging-environment-differential/TRAIT.md",
+      "sha256": "0bcf38222fd04451f8012bc7e6a6afe7df163a8042059ec8b9d53f89da2530b4",
+      "file_bytes": 1325,
+      "definition": {
+        "id": "debugging-environment-differential",
+        "version": 1,
+        "name": "Environment differential",
+        "work_style": "debugging",
+        "subject": "Working versus failing comparison",
+        "requirement": "Compare a working and failing case using explicit environment, data and version differences before attributing the failure to one difference.",
+        "purpose": "Expose candidate causes through a controlled comparison.",
+        "applicability": {
+          "phases": [
+            "debugging"
+          ],
+          "artifact_types": [
+            "diagnostic-report",
+            "source-code",
+            "runtime-trace"
+          ],
+          "excluded_artifact_types": [
+            "binary"
+          ],
+          "conditions": "The behavior succeeds in one environment or case and fails in another.",
+          "exceptions": []
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/WSHOBSON PLUGINS/developer-essentials/debugging-strategies/SKILL.md",
+              "sha256": "bd051dcd3fed5c42689e31b4fef662ae2a2f30139ff297759325db9539a94576",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "Technique 2: Differential Debugging"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "debugging-failure-record",
+      "version": 1,
+      "name": "Failure record",
+      "work_style": "debugging",
+      "path": "TRAITS/debugging/debugging-failure-record/TRAIT.md",
+      "sha256": "5ed3da8faac779fd4e9525d41e6f9f8b15d9d79417c6483f99ba8aed0cab9d08",
+      "file_bytes": 1307,
+      "definition": {
+        "id": "debugging-failure-record",
+        "version": 1,
+        "name": "Failure record",
+        "work_style": "debugging",
+        "subject": "Error evidence capture",
+        "requirement": "Preserve the relevant full error code, stack or message and its event context before summarizing the failure.",
+        "purpose": "Keep the diagnostic signal available for later investigation.",
+        "applicability": {
+          "phases": [
+            "debugging"
+          ],
+          "artifact_types": [
+            "diagnostic-report",
+            "source-code",
+            "runtime-trace"
+          ],
+          "excluded_artifact_types": [
+            "binary"
+          ],
+          "conditions": "The runtime emits an error or crash diagnostic.",
+          "exceptions": [
+            "Redact secrets and sensitive payloads according to existing data-handling rules."
+          ]
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/WSHOBSON PLUGINS/developer-essentials/debugging-strategies/SKILL.md",
+              "sha256": "bd051dcd3fed5c42689e31b4fef662ae2a2f30139ff297759325db9539a94576",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "Phase 2: Gather Information"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "debugging-hypothesis-prediction",
+      "version": 1,
+      "name": "Hypothesis prediction",
+      "work_style": "debugging",
+      "path": "TRAITS/debugging/debugging-hypothesis-prediction/TRAIT.md",
+      "sha256": "3c9c35c59dae4960714c61aea34071f2598f98d45726acb657683eccd2d9ea4d",
+      "file_bytes": 1260,
+      "definition": {
+        "id": "debugging-hypothesis-prediction",
+        "version": 1,
+        "name": "Hypothesis prediction",
+        "work_style": "debugging",
+        "subject": "Diagnostic hypothesis",
+        "requirement": "Write the hypothesis and a discriminating observation that would support or reject it before the experiment.",
+        "purpose": "Keep investigation conclusions tied to falsifiable predictions.",
+        "applicability": {
+          "phases": [
+            "debugging"
+          ],
+          "artifact_types": [
+            "diagnostic-report",
+            "source-code",
+            "runtime-trace"
+          ],
+          "excluded_artifact_types": [
+            "binary"
+          ],
+          "conditions": "Several plausible causes explain the current symptom.",
+          "exceptions": []
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/WSHOBSON PLUGINS/developer-essentials/debugging-strategies/SKILL.md",
+              "sha256": "bd051dcd3fed5c42689e31b4fef662ae2a2f30139ff297759325db9539a94576",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "1. The Scientific Method"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "debugging-minimal-reproducer",
+      "version": 1,
+      "name": "Minimal reproducer",
+      "work_style": "debugging",
+      "path": "TRAITS/debugging/debugging-minimal-reproducer/TRAIT.md",
+      "sha256": "1a9c28fa21364d65237abfd3786c125efe93c080d5cbdff2ea05d0bc48a99bc3",
+      "file_bytes": 1246,
+      "definition": {
+        "id": "debugging-minimal-reproducer",
+        "version": 1,
+        "name": "Minimal reproducer",
+        "work_style": "debugging",
+        "subject": "Diagnostic reduction",
+        "requirement": "Reduce a failing case while retaining the same observable failure, and record the smallest retained trigger found.",
+        "purpose": "Separate essential conditions from incidental complexity.",
+        "applicability": {
+          "phases": [
+            "debugging"
+          ],
+          "artifact_types": [
+            "diagnostic-report",
+            "source-code",
+            "runtime-trace"
+          ],
+          "excluded_artifact_types": [
+            "binary"
+          ],
+          "conditions": "A failing case contains substantial unrelated code or data.",
+          "exceptions": []
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/WSHOBSON PLUGINS/developer-essentials/debugging-strategies/SKILL.md",
+              "sha256": "bd051dcd3fed5c42689e31b4fef662ae2a2f30139ff297759325db9539a94576",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "Phase 1: Reproduce"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "debugging-narrow-experiment",
+      "version": 1,
+      "name": "Narrow experiment",
+      "work_style": "debugging",
+      "path": "TRAITS/debugging/debugging-narrow-experiment/TRAIT.md",
+      "sha256": "2ad461259ba7293444d90d16c14c68564fc0832a51145e4ad0f3d9d4ccaf187a",
+      "file_bytes": 1333,
+      "definition": {
+        "id": "debugging-narrow-experiment",
+        "version": 1,
+        "name": "Narrow experiment",
+        "work_style": "debugging",
+        "subject": "Variable isolation",
+        "requirement": "Change one relevant variable or isolated component in an experiment and state what other conditions remain controlled.",
+        "purpose": "Make the result interpretable without mixing independent changes.",
+        "applicability": {
+          "phases": [
+            "debugging"
+          ],
+          "artifact_types": [
+            "diagnostic-report",
+            "source-code",
+            "runtime-trace"
+          ],
+          "excluded_artifact_types": [
+            "binary"
+          ],
+          "conditions": "An experiment is intended to distinguish among candidate causes.",
+          "exceptions": [
+            "Emergency mitigation follows its existing incident authority; this trait does not delay it."
+          ]
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/WSHOBSON PLUGINS/developer-essentials/debugging-strategies/SKILL.md",
+              "sha256": "bd051dcd3fed5c42689e31b4fef662ae2a2f30139ff297759325db9539a94576",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "Phase 4: Test & Verify"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "debugging-regression-interval",
+      "version": 1,
+      "name": "Regression interval",
+      "work_style": "debugging",
+      "path": "TRAITS/debugging/debugging-regression-interval/TRAIT.md",
+      "sha256": "db2c6f92b2132ad56262c1745c31ec84a1d0d4ee99401d6743838fa7061a3a9a",
+      "file_bytes": 1423,
+      "definition": {
+        "id": "debugging-regression-interval",
+        "version": 1,
+        "name": "Regression interval",
+        "work_style": "debugging",
+        "subject": "Change localization",
+        "requirement": "Identify a known working source version and failing source version, then narrow the change interval with reproducible observations.",
+        "purpose": "Locate the introduction of a regression from explicit endpoints.",
+        "applicability": {
+          "phases": [
+            "debugging"
+          ],
+          "artifact_types": [
+            "diagnostic-report",
+            "source-code",
+            "runtime-trace"
+          ],
+          "excluded_artifact_types": [
+            "binary"
+          ],
+          "conditions": "A failure is believed to have been introduced between source versions.",
+          "exceptions": [
+            "Any checkout or history operation must preserve unrelated changes and follow existing Git permissions."
+          ]
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/WSHOBSON PLUGINS/developer-essentials/debugging-strategies/SKILL.md",
+              "sha256": "bd051dcd3fed5c42689e31b4fef662ae2a2f30139ff297759325db9539a94576",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "Technique 1: Binary Search Debugging"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "debugging-reproduction-conditions",
+      "version": 1,
+      "name": "Reproduction conditions",
+      "work_style": "debugging",
+      "path": "TRAITS/debugging/debugging-reproduction-conditions/TRAIT.md",
+      "sha256": "cb8c478a3477d8800c560e39b4b71553460b04d4059251d027f5aeae15b2a3db",
+      "file_bytes": 1230,
+      "definition": {
+        "id": "debugging-reproduction-conditions",
+        "version": 1,
+        "name": "Reproduction conditions",
+        "work_style": "debugging",
+        "subject": "Failure reproducibility",
+        "requirement": "Record the exact action, inputs, environment and observed failure frequency for the reproduction being investigated.",
+        "purpose": "Give experiments a stable starting point.",
+        "applicability": {
+          "phases": [
+            "debugging"
+          ],
+          "artifact_types": [
+            "diagnostic-report",
+            "source-code",
+            "runtime-trace"
+          ],
+          "excluded_artifact_types": [
+            "binary"
+          ],
+          "conditions": "An investigation has a reported failure or intermittent symptom.",
+          "exceptions": []
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/WSHOBSON PLUGINS/developer-essentials/debugging-strategies/SKILL.md",
+              "sha256": "bd051dcd3fed5c42689e31b4fef662ae2a2f30139ff297759325db9539a94576",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "Phase 1: Reproduce"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "debugging-retained-memory",
+      "version": 1,
+      "name": "Retained memory",
+      "work_style": "debugging",
+      "path": "TRAITS/debugging/debugging-retained-memory/TRAIT.md",
+      "sha256": "7bb5b5b65a0e944c6878f61cfdfabe18388b3fef9c703f62620fd077300f1e32",
+      "file_bytes": 1306,
+      "definition": {
+        "id": "debugging-retained-memory",
+        "version": 1,
+        "name": "Retained memory",
+        "work_style": "debugging",
+        "subject": "Memory growth diagnosis",
+        "requirement": "Compare retained allocations across a defined repeated operation and separate persistent retention from temporary allocation peaks.",
+        "purpose": "Avoid calling every high-water mark a leak.",
+        "applicability": {
+          "phases": [
+            "debugging"
+          ],
+          "artifact_types": [
+            "diagnostic-report",
+            "source-code",
+            "runtime-trace"
+          ],
+          "excluded_artifact_types": [
+            "binary"
+          ],
+          "conditions": "The symptom is growing memory use across repeated work.",
+          "exceptions": [
+            "Heap capture can contain sensitive data and follows existing capture permissions."
+          ]
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/WSHOBSON PLUGINS/developer-essentials/debugging-strategies/SKILL.md",
+              "sha256": "bd051dcd3fed5c42689e31b4fef662ae2a2f30139ff297759325db9539a94576",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "Technique 4: Memory Leak Detection"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "debugging-schedule-race",
+      "version": 1,
+      "name": "Schedule race",
+      "work_style": "debugging",
+      "path": "TRAITS/debugging/debugging-schedule-race/TRAIT.md",
+      "sha256": "528da29c8010cf15607f59d22044585887f322cffbdb9b3b6e83379f2798109b",
+      "file_bytes": 1281,
+      "definition": {
+        "id": "debugging-schedule-race",
+        "version": 1,
+        "name": "Schedule race",
+        "work_style": "debugging",
+        "subject": "Intermittent failure investigation",
+        "requirement": "Record the relevant state transitions and operation ordering, then vary scheduling in a controlled reproduction of an intermittent failure.",
+        "purpose": "Make timing-sensitive defects reproducible enough to diagnose.",
+        "applicability": {
+          "phases": [
+            "debugging"
+          ],
+          "artifact_types": [
+            "diagnostic-report",
+            "source-code",
+            "runtime-trace"
+          ],
+          "excluded_artifact_types": [
+            "binary"
+          ],
+          "conditions": "A symptom varies with timing or concurrent access.",
+          "exceptions": []
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/WSHOBSON PLUGINS/developer-essentials/debugging-strategies/SKILL.md",
+              "sha256": "bd051dcd3fed5c42689e31b4fef662ae2a2f30139ff297759325db9539a94576",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "Pattern 1: Intermittent Bugs"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "documentation-canonical-link-map",
+      "version": 1,
+      "name": "Canonical link map",
+      "work_style": "documentation",
+      "path": "TRAITS/documentation/documentation-canonical-link-map/TRAIT.md",
+      "sha256": "f4e8f2e59c3ad180da73a211efb018b349420fc865fec051ab0a29e511319317",
+      "file_bytes": 1254,
+      "definition": {
+        "id": "documentation-canonical-link-map",
+        "version": 1,
+        "name": "Canonical link map",
+        "work_style": "documentation",
+        "subject": "Documentation navigation",
+        "requirement": "Point readers to a canonical document for a topic and record renamed or superseded paths when reorganizing links.",
+        "purpose": "Keep document reorganization navigable and traceable.",
+        "applicability": {
+          "phases": [
+            "documentation"
+          ],
+          "artifact_types": [
+            "documentation",
+            "api-reference",
+            "guide"
+          ],
+          "excluded_artifact_types": [
+            "generated-code",
+            "binary"
+          ],
+          "conditions": "Documentation moves, merges or supersedes an existing topic.",
+          "exceptions": []
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/GENERAL CODING WORKFLOWS/docs-architect/SKILL.md",
+              "sha256": "a5c4840ffdc76d08badf4e0e121c3df6d781c9e1fc64f8323b5a5d10631649d8",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "2. Documentation Wiring (Following Overhaul)"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "documentation-code-aligned-reference",
+      "version": 1,
+      "name": "Code-aligned reference",
+      "work_style": "documentation",
+      "path": "TRAITS/documentation/documentation-code-aligned-reference/TRAIT.md",
+      "sha256": "f9fea7729000da37959f075fc1b8f4a805a0d8e1b6e5812d02750b5f13399306",
+      "file_bytes": 1353,
+      "definition": {
+        "id": "documentation-code-aligned-reference",
+        "version": 1,
+        "name": "Code-aligned reference",
+        "work_style": "documentation",
+        "subject": "Reference accuracy",
+        "requirement": "Tie documented names, paths and configuration keys to the current implementation and identify the version the reference describes.",
+        "purpose": "Prevent stale names from becoming apparently current instructions.",
+        "applicability": {
+          "phases": [
+            "documentation"
+          ],
+          "artifact_types": [
+            "documentation",
+            "api-reference",
+            "guide"
+          ],
+          "excluded_artifact_types": [
+            "generated-code",
+            "binary"
+          ],
+          "conditions": "Documentation makes factual claims about implemented interfaces or files.",
+          "exceptions": []
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/ORCHESTRATION FRAMEWORK/panel-of-experts/panels/documentation-quality.md",
+              "sha256": "9f2a3548261c217fc9d7b162ec907b4246185533dd248a2012738ded065a8530",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "Step 3: SOLO — Independent Expert Reviews"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "documentation-error-remediation",
+      "version": 1,
+      "name": "Error remediation",
+      "work_style": "documentation",
+      "path": "TRAITS/documentation/documentation-error-remediation/TRAIT.md",
+      "sha256": "701235335442a8f4ffa822feb1044bc9096b9852e97f34a77bb86ef3de12ea66",
+      "file_bytes": 1297,
+      "definition": {
+        "id": "documentation-error-remediation",
+        "version": 1,
+        "name": "Error remediation",
+        "work_style": "documentation",
+        "subject": "Failure documentation",
+        "requirement": "Document a relevant error's meaning, triggering condition and the consumer action that can resolve or handle it.",
+        "purpose": "Turn error reference text into usable recovery guidance.",
+        "applicability": {
+          "phases": [
+            "documentation"
+          ],
+          "artifact_types": [
+            "documentation",
+            "api-reference",
+            "guide"
+          ],
+          "excluded_artifact_types": [
+            "generated-code",
+            "binary"
+          ],
+          "conditions": "An interface exposes stable errors that a consumer may encounter.",
+          "exceptions": []
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/ORCHESTRATION FRAMEWORK/panel-of-experts/panels/documentation-quality.md",
+              "sha256": "9f2a3548261c217fc9d7b162ec907b4246185533dd248a2012738ded065a8530",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "Step 3: SOLO — Independent Expert Reviews"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "documentation-example-boundary",
+      "version": 1,
+      "name": "Example boundary",
+      "work_style": "documentation",
+      "path": "TRAITS/documentation/documentation-example-boundary/TRAIT.md",
+      "sha256": "07e357c9d7b9ed4772804c9de022d627179631500f67491808d6d78264b1abe2",
+      "file_bytes": 1405,
+      "definition": {
+        "id": "documentation-example-boundary",
+        "version": 1,
+        "name": "Example boundary",
+        "work_style": "documentation",
+        "subject": "Example fidelity",
+        "requirement": "Label placeholders, required inputs and environment assumptions in an example, and state the outcome it is intended to demonstrate.",
+        "purpose": "Prevent a short example from implying unverified or universal behavior.",
+        "applicability": {
+          "phases": [
+            "documentation"
+          ],
+          "artifact_types": [
+            "documentation",
+            "api-reference",
+            "guide"
+          ],
+          "excluded_artifact_types": [
+            "generated-code",
+            "binary"
+          ],
+          "conditions": "A document provides a runnable-looking example or sample output.",
+          "exceptions": [
+            "Example inclusion is not evidence that the example was executed."
+          ]
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/ORCHESTRATION FRAMEWORK/panel-of-experts/panels/documentation-quality.md",
+              "sha256": "9f2a3548261c217fc9d7b162ec907b4246185533dd248a2012738ded065a8530",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "Step 3: SOLO — Independent Expert Reviews"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "documentation-flow-narrative",
+      "version": 1,
+      "name": "Flow narrative",
+      "work_style": "documentation",
+      "path": "TRAITS/documentation/documentation-flow-narrative/TRAIT.md",
+      "sha256": "2131a173ee5a5263924725766ae90396fd97ffaacd308ec2a6a9dca58924c05e",
+      "file_bytes": 1288,
+      "definition": {
+        "id": "documentation-flow-narrative",
+        "version": 1,
+        "name": "Flow narrative",
+        "work_style": "documentation",
+        "subject": "System explanation",
+        "requirement": "Explain how one representative input moves through named components to its output, including the state or data transformed at each step.",
+        "purpose": "Make architecture descriptions follow an understandable operation.",
+        "applicability": {
+          "phases": [
+            "documentation"
+          ],
+          "artifact_types": [
+            "documentation",
+            "api-reference",
+            "guide"
+          ],
+          "excluded_artifact_types": [
+            "generated-code",
+            "binary"
+          ],
+          "conditions": "Documentation explains a multi-component workflow or service.",
+          "exceptions": []
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/GENERAL CODING WORKFLOWS/docs-architect/SKILL.md",
+              "sha256": "a5c4840ffdc76d08badf4e0e121c3df6d781c9e1fc64f8323b5a5d10631649d8",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "1. Documentation Overhaul Project"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "documentation-parameter-observability",
+      "version": 1,
+      "name": "Parameter observability",
+      "work_style": "documentation",
+      "path": "TRAITS/documentation/documentation-parameter-observability/TRAIT.md",
+      "sha256": "096d617408547644c1db66ca29ef68645eff9ef894aa12c45662a34d7b2cbfbc",
+      "file_bytes": 1332,
+      "definition": {
+        "id": "documentation-parameter-observability",
+        "version": 1,
+        "name": "Parameter observability",
+        "work_style": "documentation",
+        "subject": "API parameter documentation",
+        "requirement": "Describe each non-obvious parameter's accepted form, default and effect on the observable response or side effect.",
+        "purpose": "Make a consumer able to use the contract without reading source.",
+        "applicability": {
+          "phases": [
+            "documentation"
+          ],
+          "artifact_types": [
+            "documentation",
+            "api-reference",
+            "guide"
+          ],
+          "excluded_artifact_types": [
+            "generated-code",
+            "binary"
+          ],
+          "conditions": "An API reference documents non-obvious or conditional parameters.",
+          "exceptions": []
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/ORCHESTRATION FRAMEWORK/panel-of-experts/panels/documentation-quality.md",
+              "sha256": "9f2a3548261c217fc9d7b162ec907b4246185533dd248a2012738ded065a8530",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "Step 3: SOLO — Independent Expert Reviews"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "documentation-prerequisite-chain",
+      "version": 1,
+      "name": "Prerequisite chain",
+      "work_style": "documentation",
+      "path": "TRAITS/documentation/documentation-prerequisite-chain/TRAIT.md",
+      "sha256": "f3925788a558fb910d5a7addd408b1a24d10bd8e56bb97042a4c7cdac9c78ac1",
+      "file_bytes": 1380,
+      "definition": {
+        "id": "documentation-prerequisite-chain",
+        "version": 1,
+        "name": "Prerequisite chain",
+        "work_style": "documentation",
+        "subject": "Setup instructions",
+        "requirement": "State the prerequisites and ordered setup steps needed for the documented result, including the observable completion signal.",
+        "purpose": "Let a new reader follow a setup sequence without guessing missing steps.",
+        "applicability": {
+          "phases": [
+            "documentation"
+          ],
+          "artifact_types": [
+            "documentation",
+            "api-reference",
+            "guide"
+          ],
+          "excluded_artifact_types": [
+            "generated-code",
+            "binary"
+          ],
+          "conditions": "A guide documents initial installation, setup or onboarding.",
+          "exceptions": [
+            "Documenting a command does not authorize executing or installing it."
+          ]
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/GENERAL CODING WORKFLOWS/docs-architect/SKILL.md",
+              "sha256": "a5c4840ffdc76d08badf4e0e121c3df6d781c9e1fc64f8323b5a5d10631649d8",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "1. Documentation Overhaul Project"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "documentation-progressive-disclosure",
+      "version": 1,
+      "name": "Progressive disclosure",
+      "work_style": "documentation",
+      "path": "TRAITS/documentation/documentation-progressive-disclosure/TRAIT.md",
+      "sha256": "6fc693d117772473c1dae1b274c397a535acb803a75ef2c1efb9378777c2f19c",
+      "file_bytes": 1325,
+      "definition": {
+        "id": "documentation-progressive-disclosure",
+        "version": 1,
+        "name": "Progressive disclosure",
+        "work_style": "documentation",
+        "subject": "Information order",
+        "requirement": "Present basic usage before advanced variations and link complete reference details from the first place they become relevant.",
+        "purpose": "Keep a useful path for new readers while retaining full detail.",
+        "applicability": {
+          "phases": [
+            "documentation"
+          ],
+          "artifact_types": [
+            "documentation",
+            "api-reference",
+            "guide"
+          ],
+          "excluded_artifact_types": [
+            "generated-code",
+            "binary"
+          ],
+          "conditions": "A document contains both introductory and advanced material.",
+          "exceptions": []
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/ORCHESTRATION FRAMEWORK/panel-of-experts/panels/documentation-quality.md",
+              "sha256": "9f2a3548261c217fc9d7b162ec907b4246185533dd248a2012738ded065a8530",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "Step 3: SOLO — Independent Expert Reviews"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "documentation-reader-task",
+      "version": 1,
+      "name": "Reader task",
+      "work_style": "documentation",
+      "path": "TRAITS/documentation/documentation-reader-task/TRAIT.md",
+      "sha256": "603cf98b3ac8ce1d6e07950069505a1716ae5c70723b36ce8e3fb01cbf65b5cb",
+      "file_bytes": 1215,
+      "definition": {
+        "id": "documentation-reader-task",
+        "version": 1,
+        "name": "Reader task",
+        "work_style": "documentation",
+        "subject": "Documentation purpose",
+        "requirement": "Open a guide with the reader's concrete task and expected result before introducing implementation detail.",
+        "purpose": "Make the documentation's value and intended audience apparent.",
+        "applicability": {
+          "phases": [
+            "documentation"
+          ],
+          "artifact_types": [
+            "documentation",
+            "api-reference",
+            "guide"
+          ],
+          "excluded_artifact_types": [
+            "generated-code",
+            "binary"
+          ],
+          "conditions": "A task-oriented guide or overview is being authored.",
+          "exceptions": []
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/GENERAL CODING WORKFLOWS/docs-architect/SKILL.md",
+              "sha256": "a5c4840ffdc76d08badf4e0e121c3df6d781c9e1fc64f8323b5a5d10631649d8",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "1. Documentation Overhaul Project"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "documentation-terminology-map",
+      "version": 1,
+      "name": "Terminology map",
+      "work_style": "documentation",
+      "path": "TRAITS/documentation/documentation-terminology-map/TRAIT.md",
+      "sha256": "7c960dc0c6c5ca2aeb44e31b505ba9974f74c6425507e2225ec79144754c999a",
+      "file_bytes": 1265,
+      "definition": {
+        "id": "documentation-terminology-map",
+        "version": 1,
+        "name": "Terminology map",
+        "work_style": "documentation",
+        "subject": "Consistent wording",
+        "requirement": "Use one documented term per concept and explicitly map aliases when existing interfaces use different words.",
+        "purpose": "Reduce ambiguity across guides and reference pages.",
+        "applicability": {
+          "phases": [
+            "documentation"
+          ],
+          "artifact_types": [
+            "documentation",
+            "api-reference",
+            "guide"
+          ],
+          "excluded_artifact_types": [
+            "generated-code",
+            "binary"
+          ],
+          "conditions": "Several documents describe the same concepts with varying terminology.",
+          "exceptions": []
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/ORCHESTRATION FRAMEWORK/panel-of-experts/panels/documentation-quality.md",
+              "sha256": "9f2a3548261c217fc9d7b162ec907b4246185533dd248a2012738ded065a8530",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "Step 3: SOLO — Independent Expert Reviews"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "efficiency-cache-freshness",
+      "version": 1,
+      "name": "Cache freshness",
+      "work_style": "efficiency",
+      "path": "TRAITS/efficiency/efficiency-cache-freshness/TRAIT.md",
+      "sha256": "7ce62f907c479603a9ac8b8c13f0e32acfe245f0f7165adf3ac103056ce9caa5",
+      "file_bytes": 1322,
+      "definition": {
+        "id": "efficiency-cache-freshness",
+        "version": 1,
+        "name": "Cache freshness",
+        "work_style": "efficiency",
+        "subject": "Repeated metadata computation",
+        "requirement": "Define the freshness key, invalidation rule and cache-miss behavior when caching repeated metadata or computed results.",
+        "purpose": "Make saved work consistent with current source and configuration.",
+        "applicability": {
+          "phases": [
+            "planning",
+            "implementation",
+            "optimization"
+          ],
+          "artifact_types": [
+            "source-code",
+            "workflow",
+            "performance-report"
+          ],
+          "excluded_artifact_types": [
+            "generated-code",
+            "binary"
+          ],
+          "conditions": "A proposed optimization caches values that can become stale.",
+          "exceptions": []
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/EVOKORE EXTENSIONS/v3-mcp-optimization/SKILL.md",
+              "sha256": "b37d953a9e2465ff52ceb642021334c436f11da600ba5c08a41ca91c730515ff",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "2. 3-Tier Cache (L1 in-memory, L2 filesystem, L3 remote registry)"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "efficiency-comparable-baseline",
+      "version": 1,
+      "name": "Comparable baseline",
+      "work_style": "efficiency",
+      "path": "TRAITS/efficiency/efficiency-comparable-baseline/TRAIT.md",
+      "sha256": "647eba80ccb39f18c5c60142c3a88bb1a76d6886999266d9e8c8627c4ccb9efc",
+      "file_bytes": 1275,
+      "definition": {
+        "id": "efficiency-comparable-baseline",
+        "version": 1,
+        "name": "Comparable baseline",
+        "work_style": "efficiency",
+        "subject": "Performance comparison",
+        "requirement": "Compare before and after measurements using the same workload, environment and measured quantity, and record material differences.",
+        "purpose": "Make reported gains interpretable.",
+        "applicability": {
+          "phases": [
+            "planning",
+            "implementation",
+            "optimization"
+          ],
+          "artifact_types": [
+            "source-code",
+            "workflow",
+            "performance-report"
+          ],
+          "excluded_artifact_types": [
+            "generated-code",
+            "binary"
+          ],
+          "conditions": "A report attributes a performance change to an implementation.",
+          "exceptions": []
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/WSHOBSON PLUGINS/python-development/python-performance-optimization/SKILL.md",
+              "sha256": "84c9d00a347461c9da84a9cf2478f13dc990f2487bfdfcc811786de9e3353418",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "2. Performance Metrics"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "efficiency-context-pressure",
+      "version": 1,
+      "name": "Context pressure",
+      "work_style": "efficiency",
+      "path": "TRAITS/efficiency/efficiency-context-pressure/TRAIT.md",
+      "sha256": "90acb0c10f9db48d9dad98ca0571e6285043b70d949dc20d8c70d1af7439e5ff",
+      "file_bytes": 1412,
+      "definition": {
+        "id": "efficiency-context-pressure",
+        "version": 1,
+        "name": "Context pressure",
+        "work_style": "efficiency",
+        "subject": "Context planning",
+        "requirement": "Use measured context occupancy and growth to choose a smaller relevant briefing or checkpoint before a major new work unit.",
+        "purpose": "Manage finite context while preserving information needed for correctness.",
+        "applicability": {
+          "phases": [
+            "planning",
+            "implementation",
+            "optimization"
+          ],
+          "artifact_types": [
+            "source-code",
+            "workflow",
+            "performance-report"
+          ],
+          "excluded_artifact_types": [
+            "generated-code",
+            "binary"
+          ],
+          "conditions": "A workflow plans additional work in a session nearing its context limit.",
+          "exceptions": [
+            "Do not compress required panel depth, source evidence or task constraints to meet a budget."
+          ]
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/ORCHESTRATION FRAMEWORK/commands/context-budget/SKILL.md",
+              "sha256": "b427483512071ba05fb9ac8c283fa1f38893514adbb7cc4a5c896c22734f1fee",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "Metrics"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "efficiency-feedback-path",
+      "version": 1,
+      "name": "Feedback path",
+      "work_style": "efficiency",
+      "path": "TRAITS/efficiency/efficiency-feedback-path/TRAIT.md",
+      "sha256": "70a8bfa13608162498f7e05c1c9b04fd1688ff0858856288f42912a350f940f5",
+      "file_bytes": 1376,
+      "definition": {
+        "id": "efficiency-feedback-path",
+        "version": 1,
+        "name": "Feedback path",
+        "work_style": "efficiency",
+        "subject": "Test pipeline efficiency",
+        "requirement": "Identify the longest measured feedback step and optimize its setup or scheduling while retaining the behavioral coverage it supplies.",
+        "purpose": "Shorten feedback using observed pipeline work.",
+        "applicability": {
+          "phases": [
+            "planning",
+            "implementation",
+            "optimization"
+          ],
+          "artifact_types": [
+            "source-code",
+            "workflow",
+            "performance-report"
+          ],
+          "excluded_artifact_types": [
+            "generated-code",
+            "binary"
+          ],
+          "conditions": "A test or verification pipeline is being optimized.",
+          "exceptions": [
+            "Required slow checks are not removed or treated as passed to improve reported speed."
+          ]
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "persona-derived",
+          "references": [
+            {
+              "path": "SKILLS/ORCHESTRATION FRAMEWORK/panel-of-experts/expert-roster.md",
+              "sha256": "39515cd7209bde854d9974ed00450342557533838517a874d0b13f918d3834de",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "Jun Watanabe — Test Automation Lead"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "efficiency-independent-batch",
+      "version": 1,
+      "name": "Independent batch",
+      "work_style": "efficiency",
+      "path": "TRAITS/efficiency/efficiency-independent-batch/TRAIT.md",
+      "sha256": "e5b7d43fb5b8adbb6fea1d61388ba8befc9fe669e70c23adb97cfb80a329eed7",
+      "file_bytes": 1406,
+      "definition": {
+        "id": "efficiency-independent-batch",
+        "version": 1,
+        "name": "Independent batch",
+        "work_style": "efficiency",
+        "subject": "Transport overhead",
+        "requirement": "Batch or pipeline operations only after establishing that they have no ordering dependency and the receiving protocol supports the chosen form.",
+        "purpose": "Reduce round trips without changing operation semantics.",
+        "applicability": {
+          "phases": [
+            "planning",
+            "implementation",
+            "optimization"
+          ],
+          "artifact_types": [
+            "source-code",
+            "workflow",
+            "performance-report"
+          ],
+          "excluded_artifact_types": [
+            "generated-code",
+            "binary"
+          ],
+          "conditions": "Several compatible independent operations target the same transport.",
+          "exceptions": [
+            "Mutations, approvals and dependent calls retain their required sequence and permission checks."
+          ]
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/EVOKORE EXTENSIONS/v3-mcp-optimization/SKILL.md",
+              "sha256": "b37d953a9e2465ff52ceb642021334c436f11da600ba5c08a41ca91c730515ff",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "3. Batch Request Compression"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "efficiency-lazy-parse-boundary",
+      "version": 1,
+      "name": "Lazy parse boundary",
+      "work_style": "efficiency",
+      "path": "TRAITS/efficiency/efficiency-lazy-parse-boundary/TRAIT.md",
+      "sha256": "eda8fbeec047043ec2ebeb2a3a5e924a727346ea8167a63adf387aa69f7c86e9",
+      "file_bytes": 1412,
+      "definition": {
+        "id": "efficiency-lazy-parse-boundary",
+        "version": 1,
+        "name": "Lazy parse boundary",
+        "work_style": "efficiency",
+        "subject": "Deferred deserialization",
+        "requirement": "Defer parsing a large optional payload only when the first-use path and required validation remain explicit.",
+        "purpose": "Avoid paying parse cost for unused data without hiding validation failures.",
+        "applicability": {
+          "phases": [
+            "planning",
+            "implementation",
+            "optimization"
+          ],
+          "artifact_types": [
+            "source-code",
+            "workflow",
+            "performance-report"
+          ],
+          "excluded_artifact_types": [
+            "generated-code",
+            "binary"
+          ],
+          "conditions": "Profiling shows parsing unused schemas or metadata is material.",
+          "exceptions": [
+            "Do not defer validation that the existing registration contract requires."
+          ]
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/EVOKORE EXTENSIONS/v3-mcp-optimization/SKILL.md",
+              "sha256": "b37d953a9e2465ff52ceb642021334c436f11da600ba5c08a41ca91c730515ff",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "5. Lazy Deserialization of Tool Schemas"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "efficiency-local-resource-meter",
+      "version": 1,
+      "name": "Local resource meter",
+      "work_style": "efficiency",
+      "path": "TRAITS/efficiency/efficiency-local-resource-meter/TRAIT.md",
+      "sha256": "4ddbb10e69eec89e546aabedcaa475c81f21bc98c5f205973132aa83337f0739",
+      "file_bytes": 1441,
+      "definition": {
+        "id": "efficiency-local-resource-meter",
+        "version": 1,
+        "name": "Local resource meter",
+        "work_style": "efficiency",
+        "subject": "Self-hosted resource reporting",
+        "requirement": "Use occupancy, memory and context metrics for a local model workload, and distinguish profile-derived pricing from actual spend.",
+        "purpose": "Report the resource limiting local execution instead of invented monetary savings.",
+        "applicability": {
+          "phases": [
+            "planning",
+            "implementation",
+            "optimization"
+          ],
+          "artifact_types": [
+            "source-code",
+            "workflow",
+            "performance-report"
+          ],
+          "excluded_artifact_types": [
+            "generated-code",
+            "binary"
+          ],
+          "conditions": "An efficiency report describes a self-hosted model workload.",
+          "exceptions": [
+            "Host and provider routing authority remain unchanged."
+          ]
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/SELF-HOSTED OPS/zero-cost-metering/SKILL.md",
+              "sha256": "aa7064a555e6d51c5cb8c5a23eff212c3a4681c8568fae68a14ec2c68c5b6c83",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "EVOKORE analytics under a local profile"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "efficiency-lookup-index",
+      "version": 1,
+      "name": "Lookup index",
+      "work_style": "efficiency",
+      "path": "TRAITS/efficiency/efficiency-lookup-index/TRAIT.md",
+      "sha256": "2124601874c11d41e4ac5cf7b4cc0d1229a4be3d495f10eeeb46556e6edc2c7e",
+      "file_bytes": 1363,
+      "definition": {
+        "id": "efficiency-lookup-index",
+        "version": 1,
+        "name": "Lookup index",
+        "work_style": "efficiency",
+        "subject": "Repeated keyed lookup",
+        "requirement": "Consider a maintained index when profiling shows repeated linear keyed lookup is material, including registration and invalidation cost.",
+        "purpose": "Trade scan work for an explicit index where it pays off.",
+        "applicability": {
+          "phases": [
+            "planning",
+            "implementation",
+            "optimization"
+          ],
+          "artifact_types": [
+            "source-code",
+            "workflow",
+            "performance-report"
+          ],
+          "excluded_artifact_types": [
+            "generated-code",
+            "binary"
+          ],
+          "conditions": "A hot path repeatedly finds objects by a stable key.",
+          "exceptions": [
+            "Do not claim the source's example speedups as measurements of this workload."
+          ]
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/EVOKORE EXTENSIONS/v3-mcp-optimization/SKILL.md",
+              "sha256": "b37d953a9e2465ff52ceb642021334c436f11da600ba5c08a41ca91c730515ff",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "1. O(1) Hash-Map Tool Lookup"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "efficiency-partial-boot-isolation",
+      "version": 1,
+      "name": "Partial boot isolation",
+      "work_style": "efficiency",
+      "path": "TRAITS/efficiency/efficiency-partial-boot-isolation/TRAIT.md",
+      "sha256": "99b1a07e1f37175096dce085be0883140a3e3d411e369654830d18ac60197321",
+      "file_bytes": 1473,
+      "definition": {
+        "id": "efficiency-partial-boot-isolation",
+        "version": 1,
+        "name": "Partial boot isolation",
+        "work_style": "efficiency",
+        "subject": "Independent startup work",
+        "requirement": "Overlap independent startup operations while retaining each outcome and allowing the documented healthy subset to proceed.",
+        "purpose": "Reduce serialized startup delay without concealing a failed component.",
+        "applicability": {
+          "phases": [
+            "planning",
+            "implementation",
+            "optimization"
+          ],
+          "artifact_types": [
+            "source-code",
+            "workflow",
+            "performance-report"
+          ],
+          "excluded_artifact_types": [
+            "generated-code",
+            "binary"
+          ],
+          "conditions": "Startup work contains independent components with supported partial availability.",
+          "exceptions": [
+            "Required startup dependencies and readiness checks retain their existing ordering."
+          ]
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/EVOKORE EXTENSIONS/v3-mcp-optimization/SKILL.md",
+              "sha256": "b37d953a9e2465ff52ceb642021334c436f11da600ba5c08a41ca91c730515ff",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "6. Parallel Child Server Boot with `Promise.allSettled`"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "efficiency-profile-bottleneck",
+      "version": 1,
+      "name": "Profile bottleneck",
+      "work_style": "efficiency",
+      "path": "TRAITS/efficiency/efficiency-profile-bottleneck/TRAIT.md",
+      "sha256": "99c6147c3b6209d64d51ca3fc548cd0c01a36c5ff8cb327a926ddc667c691be4",
+      "file_bytes": 1215,
+      "definition": {
+        "id": "efficiency-profile-bottleneck",
+        "version": 1,
+        "name": "Profile bottleneck",
+        "work_style": "efficiency",
+        "subject": "Optimization target",
+        "requirement": "Identify the measured bottleneck and its relevant workload before selecting a performance change.",
+        "purpose": "Spend optimization effort on the limiting path.",
+        "applicability": {
+          "phases": [
+            "planning",
+            "implementation",
+            "optimization"
+          ],
+          "artifact_types": [
+            "source-code",
+            "workflow",
+            "performance-report"
+          ],
+          "excluded_artifact_types": [
+            "generated-code",
+            "binary"
+          ],
+          "conditions": "A change is proposed primarily to improve runtime performance.",
+          "exceptions": []
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/EVOKORE EXTENSIONS/v3-mcp-optimization/SKILL.md",
+              "sha256": "b37d953a9e2465ff52ceb642021334c436f11da600ba5c08a41ca91c730515ff",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "Trigger"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "evidence-claim-command",
+      "version": 1,
+      "name": "Claim command",
+      "work_style": "evidence",
+      "path": "TRAITS/evidence/evidence-claim-command/TRAIT.md",
+      "sha256": "46fd1821fcd97bcab173a9d8f01319d35e224123fbac251cb83bf0659b1eaa5f",
+      "file_bytes": 1262,
+      "definition": {
+        "id": "evidence-claim-command",
+        "version": 1,
+        "name": "Claim command",
+        "work_style": "evidence",
+        "subject": "Verification traceability",
+        "requirement": "Associate a verification claim with the exact command or observation that produced it and the result that supports the claim.",
+        "purpose": "Make evidence reproducible and relevant to the asserted behavior.",
+        "applicability": {
+          "phases": [
+            "verification",
+            "review"
+          ],
+          "artifact_types": [
+            "evidence-record",
+            "assessment",
+            "verification-report"
+          ],
+          "excluded_artifact_types": [
+            "binary"
+          ],
+          "conditions": "A report claims a check or observed behavior succeeded or failed.",
+          "exceptions": []
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/ORCHESTRATION FRAMEWORK/handoff-protocol/EVIDENCE_CAPTURE.md",
+              "sha256": "3db87a65e4a1ef30dd39121c474b3f1d881cf2110bc6b760bfb06ad9491718e1",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "Commands Run"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "evidence-decision-conditions",
+      "version": 1,
+      "name": "Decision conditions",
+      "work_style": "evidence",
+      "path": "TRAITS/evidence/evidence-decision-conditions/TRAIT.md",
+      "sha256": "66508cfe30e9d5ab240e10bed890df62de2532fd1ea7379d096ab6a136446a3a",
+      "file_bytes": 1362,
+      "definition": {
+        "id": "evidence-decision-conditions",
+        "version": 1,
+        "name": "Decision conditions",
+        "work_style": "evidence",
+        "subject": "Evidence for signoff",
+        "requirement": "Keep decision conditions and pending prerequisites alongside any reported reviewer decision, and identify the authorized decision source.",
+        "purpose": "Preserve the scope and authority of an actual signoff.",
+        "applicability": {
+          "phases": [
+            "verification",
+            "review"
+          ],
+          "artifact_types": [
+            "evidence-record",
+            "assessment",
+            "verification-report"
+          ],
+          "excluded_artifact_types": [
+            "binary"
+          ],
+          "conditions": "A report references an approval or reviewer decision.",
+          "exceptions": [
+            "Trait selection, self-assessment, repeated findings and inconclusive checks never grant approval."
+          ]
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/ORCHESTRATION FRAMEWORK/handoff-protocol/REVIEW_CAPTURE.md",
+              "sha256": "e3a5dca7acea499a751cfe16ff0e9e360f9e74a4b4b8fe79b5919c8cf4a77fdd",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "Final Signoff"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "evidence-evidence-locator",
+      "version": 1,
+      "name": "Evidence locator",
+      "work_style": "evidence",
+      "path": "TRAITS/evidence/evidence-evidence-locator/TRAIT.md",
+      "sha256": "aabdfba7af86fded070ecee7e76ddabee170bd41e4aee21c69b8916b8e33b2d0",
+      "file_bytes": 1229,
+      "definition": {
+        "id": "evidence-evidence-locator",
+        "version": 1,
+        "name": "Evidence locator",
+        "work_style": "evidence",
+        "subject": "Artifact references",
+        "requirement": "Provide a durable artifact reference with enough identity to locate the exact log, capture or report behind a claim.",
+        "purpose": "Let an independent reader inspect the supporting record.",
+        "applicability": {
+          "phases": [
+            "verification",
+            "review"
+          ],
+          "artifact_types": [
+            "evidence-record",
+            "assessment",
+            "verification-report"
+          ],
+          "excluded_artifact_types": [
+            "binary"
+          ],
+          "conditions": "An assessment relies on a separately stored evidence artifact.",
+          "exceptions": []
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/ORCHESTRATION FRAMEWORK/handoff-protocol/EVIDENCE_CAPTURE.md",
+              "sha256": "3db87a65e4a1ef30dd39121c474b3f1d881cf2110bc6b760bfb06ad9491718e1",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "Artifacts"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "evidence-failure-preservation",
+      "version": 1,
+      "name": "Failure preservation",
+      "work_style": "evidence",
+      "path": "TRAITS/evidence/evidence-failure-preservation/TRAIT.md",
+      "sha256": "4971dadfb983879be16e96831b4047a24aac31fa4e2d1cd7c9346c32635ef28a",
+      "file_bytes": 1240,
+      "definition": {
+        "id": "evidence-failure-preservation",
+        "version": 1,
+        "name": "Failure preservation",
+        "work_style": "evidence",
+        "subject": "Evidence history",
+        "requirement": "Keep the failing attempt and its source identity when recording a later corrected attempt, and explain the change between them.",
+        "purpose": "Preserve the diagnostic and acceptance history.",
+        "applicability": {
+          "phases": [
+            "verification",
+            "review"
+          ],
+          "artifact_types": [
+            "evidence-record",
+            "assessment",
+            "verification-report"
+          ],
+          "excluded_artifact_types": [
+            "binary"
+          ],
+          "conditions": "A failed check is rerun after a correction.",
+          "exceptions": []
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/ORCHESTRATION FRAMEWORK/handoff-protocol/EVIDENCE_CAPTURE.md",
+              "sha256": "3db87a65e4a1ef30dd39121c474b3f1d881cf2110bc6b760bfb06ad9491718e1",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "Full Output (if applicable)"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "evidence-measurement-definition",
+      "version": 1,
+      "name": "Measurement definition",
+      "work_style": "evidence",
+      "path": "TRAITS/evidence/evidence-measurement-definition/TRAIT.md",
+      "sha256": "2b2649c13f63d2664d1296b96b9c68f3d493a3c4a5b42e023c307ed3685e9777",
+      "file_bytes": 1351,
+      "definition": {
+        "id": "evidence-measurement-definition",
+        "version": 1,
+        "name": "Measurement definition",
+        "work_style": "evidence",
+        "subject": "Measurement semantics",
+        "requirement": "Name the measured quantity, unit and collection method, and label estimates separately from observed measurements.",
+        "purpose": "Prevent metrics with different meanings from being combined.",
+        "applicability": {
+          "phases": [
+            "verification",
+            "review"
+          ],
+          "artifact_types": [
+            "evidence-record",
+            "assessment",
+            "verification-report"
+          ],
+          "excluded_artifact_types": [
+            "binary"
+          ],
+          "conditions": "A report presents token, cost, latency, resource or context metrics.",
+          "exceptions": [
+            "Profile-specific pricing or estimates are not provider billing or quota evidence."
+          ]
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/SELF-HOSTED OPS/zero-cost-metering/SKILL.md",
+              "sha256": "aa7064a555e6d51c5cb8c5a23eff212c3a4681c8568fae68a14ec2c68c5b6c83",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "What to meter instead of USD"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "evidence-observation-limit",
+      "version": 1,
+      "name": "Observation limit",
+      "work_style": "evidence",
+      "path": "TRAITS/evidence/evidence-observation-limit/TRAIT.md",
+      "sha256": "98009047169a99125e43cbfa4b3a2d1512d9bd3e24e3549c9bd64e77263b0cbb",
+      "file_bytes": 1231,
+      "definition": {
+        "id": "evidence-observation-limit",
+        "version": 1,
+        "name": "Observation limit",
+        "work_style": "evidence",
+        "subject": "Claim boundaries",
+        "requirement": "State the observed environment and the material unobserved behavior that limits a conclusion.",
+        "purpose": "Keep local or partial evidence from implying broader acceptance.",
+        "applicability": {
+          "phases": [
+            "verification",
+            "review"
+          ],
+          "artifact_types": [
+            "evidence-record",
+            "assessment",
+            "verification-report"
+          ],
+          "excluded_artifact_types": [
+            "binary"
+          ],
+          "conditions": "Evidence covers only a subset of platforms, consumers or runtime paths.",
+          "exceptions": []
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/ORCHESTRATION FRAMEWORK/handoff-protocol/EVIDENCE_CAPTURE.md",
+              "sha256": "3db87a65e4a1ef30dd39121c474b3f1d881cf2110bc6b760bfb06ad9491718e1",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "Secondary Verification"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "evidence-outcome-counts",
+      "version": 1,
+      "name": "Outcome counts",
+      "work_style": "evidence",
+      "path": "TRAITS/evidence/evidence-outcome-counts/TRAIT.md",
+      "sha256": "cc95106f81207f035886fa7751e1f79b09cfa471e7858f5cc553367703f4a4cc",
+      "file_bytes": 1291,
+      "definition": {
+        "id": "evidence-outcome-counts",
+        "version": 1,
+        "name": "Outcome counts",
+        "work_style": "evidence",
+        "subject": "Test result accounting",
+        "requirement": "Record pass, fail and skipped counts with the suite identity and outcome instead of reporting only a successful exit.",
+        "purpose": "Expose incomplete or empty execution in test evidence.",
+        "applicability": {
+          "phases": [
+            "verification",
+            "review"
+          ],
+          "artifact_types": [
+            "evidence-record",
+            "assessment",
+            "verification-report"
+          ],
+          "excluded_artifact_types": [
+            "binary"
+          ],
+          "conditions": "A verification report summarizes test execution.",
+          "exceptions": [
+            "A zero-test or skipped suite does not establish the omitted behavior."
+          ]
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/ORCHESTRATION FRAMEWORK/handoff-protocol/EVIDENCE_CAPTURE.md",
+              "sha256": "3db87a65e4a1ef30dd39121c474b3f1d881cf2110bc6b760bfb06ad9491718e1",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "Test Results"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "evidence-primary-versus-supporting",
+      "version": 1,
+      "name": "Primary versus supporting",
+      "work_style": "evidence",
+      "path": "TRAITS/evidence/evidence-primary-versus-supporting/TRAIT.md",
+      "sha256": "589422e82a932389af34f40b645c2cdb6e9fe533ddcade5546f9851f61c1dc10",
+      "file_bytes": 1340,
+      "definition": {
+        "id": "evidence-primary-versus-supporting",
+        "version": 1,
+        "name": "Primary versus supporting",
+        "work_style": "evidence",
+        "subject": "Evidence relevance",
+        "requirement": "Distinguish direct evidence of an acceptance condition from supporting checks and explain what each result establishes.",
+        "purpose": "Keep a successful ancillary check from standing in for the behavior under review.",
+        "applicability": {
+          "phases": [
+            "verification",
+            "review"
+          ],
+          "artifact_types": [
+            "evidence-record",
+            "assessment",
+            "verification-report"
+          ],
+          "excluded_artifact_types": [
+            "binary"
+          ],
+          "conditions": "A report combines behavioral checks, type checks or lint results.",
+          "exceptions": []
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/ORCHESTRATION FRAMEWORK/handoff-protocol/EVIDENCE_CAPTURE.md",
+              "sha256": "3db87a65e4a1ef30dd39121c474b3f1d881cf2110bc6b760bfb06ad9491718e1",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "Primary Verification"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "evidence-review-disposition",
+      "version": 1,
+      "name": "Review disposition",
+      "work_style": "evidence",
+      "path": "TRAITS/evidence/evidence-review-disposition/TRAIT.md",
+      "sha256": "6a944b6f65ab1ef777c451e6b9a2c724ebc8ee4bd792949f547dc00575aa4427",
+      "file_bytes": 1361,
+      "definition": {
+        "id": "evidence-review-disposition",
+        "version": 1,
+        "name": "Review disposition",
+        "work_style": "evidence",
+        "subject": "Finding accounting",
+        "requirement": "Record each required finding's disposition and evidence reference while leaving unresolved findings explicitly unresolved.",
+        "purpose": "Keep remediation accounting separate from a blanket positive summary.",
+        "applicability": {
+          "phases": [
+            "verification",
+            "review"
+          ],
+          "artifact_types": [
+            "evidence-record",
+            "assessment",
+            "verification-report"
+          ],
+          "excluded_artifact_types": [
+            "binary"
+          ],
+          "conditions": "An assessment summarizes review findings and follow-up work.",
+          "exceptions": [
+            "An advisory assessment cannot mint independent review signoff or official BHK review events."
+          ]
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/ORCHESTRATION FRAMEWORK/handoff-protocol/REVIEW_CAPTURE.md",
+              "sha256": "e3a5dca7acea499a751cfe16ff0e9e360f9e74a4b4b8fe79b5919c8cf4a77fdd",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "Resolution"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "evidence-source-attempt",
+      "version": 1,
+      "name": "Source attempt",
+      "work_style": "evidence",
+      "path": "TRAITS/evidence/evidence-source-attempt/TRAIT.md",
+      "sha256": "e8eabee78e98d2f84bce681b63c88f18b22cbcce7d154c537d6b2c6948a8a3f3",
+      "file_bytes": 1229,
+      "definition": {
+        "id": "evidence-source-attempt",
+        "version": 1,
+        "name": "Source attempt",
+        "work_style": "evidence",
+        "subject": "Evidence identity",
+        "requirement": "Attach the source revision, relevant local changes and attempt identity to a result so later changes cannot silently inherit it.",
+        "purpose": "Keep results tied to the candidate actually observed.",
+        "applicability": {
+          "phases": [
+            "verification",
+            "review"
+          ],
+          "artifact_types": [
+            "evidence-record",
+            "assessment",
+            "verification-report"
+          ],
+          "excluded_artifact_types": [
+            "binary"
+          ],
+          "conditions": "Evidence is recorded for work that may change before review or release.",
+          "exceptions": []
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/ORCHESTRATION FRAMEWORK/handoff-protocol/EVIDENCE_CAPTURE.md",
+              "sha256": "3db87a65e4a1ef30dd39121c474b3f1d881cf2110bc6b760bfb06ad9491718e1",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "Task"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "handoff-artifact-custody",
+      "version": 1,
+      "name": "Artifact custody",
+      "work_style": "handoff",
+      "path": "TRAITS/handoff/handoff-artifact-custody/TRAIT.md",
+      "sha256": "db21e77663e073f02295b6fc7b525a798777ef786cab9189307ae2f92843d3c8",
+      "file_bytes": 1193,
+      "definition": {
+        "id": "handoff-artifact-custody",
+        "version": 1,
+        "name": "Artifact custody",
+        "work_style": "handoff",
+        "subject": "Output locations",
+        "requirement": "List durable paths or references for important outputs and distinguish temporary diagnostics from deliverables.",
+        "purpose": "Keep the successor from depending on an unlocated artifact.",
+        "applicability": {
+          "phases": [
+            "handoff"
+          ],
+          "artifact_types": [
+            "handoff",
+            "checkpoint",
+            "session-report"
+          ],
+          "excluded_artifact_types": [
+            "binary"
+          ],
+          "conditions": "Work produced reports, logs, captures or generated outputs.",
+          "exceptions": []
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/ORCHESTRATION FRAMEWORK/handoff-protocol/SESSION_WRAP.md",
+              "sha256": "6fe4c61dea2af9eb6c537d43ea4f41c6ee00979219cc7905f709127ae8dfa56e",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "Files Touched"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "handoff-completed-versus-pending",
+      "version": 1,
+      "name": "Completed versus pending",
+      "work_style": "handoff",
+      "path": "TRAITS/handoff/handoff-completed-versus-pending/TRAIT.md",
+      "sha256": "53cf8d0f38e682b9bd3b1847c18a4bea0826700b5188c5adb6052761bef1aebe",
+      "file_bytes": 1193,
+      "definition": {
+        "id": "handoff-completed-versus-pending",
+        "version": 1,
+        "name": "Completed versus pending",
+        "work_style": "handoff",
+        "subject": "Progress accounting",
+        "requirement": "Separate completed outputs from in-progress work and unstarted tasks with evidence links for completed claims.",
+        "purpose": "Keep work status from being inferred from narrative tone.",
+        "applicability": {
+          "phases": [
+            "handoff"
+          ],
+          "artifact_types": [
+            "handoff",
+            "checkpoint",
+            "session-report"
+          ],
+          "excluded_artifact_types": [
+            "binary"
+          ],
+          "conditions": "A session report describes more than one work item or phase.",
+          "exceptions": []
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/ORCHESTRATION FRAMEWORK/handoff-protocol/SKILL.md",
+              "sha256": "444bee0c30547219fe23ae5f07542871cdc585ba59c16f29f0cd49325db9f3c9",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "Overview"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "handoff-decision-rationale",
+      "version": 1,
+      "name": "Decision rationale",
+      "work_style": "handoff",
+      "path": "TRAITS/handoff/handoff-decision-rationale/TRAIT.md",
+      "sha256": "49d1b747002b7625082e5b839327daf02bef54e5bbeb2c616480483975dec56d",
+      "file_bytes": 1164,
+      "definition": {
+        "id": "handoff-decision-rationale",
+        "version": 1,
+        "name": "Decision rationale",
+        "work_style": "handoff",
+        "subject": "Handoff decisions",
+        "requirement": "Carry forward consequential decisions with their reason and the source or discussion that established them.",
+        "purpose": "Avoid reopening resolved choices without context.",
+        "applicability": {
+          "phases": [
+            "handoff"
+          ],
+          "artifact_types": [
+            "handoff",
+            "checkpoint",
+            "session-report"
+          ],
+          "excluded_artifact_types": [
+            "binary"
+          ],
+          "conditions": "The session made a decision that constrains remaining work.",
+          "exceptions": []
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/ORCHESTRATION FRAMEWORK/handoff-protocol/SESSION_WRAP.md",
+              "sha256": "6fe4c61dea2af9eb6c537d43ea4f41c6ee00979219cc7905f709127ae8dfa56e",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "Decisions"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "handoff-first-resume-action",
+      "version": 1,
+      "name": "First resume action",
+      "work_style": "handoff",
+      "path": "TRAITS/handoff/handoff-first-resume-action/TRAIT.md",
+      "sha256": "8261fd9765ff521e05e522e4ed5d5af8d4ed980dad2fa199721d5d06eaa88700",
+      "file_bytes": 1183,
+      "definition": {
+        "id": "handoff-first-resume-action",
+        "version": 1,
+        "name": "First resume action",
+        "work_style": "handoff",
+        "subject": "Continuation instructions",
+        "requirement": "State the first concrete resume action and its prerequisites, separating it from later optional work.",
+        "purpose": "Reduce ambiguity at the start of the next session.",
+        "applicability": {
+          "phases": [
+            "handoff"
+          ],
+          "artifact_types": [
+            "handoff",
+            "checkpoint",
+            "session-report"
+          ],
+          "excluded_artifact_types": [
+            "binary"
+          ],
+          "conditions": "A handoff leaves work incomplete or verification deferred.",
+          "exceptions": []
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/ORCHESTRATION FRAMEWORK/handoff-protocol/SESSION_WRAP.md",
+              "sha256": "6fe4c61dea2af9eb6c537d43ea4f41c6ee00979219cc7905f709127ae8dfa56e",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "Next Steps"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "handoff-owner-transfer",
+      "version": 1,
+      "name": "Owner transfer",
+      "work_style": "handoff",
+      "path": "TRAITS/handoff/handoff-owner-transfer/TRAIT.md",
+      "sha256": "c0bee77e65fd8f364702defcc7cd00ebd83bc947356b3b4bf1e8fb2aa6b8dfba",
+      "file_bytes": 1146,
+      "definition": {
+        "id": "handoff-owner-transfer",
+        "version": 1,
+        "name": "Owner transfer",
+        "work_style": "handoff",
+        "subject": "Continuation ownership",
+        "requirement": "Name the current owner and the expected next owner or unassigned state for each remaining responsibility.",
+        "purpose": "Make continuation responsibility explicit.",
+        "applicability": {
+          "phases": [
+            "handoff"
+          ],
+          "artifact_types": [
+            "handoff",
+            "checkpoint",
+            "session-report"
+          ],
+          "excluded_artifact_types": [
+            "binary"
+          ],
+          "conditions": "Remaining work spans multiple people or agents.",
+          "exceptions": []
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/ORCHESTRATION FRAMEWORK/handoff-protocol/STATUS.md",
+              "sha256": "f82e79035eeb41cd7aa64de2060c450c0135d99828dbb46f76673aebcc3fef66",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "Handoff Ownership"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "handoff-review-state",
+      "version": 1,
+      "name": "Review state",
+      "work_style": "handoff",
+      "path": "TRAITS/handoff/handoff-review-state/TRAIT.md",
+      "sha256": "ca39b54833cab0b957805294bdb33551e3d05a242ec0413f25b93e1eeaa24920",
+      "file_bytes": 1252,
+      "definition": {
+        "id": "handoff-review-state",
+        "version": 1,
+        "name": "Review state",
+        "work_style": "handoff",
+        "subject": "Handoff review continuity",
+        "requirement": "Record the reviewer outcome and unresolved required fixes, preserving pending review as pending.",
+        "purpose": "Keep a successor from treating an incomplete review as signoff.",
+        "applicability": {
+          "phases": [
+            "handoff"
+          ],
+          "artifact_types": [
+            "handoff",
+            "checkpoint",
+            "session-report"
+          ],
+          "excluded_artifact_types": [
+            "binary"
+          ],
+          "conditions": "Work has a requested, completed or required review.",
+          "exceptions": [
+            "Existing independent review and Gate L requirements remain mandatory."
+          ]
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/ORCHESTRATION FRAMEWORK/handoff-protocol/SESSION_WRAP.md",
+              "sha256": "6fe4c61dea2af9eb6c537d43ea4f41c6ee00979219cc7905f709127ae8dfa56e",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "Review Handoff Summary"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "handoff-runtime-assumptions",
+      "version": 1,
+      "name": "Runtime assumptions",
+      "work_style": "handoff",
+      "path": "TRAITS/handoff/handoff-runtime-assumptions/TRAIT.md",
+      "sha256": "6071bd7b9dcfea1b9a014435347bf003d21541d1e2491f60b43443faee7a29e8",
+      "file_bytes": 1283,
+      "definition": {
+        "id": "handoff-runtime-assumptions",
+        "version": 1,
+        "name": "Runtime assumptions",
+        "work_style": "handoff",
+        "subject": "Resume environment",
+        "requirement": "Record the runtime and configuration assumptions required by the next action without embedding secret values.",
+        "purpose": "Expose environment dependencies before resumption.",
+        "applicability": {
+          "phases": [
+            "handoff"
+          ],
+          "artifact_types": [
+            "handoff",
+            "checkpoint",
+            "session-report"
+          ],
+          "excluded_artifact_types": [
+            "binary"
+          ],
+          "conditions": "The next action depends on a local runtime or nondefault configuration.",
+          "exceptions": [
+            "Secrets remain in approved secret storage and are referenced by name only."
+          ]
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/ORCHESTRATION FRAMEWORK/handoff-protocol/STATUS.md",
+              "sha256": "f82e79035eeb41cd7aa64de2060c450c0135d99828dbb46f76673aebcc3fef66",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "Runtime Assumptions Checklist"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "handoff-source-anchor",
+      "version": 1,
+      "name": "Source anchor",
+      "work_style": "handoff",
+      "path": "TRAITS/handoff/handoff-source-anchor/TRAIT.md",
+      "sha256": "2492f4880d0762f0911c32b2cf15930c3908932a4b7f0ea2277de7fdcabe1ace",
+      "file_bytes": 1166,
+      "definition": {
+        "id": "handoff-source-anchor",
+        "version": 1,
+        "name": "Source anchor",
+        "work_style": "handoff",
+        "subject": "Resume identity",
+        "requirement": "Identify the exact checkout, source revision and relevant uncommitted changes that the handoff describes.",
+        "purpose": "Let a successor locate the same source state before continuing.",
+        "applicability": {
+          "phases": [
+            "handoff"
+          ],
+          "artifact_types": [
+            "handoff",
+            "checkpoint",
+            "session-report"
+          ],
+          "excluded_artifact_types": [
+            "binary"
+          ],
+          "conditions": "Work is handed to another session or owner.",
+          "exceptions": []
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/ORCHESTRATION FRAMEWORK/commands/session-checkpoint/SKILL.md",
+              "sha256": "8dca9a72501359500151e83ee2557c72aef0237b99f92e71cf28eab435f25601",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "Output"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "handoff-unresolved-blocker",
+      "version": 1,
+      "name": "Unresolved blocker",
+      "work_style": "handoff",
+      "path": "TRAITS/handoff/handoff-unresolved-blocker/TRAIT.md",
+      "sha256": "b5d158e0080617cb79e981e5b7a9a96275638e63d9d695865a96e15ed3e11106",
+      "file_bytes": 1177,
+      "definition": {
+        "id": "handoff-unresolved-blocker",
+        "version": 1,
+        "name": "Unresolved blocker",
+        "work_style": "handoff",
+        "subject": "Handoff blockers",
+        "requirement": "Describe each unresolved blocker with the missing evidence or dependency and the action needed to clear it.",
+        "purpose": "Make blocking state actionable for the next owner.",
+        "applicability": {
+          "phases": [
+            "handoff"
+          ],
+          "artifact_types": [
+            "handoff",
+            "checkpoint",
+            "session-report"
+          ],
+          "excluded_artifact_types": [
+            "binary"
+          ],
+          "conditions": "A handoff includes an incomplete requirement or failed check.",
+          "exceptions": []
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/ORCHESTRATION FRAMEWORK/handoff-protocol/SESSION_WRAP.md",
+              "sha256": "6fe4c61dea2af9eb6c537d43ea4f41c6ee00979219cc7905f709127ae8dfa56e",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "Risks / Issues"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "handoff-verification-boundary",
+      "version": 1,
+      "name": "Verification boundary",
+      "work_style": "handoff",
+      "path": "TRAITS/handoff/handoff-verification-boundary/TRAIT.md",
+      "sha256": "c5671bc8483c1d87e49f5ec1261bd4077d0cc488031d6c977b54465e8658f92d",
+      "file_bytes": 1261,
+      "definition": {
+        "id": "handoff-verification-boundary",
+        "version": 1,
+        "name": "Verification boundary",
+        "work_style": "handoff",
+        "subject": "Handoff validation claims",
+        "requirement": "Describe which source and environment each verification result covers and name the verification that remains unperformed.",
+        "purpose": "Keep a source checkpoint from implying runtime acceptance.",
+        "applicability": {
+          "phases": [
+            "handoff"
+          ],
+          "artifact_types": [
+            "handoff",
+            "checkpoint",
+            "session-report"
+          ],
+          "excluded_artifact_types": [
+            "binary"
+          ],
+          "conditions": "A handoff includes validation results or deferred validation.",
+          "exceptions": []
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/ORCHESTRATION FRAMEWORK/handoff-protocol/SESSION_WRAP.md",
+              "sha256": "6fe4c61dea2af9eb6c537d43ea4f41c6ee00979219cc7905f709127ae8dfa56e",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "Verification Evidence Example"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "implementation-boundary-adapter",
+      "version": 1,
+      "name": "Boundary adapter",
+      "work_style": "implementation",
+      "path": "TRAITS/implementation/implementation-boundary-adapter/TRAIT.md",
+      "sha256": "09358d59f30fa979373e0dda1470f62d47cbe2e2bd486357d0228cbdd4661d38",
+      "file_bytes": 1256,
+      "definition": {
+        "id": "implementation-boundary-adapter",
+        "version": 1,
+        "name": "Boundary adapter",
+        "work_style": "implementation",
+        "subject": "External data conversion",
+        "requirement": "Convert external representations at a named adapter boundary and pass domain-shaped values inward.",
+        "purpose": "Keep transport details out of business decisions.",
+        "applicability": {
+          "phases": [
+            "implementation"
+          ],
+          "artifact_types": [
+            "source-code",
+            "configuration"
+          ],
+          "excluded_artifact_types": [
+            "generated-code",
+            "binary"
+          ],
+          "conditions": "The change reads data from an external API, file format, database driver or process.",
+          "exceptions": []
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/WSHOBSON PLUGINS/backend-development/architecture-patterns/SKILL.md",
+              "sha256": "511d917e9bd6fddef53b6156beac1a6420917581ba4b799894ee228d1ad6d32a",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "2. Hexagonal Architecture (Ports and Adapters)"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "implementation-collection-bound",
+      "version": 1,
+      "name": "Collection bound",
+      "work_style": "implementation",
+      "path": "TRAITS/implementation/implementation-collection-bound/TRAIT.md",
+      "sha256": "89ffdee803f7c370831b2dc43e3371766c0fb562bb91d25257e8f4b965645109",
+      "file_bytes": 1338,
+      "definition": {
+        "id": "implementation-collection-bound",
+        "version": 1,
+        "name": "Collection bound",
+        "work_style": "implementation",
+        "subject": "Collection API shape",
+        "requirement": "Expose an explicit page or limit for a collection that can grow without a fixed small bound, including how callers request subsequent results.",
+        "purpose": "Make growth behavior clear in the API contract.",
+        "applicability": {
+          "phases": [
+            "implementation"
+          ],
+          "artifact_types": [
+            "source-code",
+            "configuration"
+          ],
+          "excluded_artifact_types": [
+            "generated-code",
+            "binary"
+          ],
+          "conditions": "A collection API can return data that grows with users or history.",
+          "exceptions": [
+            "A contractually fixed small collection may remain unpaginated; state the bound."
+          ]
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/WSHOBSON PLUGINS/backend-development/api-design-principles/SKILL.md",
+              "sha256": "bd5427121552ef148772778c4ac3aa46eab83443e35c513fe1ba7df9560c0656",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "Pattern 2: Pagination and Filtering"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "implementation-degraded-result-label",
+      "version": 1,
+      "name": "Degraded result label",
+      "work_style": "implementation",
+      "path": "TRAITS/implementation/implementation-degraded-result-label/TRAIT.md",
+      "sha256": "ea51ae8b219b04203be94abb00ec337b52b8da15abbcfacb3565da459874faca",
+      "file_bytes": 1363,
+      "definition": {
+        "id": "implementation-degraded-result-label",
+        "version": 1,
+        "name": "Degraded result label",
+        "work_style": "implementation",
+        "subject": "Fallback semantics",
+        "requirement": "Label fallback output with its reduced freshness or capability and preserve the primary failure for diagnosis.",
+        "purpose": "Make graceful degradation explicit to consumers.",
+        "applicability": {
+          "phases": [
+            "implementation"
+          ],
+          "artifact_types": [
+            "source-code",
+            "configuration"
+          ],
+          "excluded_artifact_types": [
+            "generated-code",
+            "binary"
+          ],
+          "conditions": "An implementation substitutes cached, default or reduced functionality after a failure.",
+          "exceptions": [
+            "Do not introduce fallback where the existing contract requires a hard failure."
+          ]
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/WSHOBSON PLUGINS/developer-essentials/error-handling-patterns/SKILL.md",
+              "sha256": "b3b8d5eb9ad76cd65f6ceb7efa19be83d213b1e97bd039f4180d634cf43a6b92",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "Pattern 3: Graceful Degradation"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "implementation-domain-invariant",
+      "version": 1,
+      "name": "Domain invariant",
+      "work_style": "implementation",
+      "path": "TRAITS/implementation/implementation-domain-invariant/TRAIT.md",
+      "sha256": "54af95fe543d3397327de3bab537bb3527d1964aa9469c55f33807954ad31898",
+      "file_bytes": 1232,
+      "definition": {
+        "id": "implementation-domain-invariant",
+        "version": 1,
+        "name": "Domain invariant",
+        "work_style": "implementation",
+        "subject": "Business validation",
+        "requirement": "Place a business invariant beside the domain operation that can violate it and return a distinguishable rejection.",
+        "purpose": "Make invalid domain transitions visible to callers.",
+        "applicability": {
+          "phases": [
+            "implementation"
+          ],
+          "artifact_types": [
+            "source-code",
+            "configuration"
+          ],
+          "excluded_artifact_types": [
+            "generated-code",
+            "binary"
+          ],
+          "conditions": "The implementation adds or changes a domain state transition.",
+          "exceptions": []
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/WSHOBSON PLUGINS/backend-development/architecture-patterns/SKILL.md",
+              "sha256": "511d917e9bd6fddef53b6156beac1a6420917581ba4b799894ee228d1ad6d32a",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "Implementation Example"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "implementation-expected-error-result",
+      "version": 1,
+      "name": "Expected error result",
+      "work_style": "implementation",
+      "path": "TRAITS/implementation/implementation-expected-error-result/TRAIT.md",
+      "sha256": "07b9c21932bed4a61fbb709f8755be5b17d1271838433dc2046547b5d1ef389a",
+      "file_bytes": 1292,
+      "definition": {
+        "id": "implementation-expected-error-result",
+        "version": 1,
+        "name": "Expected error result",
+        "work_style": "implementation",
+        "subject": "Expected failure representation",
+        "requirement": "Represent expected validation or missing-data failures with a documented result or typed error that callers can handle explicitly.",
+        "purpose": "Avoid disguising expected failure as successful data.",
+        "applicability": {
+          "phases": [
+            "implementation"
+          ],
+          "artifact_types": [
+            "source-code",
+            "configuration"
+          ],
+          "excluded_artifact_types": [
+            "generated-code",
+            "binary"
+          ],
+          "conditions": "The operation has expected invalid-input or missing-record outcomes.",
+          "exceptions": []
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/WSHOBSON PLUGINS/developer-essentials/error-handling-patterns/SKILL.md",
+              "sha256": "b3b8d5eb9ad76cd65f6ceb7efa19be83d213b1e97bd039f4180d634cf43a6b92",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "1. Error Handling Philosophies"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "implementation-explicit-domain-names",
+      "version": 1,
+      "name": "Explicit domain names",
+      "work_style": "implementation",
+      "path": "TRAITS/implementation/implementation-explicit-domain-names/TRAIT.md",
+      "sha256": "d51f636c464d2baae850821488384fdc0765094dd99ac39603b97aa46cfa0bfc",
+      "file_bytes": 1266,
+      "definition": {
+        "id": "implementation-explicit-domain-names",
+        "version": 1,
+        "name": "Explicit domain names",
+        "work_style": "implementation",
+        "subject": "Naming clarity",
+        "requirement": "Name values and operations for the domain concept and observable action rather than their incidental storage representation.",
+        "purpose": "Reduce the amount of author context needed to read code.",
+        "applicability": {
+          "phases": [
+            "implementation"
+          ],
+          "artifact_types": [
+            "source-code",
+            "configuration"
+          ],
+          "excluded_artifact_types": [
+            "generated-code",
+            "binary"
+          ],
+          "conditions": "New or substantially changed names represent domain concepts.",
+          "exceptions": []
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "persona-derived",
+          "references": [
+            {
+              "path": "SKILLS/ORCHESTRATION FRAMEWORK/panel-of-experts/expert-roster.md",
+              "sha256": "39515cd7209bde854d9974ed00450342557533838517a874d0b13f918d3834de",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "Margaret Chen — Principal Software Engineer"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "implementation-independent-validation-errors",
+      "version": 1,
+      "name": "Independent validation errors",
+      "work_style": "implementation",
+      "path": "TRAITS/implementation/implementation-independent-validation-errors/TRAIT.md",
+      "sha256": "092eb7922c12d3815dbed00d5026ddc9aa08b067cd2e9e5f10f969071871aab5",
+      "file_bytes": 1324,
+      "definition": {
+        "id": "implementation-independent-validation-errors",
+        "version": 1,
+        "name": "Independent validation errors",
+        "work_style": "implementation",
+        "subject": "Batch input feedback",
+        "requirement": "Collect independent field validation errors in a structured result while stopping checks that depend on invalid earlier values.",
+        "purpose": "Let callers correct independent input mistakes in one pass.",
+        "applicability": {
+          "phases": [
+            "implementation"
+          ],
+          "artifact_types": [
+            "source-code",
+            "configuration"
+          ],
+          "excluded_artifact_types": [
+            "generated-code",
+            "binary"
+          ],
+          "conditions": "Several unrelated fields can be validated without performing side effects.",
+          "exceptions": []
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/WSHOBSON PLUGINS/developer-essentials/error-handling-patterns/SKILL.md",
+              "sha256": "b3b8d5eb9ad76cd65f6ceb7efa19be83d213b1e97bd039f4180d634cf43a6b92",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "Pattern 2: Error Aggregation"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "implementation-operation-semantics",
+      "version": 1,
+      "name": "Operation semantics",
+      "work_style": "implementation",
+      "path": "TRAITS/implementation/implementation-operation-semantics/TRAIT.md",
+      "sha256": "e0c19e928e74f5dbe740495936bd025b05230d3f369504408d2ced38e922202e",
+      "file_bytes": 1334,
+      "definition": {
+        "id": "implementation-operation-semantics",
+        "version": 1,
+        "name": "Operation semantics",
+        "work_style": "implementation",
+        "subject": "API operation intent",
+        "requirement": "Choose operation names and read/write behavior that match the existing protocol contract, and describe any intentional deviation.",
+        "purpose": "Make callers able to predict observable effects.",
+        "applicability": {
+          "phases": [
+            "implementation"
+          ],
+          "artifact_types": [
+            "source-code",
+            "configuration"
+          ],
+          "excluded_artifact_types": [
+            "generated-code",
+            "binary"
+          ],
+          "conditions": "The change adds or modifies an API operation.",
+          "exceptions": [
+            "Preserve an established incompatible API until a separately scoped migration is authorized."
+          ]
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/WSHOBSON PLUGINS/backend-development/api-design-principles/SKILL.md",
+              "sha256": "bd5427121552ef148772778c4ac3aa46eab83443e35c513fe1ba7df9560c0656",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "1. RESTful Design Principles"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "implementation-resource-lifetime",
+      "version": 1,
+      "name": "Resource lifetime",
+      "work_style": "implementation",
+      "path": "TRAITS/implementation/implementation-resource-lifetime/TRAIT.md",
+      "sha256": "6daaa48612549a714a5588f7ad053eb1c4118981bd056577ad28fc7a6f844b19",
+      "file_bytes": 1217,
+      "definition": {
+        "id": "implementation-resource-lifetime",
+        "version": 1,
+        "name": "Resource lifetime",
+        "work_style": "implementation",
+        "subject": "Resource ownership",
+        "requirement": "Name the owner of each acquired resource and close or release it on both success and failure paths.",
+        "purpose": "Keep resource lifetime legible beside acquisition.",
+        "applicability": {
+          "phases": [
+            "implementation"
+          ],
+          "artifact_types": [
+            "source-code",
+            "configuration"
+          ],
+          "excluded_artifact_types": [
+            "generated-code",
+            "binary"
+          ],
+          "conditions": "The changed code opens a connection, handle, stream or lock.",
+          "exceptions": []
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/WSHOBSON PLUGINS/developer-essentials/error-handling-patterns/SKILL.md",
+              "sha256": "b3b8d5eb9ad76cd65f6ceb7efa19be83d213b1e97bd039f4180d634cf43a6b92",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "Python Error Handling"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "implementation-single-state-transition",
+      "version": 1,
+      "name": "Single state transition",
+      "work_style": "implementation",
+      "path": "TRAITS/implementation/implementation-single-state-transition/TRAIT.md",
+      "sha256": "23c873f8713c728e17889d674802e05edbf545f7653a3721db60de6f667cdc18",
+      "file_bytes": 1255,
+      "definition": {
+        "id": "implementation-single-state-transition",
+        "version": 1,
+        "name": "Single state transition",
+        "work_style": "implementation",
+        "subject": "Mutation cohesion",
+        "requirement": "Keep one logical state transition in one named operation and make its preconditions and resulting state visible together.",
+        "purpose": "Allow state changes to be understood as a unit.",
+        "applicability": {
+          "phases": [
+            "implementation"
+          ],
+          "artifact_types": [
+            "source-code",
+            "configuration"
+          ],
+          "excluded_artifact_types": [
+            "generated-code",
+            "binary"
+          ],
+          "conditions": "The change mutates related fields that form one logical transition.",
+          "exceptions": []
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/WSHOBSON PLUGINS/backend-development/architecture-patterns/SKILL.md",
+              "sha256": "511d917e9bd6fddef53b6156beac1a6420917581ba4b799894ee228d1ad6d32a",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "3. Domain-Driven Design (DDD)"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "orchestration-concern-specific-review",
+      "version": 1,
+      "name": "Concern-specific review",
+      "work_style": "orchestration",
+      "path": "TRAITS/orchestration/orchestration-concern-specific-review/TRAIT.md",
+      "sha256": "44dcef2241ff19a1e69b6968bc6f29f4dbdeb894db8fd897db59e4b7408f8d54",
+      "file_bytes": 1415,
+      "definition": {
+        "id": "orchestration-concern-specific-review",
+        "version": 1,
+        "name": "Concern-specific review",
+        "work_style": "orchestration",
+        "subject": "Review task decomposition",
+        "requirement": "Give each parallel review responsibility a distinct concern and common source target while retaining required independent analysis.",
+        "purpose": "Reduce duplicated review effort without compressing expertise.",
+        "applicability": {
+          "phases": [
+            "planning",
+            "orchestration"
+          ],
+          "artifact_types": [
+            "work-item",
+            "dispatch-plan",
+            "workflow"
+          ],
+          "excluded_artifact_types": [
+            "binary"
+          ],
+          "conditions": "A permitted review plan uses multiple review responsibilities.",
+          "exceptions": [
+            "Traits never replace required panel questions, debate, depth, quorum or independent reviewers."
+          ]
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/WSHOBSON PLUGINS/agent-teams/task-coordination-strategies/SKILL.md",
+              "sha256": "a08663a95986930421cc96bf38a379a167720faa8e03ff896c78b8f35b5a1307",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "By Concern"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "orchestration-critical-path",
+      "version": 1,
+      "name": "Critical path",
+      "work_style": "orchestration",
+      "path": "TRAITS/orchestration/orchestration-critical-path/TRAIT.md",
+      "sha256": "fca50702e9be83986a2b6064108e10b1ebb44ccb37ed7a166948b5ef5b64e735",
+      "file_bytes": 1230,
+      "definition": {
+        "id": "orchestration-critical-path",
+        "version": 1,
+        "name": "Critical path",
+        "work_style": "orchestration",
+        "subject": "Coordination priorities",
+        "requirement": "Identify the longest blocking chain and the next unresolved item on it when allocating attention.",
+        "purpose": "Direct coordination effort toward the work limiting completion.",
+        "applicability": {
+          "phases": [
+            "planning",
+            "orchestration"
+          ],
+          "artifact_types": [
+            "work-item",
+            "dispatch-plan",
+            "workflow"
+          ],
+          "excluded_artifact_types": [
+            "binary"
+          ],
+          "conditions": "A task graph has multiple chains or blocked integration work.",
+          "exceptions": []
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/WSHOBSON PLUGINS/agent-teams/task-coordination-strategies/SKILL.md",
+              "sha256": "a08663a95986930421cc96bf38a379a167720faa8e03ff896c78b8f35b5a1307",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "Principles"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "orchestration-dependency-edge",
+      "version": 1,
+      "name": "Dependency edge",
+      "work_style": "orchestration",
+      "path": "TRAITS/orchestration/orchestration-dependency-edge/TRAIT.md",
+      "sha256": "5e865ee1f49b9d391dccc72b641a535804b85185216e0ef953ea4a98421e633d",
+      "file_bytes": 1233,
+      "definition": {
+        "id": "orchestration-dependency-edge",
+        "version": 1,
+        "name": "Dependency edge",
+        "work_style": "orchestration",
+        "subject": "Task graph correctness",
+        "requirement": "Add a dependency edge only when the successor needs a concrete predecessor output, and name that output.",
+        "purpose": "Keep parallel work unblocked where there is no real dependency.",
+        "applicability": {
+          "phases": [
+            "planning",
+            "orchestration"
+          ],
+          "artifact_types": [
+            "work-item",
+            "dispatch-plan",
+            "workflow"
+          ],
+          "excluded_artifact_types": [
+            "binary"
+          ],
+          "conditions": "A workflow defines ordering between tasks.",
+          "exceptions": []
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/WSHOBSON PLUGINS/agent-teams/task-coordination-strategies/SKILL.md",
+              "sha256": "a08663a95986930421cc96bf38a379a167720faa8e03ff896c78b8f35b5a1307",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "Principles"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "orchestration-file-ownership",
+      "version": 1,
+      "name": "File ownership",
+      "work_style": "orchestration",
+      "path": "TRAITS/orchestration/orchestration-file-ownership/TRAIT.md",
+      "sha256": "5060e106a1acfccd1624af5d0b1d05e39ce57685ce2eceb69a568e4513af006b",
+      "file_bytes": 1255,
+      "definition": {
+        "id": "orchestration-file-ownership",
+        "version": 1,
+        "name": "File ownership",
+        "work_style": "orchestration",
+        "subject": "Parallel edit boundaries",
+        "requirement": "Assign an explicit file or module owner for each concurrent implementation responsibility and identify shared read-only contracts.",
+        "purpose": "Make edit boundaries visible before parallel work begins.",
+        "applicability": {
+          "phases": [
+            "planning",
+            "orchestration"
+          ],
+          "artifact_types": [
+            "work-item",
+            "dispatch-plan",
+            "workflow"
+          ],
+          "excluded_artifact_types": [
+            "binary"
+          ],
+          "conditions": "A plan includes concurrently editing workers.",
+          "exceptions": []
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/WSHOBSON PLUGINS/agent-teams/task-coordination-strategies/SKILL.md",
+              "sha256": "a08663a95986930421cc96bf38a379a167720faa8e03ff896c78b8f35b5a1307",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "By File Ownership"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "orchestration-interface-handoff",
+      "version": 1,
+      "name": "Interface handoff",
+      "work_style": "orchestration",
+      "path": "TRAITS/orchestration/orchestration-interface-handoff/TRAIT.md",
+      "sha256": "e84b9aa97c44523bf736382db7a22554c10d4f7f745d2d21828e15787c70d240",
+      "file_bytes": 1275,
+      "definition": {
+        "id": "orchestration-interface-handoff",
+        "version": 1,
+        "name": "Interface handoff",
+        "work_style": "orchestration",
+        "subject": "Integration contract",
+        "requirement": "Describe the produced interface, its consumer and how contract changes will be communicated before independent implementations diverge.",
+        "purpose": "Make component integration a named responsibility.",
+        "applicability": {
+          "phases": [
+            "planning",
+            "orchestration"
+          ],
+          "artifact_types": [
+            "work-item",
+            "dispatch-plan",
+            "workflow"
+          ],
+          "excluded_artifact_types": [
+            "binary"
+          ],
+          "conditions": "Parallel tasks exchange data, types, files or APIs.",
+          "exceptions": []
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/WSHOBSON PLUGINS/agent-teams/task-coordination-strategies/SKILL.md",
+              "sha256": "a08663a95986930421cc96bf38a379a167720faa8e03ff896c78b8f35b5a1307",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "Task Description Best Practices"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "orchestration-progress-signal",
+      "version": 1,
+      "name": "Progress signal",
+      "work_style": "orchestration",
+      "path": "TRAITS/orchestration/orchestration-progress-signal/TRAIT.md",
+      "sha256": "8ba124a448ba56cd51d11abf5e966d8c008ee7ebdc86cf4ef019fd05f8375324",
+      "file_bytes": 1230,
+      "definition": {
+        "id": "orchestration-progress-signal",
+        "version": 1,
+        "name": "Progress signal",
+        "work_style": "orchestration",
+        "subject": "Worker status",
+        "requirement": "Report completed output, current blocker and next concrete action when a task's status materially changes.",
+        "purpose": "Make coordination updates useful for routing the next action.",
+        "applicability": {
+          "phases": [
+            "planning",
+            "orchestration"
+          ],
+          "artifact_types": [
+            "work-item",
+            "dispatch-plan",
+            "workflow"
+          ],
+          "excluded_artifact_types": [
+            "binary"
+          ],
+          "conditions": "A worker starts, completes or becomes blocked on meaningful work.",
+          "exceptions": []
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/ORCHESTRATION FRAMEWORK/handoff-protocol/TASKS.md",
+              "sha256": "abed5f2af03bdb0261445171a32f567cfe2365e00122c1ca357029df673afe95",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "Status Update Template"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "orchestration-rebalancing-cause",
+      "version": 1,
+      "name": "Rebalancing cause",
+      "work_style": "orchestration",
+      "path": "TRAITS/orchestration/orchestration-rebalancing-cause/TRAIT.md",
+      "sha256": "d548faf405ff727fbcce3933d33e986e2c251890db97486e7e7d174a71d89fd0",
+      "file_bytes": 1321,
+      "definition": {
+        "id": "orchestration-rebalancing-cause",
+        "version": 1,
+        "name": "Rebalancing cause",
+        "work_style": "orchestration",
+        "subject": "Workload adjustment",
+        "requirement": "Reassign or split work based on an observed idle, blocked or overloaded responsibility and communicate the new ownership.",
+        "purpose": "Keep rebalancing tied to current workload evidence.",
+        "applicability": {
+          "phases": [
+            "planning",
+            "orchestration"
+          ],
+          "artifact_types": [
+            "work-item",
+            "dispatch-plan",
+            "workflow"
+          ],
+          "excluded_artifact_types": [
+            "binary"
+          ],
+          "conditions": "A coordinator considers moving work between active workers.",
+          "exceptions": [
+            "Delegation remains subject to the user and host's existing authorization."
+          ]
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/WSHOBSON PLUGINS/agent-teams/task-coordination-strategies/SKILL.md",
+              "sha256": "a08663a95986930421cc96bf38a379a167720faa8e03ff896c78b8f35b5a1307",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "Rebalancing Steps"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "orchestration-resolution-backlog",
+      "version": 1,
+      "name": "Resolution backlog",
+      "work_style": "orchestration",
+      "path": "TRAITS/orchestration/orchestration-resolution-backlog/TRAIT.md",
+      "sha256": "ec3ece8a55cd021cb58952b1b20bdce411d9038ef4fba86e9f88011319d7dbc0",
+      "file_bytes": 1292,
+      "definition": {
+        "id": "orchestration-resolution-backlog",
+        "version": 1,
+        "name": "Resolution backlog",
+        "work_style": "orchestration",
+        "subject": "Review follow-through",
+        "requirement": "Turn accepted unresolved findings into owned work items with acceptance criteria and evidence expectations, preserving deferred or rejected decisions with reasons.",
+        "purpose": "Connect review output to trackable remediation.",
+        "applicability": {
+          "phases": [
+            "planning",
+            "orchestration"
+          ],
+          "artifact_types": [
+            "work-item",
+            "dispatch-plan",
+            "workflow"
+          ],
+          "excluded_artifact_types": [
+            "binary"
+          ],
+          "conditions": "A review produces findings that need action or explicit disposition.",
+          "exceptions": []
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/ORCHESTRATION FRAMEWORK/handoff-protocol/TASKS.md",
+              "sha256": "abed5f2af03bdb0261445171a32f567cfe2365e00122c1ca357029df673afe95",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "Review-to-Backlog Checklist"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "orchestration-scope-exclusions",
+      "version": 1,
+      "name": "Scope exclusions",
+      "work_style": "orchestration",
+      "path": "TRAITS/orchestration/orchestration-scope-exclusions/TRAIT.md",
+      "sha256": "c51361a53e1b5fd6ad41971e3843cbbfa8e0a7fc97629b6d3dd8ad5ddbb23ff6",
+      "file_bytes": 1356,
+      "definition": {
+        "id": "orchestration-scope-exclusions",
+        "version": 1,
+        "name": "Scope exclusions",
+        "work_style": "orchestration",
+        "subject": "Delegated scope",
+        "requirement": "State the work item's allowed responsibility and explicit out-of-scope actions so the worker can resolve routine choices within it.",
+        "purpose": "Reduce accidental expansion of delegated work.",
+        "applicability": {
+          "phases": [
+            "planning",
+            "orchestration"
+          ],
+          "artifact_types": [
+            "work-item",
+            "dispatch-plan",
+            "workflow"
+          ],
+          "excluded_artifact_types": [
+            "binary"
+          ],
+          "conditions": "A task could plausibly spill into related modules or operational actions.",
+          "exceptions": [
+            "A scope description does not grant permissions or override existing approval requirements."
+          ]
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/WSHOBSON PLUGINS/agent-teams/task-coordination-strategies/SKILL.md",
+              "sha256": "a08663a95986930421cc96bf38a379a167720faa8e03ff896c78b8f35b5a1307",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "Task Description Best Practices"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "orchestration-task-acceptance",
+      "version": 1,
+      "name": "Task acceptance",
+      "work_style": "orchestration",
+      "path": "TRAITS/orchestration/orchestration-task-acceptance/TRAIT.md",
+      "sha256": "b8ec208a0b05a7806444849ba1b1a48d1ddd052e95e1ede072bdc5de51590951",
+      "file_bytes": 1240,
+      "definition": {
+        "id": "orchestration-task-acceptance",
+        "version": 1,
+        "name": "Task acceptance",
+        "work_style": "orchestration",
+        "subject": "Dispatch clarity",
+        "requirement": "Include an observable completion condition and the intended evidence source in a delegated work item.",
+        "purpose": "Give workers and reviewers a shared definition of the deliverable.",
+        "applicability": {
+          "phases": [
+            "planning",
+            "orchestration"
+          ],
+          "artifact_types": [
+            "work-item",
+            "dispatch-plan",
+            "workflow"
+          ],
+          "excluded_artifact_types": [
+            "binary"
+          ],
+          "conditions": "A coordinator creates or revises a work item.",
+          "exceptions": []
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/WSHOBSON PLUGINS/agent-teams/task-coordination-strategies/SKILL.md",
+              "sha256": "a08663a95986930421cc96bf38a379a167720faa8e03ff896c78b8f35b5a1307",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "Task Description Best Practices"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "review-actionable-location",
+      "version": 1,
+      "name": "Actionable location",
+      "work_style": "review",
+      "path": "TRAITS/review/review-actionable-location/TRAIT.md",
+      "sha256": "ddbd0e8b28d7ff954c2148b7c38e3ce95812fc730b1f520700ce74dee0ac98f5",
+      "file_bytes": 1223,
+      "definition": {
+        "id": "review-actionable-location",
+        "version": 1,
+        "name": "Actionable location",
+        "work_style": "review",
+        "subject": "Finding repair scope",
+        "requirement": "Anchor a finding to the smallest relevant location and describe the behavior a correction should establish.",
+        "purpose": "Give the author a concrete place and outcome for a fix.",
+        "applicability": {
+          "phases": [
+            "review"
+          ],
+          "artifact_types": [
+            "source-code",
+            "configuration",
+            "change-set"
+          ],
+          "excluded_artifact_types": [
+            "binary"
+          ],
+          "conditions": "The review identifies a change that needs correction.",
+          "exceptions": []
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/WSHOBSON PLUGINS/developer-essentials/code-review-excellence/SKILL.md",
+              "sha256": "8f7aa1ed39f6f48e14bc8541cbf0bf1760050812e305f47f4b27417ac587d9ae",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "2. Effective Feedback"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "review-boundary-input",
+      "version": 1,
+      "name": "Boundary input",
+      "work_style": "review",
+      "path": "TRAITS/review/review-boundary-input/TRAIT.md",
+      "sha256": "866372c6512a81140ce30d320b5adf6180e5e7bb2d9303dc2451d637f410ab2d",
+      "file_bytes": 1174,
+      "definition": {
+        "id": "review-boundary-input",
+        "version": 1,
+        "name": "Boundary input",
+        "work_style": "review",
+        "subject": "Input review",
+        "requirement": "Examine one relevant empty, malformed or maximum-bound input at the changed boundary and explain the resulting behavior.",
+        "purpose": "Focus edge-case reasoning on an actual boundary.",
+        "applicability": {
+          "phases": [
+            "review"
+          ],
+          "artifact_types": [
+            "source-code",
+            "configuration",
+            "change-set"
+          ],
+          "excluded_artifact_types": [
+            "binary"
+          ],
+          "conditions": "Changed code parses, indexes, counts or slices input.",
+          "exceptions": []
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/WSHOBSON PLUGINS/developer-essentials/code-review-excellence/SKILL.md",
+              "sha256": "8f7aa1ed39f6f48e14bc8541cbf0bf1760050812e305f47f4b27417ac587d9ae",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "3. Review Scope"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "review-changed-path-coverage",
+      "version": 1,
+      "name": "Changed path coverage",
+      "work_style": "review",
+      "path": "TRAITS/review/review-changed-path-coverage/TRAIT.md",
+      "sha256": "16597cd2452aa536a4561999bb2e77d50a6c72c51f9d43aa5ba5d879a5d95cfd",
+      "file_bytes": 1271,
+      "definition": {
+        "id": "review-changed-path-coverage",
+        "version": 1,
+        "name": "Changed path coverage",
+        "work_style": "review",
+        "subject": "Review breadth",
+        "requirement": "Map changed entry points to their direct effects and identify which branches the reviewed tests actually cover.",
+        "purpose": "Expose behavior omitted from a review based only on a passing summary.",
+        "applicability": {
+          "phases": [
+            "review"
+          ],
+          "artifact_types": [
+            "source-code",
+            "configuration",
+            "change-set"
+          ],
+          "excluded_artifact_types": [
+            "binary"
+          ],
+          "conditions": "A change introduces branches or new entry points.",
+          "exceptions": []
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/WSHOBSON PLUGINS/developer-essentials/code-review-excellence/SKILL.md",
+              "sha256": "8f7aa1ed39f6f48e14bc8541cbf0bf1760050812e305f47f4b27417ac587d9ae",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "Phase 3: Line-by-Line Review (10-20 minutes)"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "review-compatibility-consumer",
+      "version": 1,
+      "name": "Compatibility consumer",
+      "work_style": "review",
+      "path": "TRAITS/review/review-compatibility-consumer/TRAIT.md",
+      "sha256": "4679332882caf4252aa4eb4771f473fe9a86c8d41fba3d79174fddba42388181",
+      "file_bytes": 1271,
+      "definition": {
+        "id": "review-compatibility-consumer",
+        "version": 1,
+        "name": "Compatibility consumer",
+        "work_style": "review",
+        "subject": "Consumer contract review",
+        "requirement": "Identify an existing consumer shape and compare its behavior before and after a changed public contract.",
+        "purpose": "Ground compatibility findings in a real caller assumption.",
+        "applicability": {
+          "phases": [
+            "review"
+          ],
+          "artifact_types": [
+            "source-code",
+            "configuration",
+            "change-set"
+          ],
+          "excluded_artifact_types": [
+            "binary"
+          ],
+          "conditions": "The change modifies an exported schema, API, configuration key or response shape.",
+          "exceptions": []
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/ORCHESTRATION FRAMEWORK/panel-of-experts/panels/code-refinement.md",
+              "sha256": "11425e41eb3d51920a21444e0a3bb53c26f2ae6cd8d911cd670d05eb5fab82ba",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "Step 3: SOLO — Independent Expert Reviews"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "review-failure-effect-trace",
+      "version": 1,
+      "name": "Failure effect trace",
+      "work_style": "review",
+      "path": "TRAITS/review/review-failure-effect-trace/TRAIT.md",
+      "sha256": "b4415e1922398bc19f1ba0472bfcc6647c084f9a319c4cab98158e8dc6d8d58c",
+      "file_bytes": 1246,
+      "definition": {
+        "id": "review-failure-effect-trace",
+        "version": 1,
+        "name": "Failure effect trace",
+        "work_style": "review",
+        "subject": "Failure-path review",
+        "requirement": "Trace a relevant dependency failure through cleanup, caller response and retained state before claiming resilience.",
+        "purpose": "Review the full observable effect of a failure path.",
+        "applicability": {
+          "phases": [
+            "review"
+          ],
+          "artifact_types": [
+            "source-code",
+            "configuration",
+            "change-set"
+          ],
+          "excluded_artifact_types": [
+            "binary"
+          ],
+          "conditions": "Changed code performs I/O or depends on another component.",
+          "exceptions": []
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/ORCHESTRATION FRAMEWORK/panel-of-experts/panels/code-refinement.md",
+              "sha256": "11425e41eb3d51920a21444e0a3bb53c26f2ae6cd8d911cd670d05eb5fab82ba",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "Step 3: SOLO — Independent Expert Reviews"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "review-impact-chain",
+      "version": 1,
+      "name": "Impact chain",
+      "work_style": "review",
+      "path": "TRAITS/review/review-impact-chain/TRAIT.md",
+      "sha256": "a16e06d88bd602c25d06ef4d1e080328c6413844de39c1a72703777332560e0e",
+      "file_bytes": 1185,
+      "definition": {
+        "id": "review-impact-chain",
+        "version": 1,
+        "name": "Impact chain",
+        "work_style": "review",
+        "subject": "Finding causality",
+        "requirement": "For each reported defect, connect the changed behavior to a concrete trigger and user or system consequence.",
+        "purpose": "Make review findings assessable from cause to impact.",
+        "applicability": {
+          "phases": [
+            "review"
+          ],
+          "artifact_types": [
+            "source-code",
+            "configuration",
+            "change-set"
+          ],
+          "excluded_artifact_types": [
+            "binary"
+          ],
+          "conditions": "A reviewer proposes a defect finding about changed behavior.",
+          "exceptions": []
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/WSHOBSON PLUGINS/developer-essentials/code-review-excellence/SKILL.md",
+              "sha256": "8f7aa1ed39f6f48e14bc8541cbf0bf1760050812e305f47f4b27417ac587d9ae",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "2. Effective Feedback"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "review-interleaving-witness",
+      "version": 1,
+      "name": "Interleaving witness",
+      "work_style": "review",
+      "path": "TRAITS/review/review-interleaving-witness/TRAIT.md",
+      "sha256": "ec0164c4e681219a09dc146a9c997e12942521a81b8542ee263ed34cdaa7e40f",
+      "file_bytes": 1246,
+      "definition": {
+        "id": "review-interleaving-witness",
+        "version": 1,
+        "name": "Interleaving witness",
+        "work_style": "review",
+        "subject": "Concurrency review",
+        "requirement": "Describe a concrete ordering of concurrent operations that produces the reported shared-state failure.",
+        "purpose": "Distinguish an evidenced race from generic concurrency concern.",
+        "applicability": {
+          "phases": [
+            "review"
+          ],
+          "artifact_types": [
+            "source-code",
+            "configuration",
+            "change-set"
+          ],
+          "excluded_artifact_types": [
+            "binary"
+          ],
+          "conditions": "A finding alleges a race, lost update or ordering defect.",
+          "exceptions": []
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/ORCHESTRATION FRAMEWORK/panel-of-experts/panels/code-refinement.md",
+              "sha256": "11425e41eb3d51920a21444e0a3bb53c26f2ae6cd8d911cd670d05eb5fab82ba",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "Step 3: SOLO — Independent Expert Reviews"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "review-preference-separation",
+      "version": 1,
+      "name": "Preference separation",
+      "work_style": "review",
+      "path": "TRAITS/review/review-preference-separation/TRAIT.md",
+      "sha256": "fb820c3386b4bfd195145a57d97eac11f24938220d44910e22183297ebb2221c",
+      "file_bytes": 1237,
+      "definition": {
+        "id": "review-preference-separation",
+        "version": 1,
+        "name": "Preference separation",
+        "work_style": "review",
+        "subject": "Review signal",
+        "requirement": "Label maintainability preferences as suggestions and reserve defect claims for behavior or an established requirement.",
+        "purpose": "Keep personal style from obscuring correctness issues.",
+        "applicability": {
+          "phases": [
+            "review"
+          ],
+          "artifact_types": [
+            "source-code",
+            "configuration",
+            "change-set"
+          ],
+          "excluded_artifact_types": [
+            "binary"
+          ],
+          "conditions": "Review feedback includes a refactor or style preference.",
+          "exceptions": []
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/WSHOBSON PLUGINS/developer-essentials/code-review-excellence/SKILL.md",
+              "sha256": "8f7aa1ed39f6f48e14bc8541cbf0bf1760050812e305f47f4b27417ac587d9ae",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "1. The Review Mindset"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "review-severity-rationale",
+      "version": 1,
+      "name": "Severity rationale",
+      "work_style": "review",
+      "path": "TRAITS/review/review-severity-rationale/TRAIT.md",
+      "sha256": "a79b55f30e86446cc037f9cb45a75a172caf591f1e5d58bcb40b6d93bf827ddd",
+      "file_bytes": 1310,
+      "definition": {
+        "id": "review-severity-rationale",
+        "version": 1,
+        "name": "Severity rationale",
+        "work_style": "review",
+        "subject": "Finding priority",
+        "requirement": "Explain finding priority using likelihood, affected scope and consequence, separating preferences from demonstrated defects.",
+        "purpose": "Help authors allocate attention proportionate to evidence.",
+        "applicability": {
+          "phases": [
+            "review"
+          ],
+          "artifact_types": [
+            "source-code",
+            "configuration",
+            "change-set"
+          ],
+          "excluded_artifact_types": [
+            "binary"
+          ],
+          "conditions": "A review assigns severity or calls a change blocking.",
+          "exceptions": [
+            "Existing mandatory release or review gates retain their own blocking status."
+          ]
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/WSHOBSON PLUGINS/developer-essentials/code-review-excellence/SKILL.md",
+              "sha256": "8f7aa1ed39f6f48e14bc8541cbf0bf1760050812e305f47f4b27417ac587d9ae",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "Technique 4: Differentiate Severity"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "review-uncertainty-label",
+      "version": 1,
+      "name": "Uncertainty label",
+      "work_style": "review",
+      "path": "TRAITS/review/review-uncertainty-label/TRAIT.md",
+      "sha256": "f7a1c325694395884322311afdd421abcc46be118dd64a3061458cd0a6d9bbac",
+      "file_bytes": 1274,
+      "definition": {
+        "id": "review-uncertainty-label",
+        "version": 1,
+        "name": "Uncertainty label",
+        "work_style": "review",
+        "subject": "Review epistemics",
+        "requirement": "Distinguish observed behavior, source-based inference and unresolved questions in review feedback.",
+        "purpose": "Prevent a question or suspicion from being reported as a verified finding.",
+        "applicability": {
+          "phases": [
+            "review"
+          ],
+          "artifact_types": [
+            "source-code",
+            "configuration",
+            "change-set"
+          ],
+          "excluded_artifact_types": [
+            "binary"
+          ],
+          "conditions": "The review lacks direct runtime evidence for a potential issue.",
+          "exceptions": []
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/WSHOBSON PLUGINS/developer-essentials/code-review-excellence/SKILL.md",
+              "sha256": "8f7aa1ed39f6f48e14bc8541cbf0bf1760050812e305f47f4b27417ac587d9ae",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "Technique 2: The Question Approach"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "testing-boundary-partitions",
+      "version": 1,
+      "name": "Boundary partitions",
+      "work_style": "testing",
+      "path": "TRAITS/testing/testing-boundary-partitions/TRAIT.md",
+      "sha256": "70a7cfe954cd66301d3178d1920a4414296700416679214183a6e1e19b36b3a0",
+      "file_bytes": 1235,
+      "definition": {
+        "id": "testing-boundary-partitions",
+        "version": 1,
+        "name": "Boundary partitions",
+        "work_style": "testing",
+        "subject": "Scenario selection",
+        "requirement": "Choose inputs from distinct relevant boundary partitions and state the expected outcome for each selected partition.",
+        "purpose": "Cover meaningful cases instead of repeating similar happy paths.",
+        "applicability": {
+          "phases": [
+            "testing"
+          ],
+          "artifact_types": [
+            "test-code",
+            "test-plan"
+          ],
+          "excluded_artifact_types": [
+            "binary"
+          ],
+          "conditions": "The behavior branches on size, range, emptiness or input validity.",
+          "exceptions": []
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/ORCHESTRATION FRAMEWORK/panel-of-experts/panels/testing-quality.md",
+              "sha256": "a5ba9c1496a5804b292563bc564c802d865ed235e1c99fce763158c2af5f6eff",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "Step 3: SOLO — Independent Expert Reviews"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "testing-critical-journey",
+      "version": 1,
+      "name": "Critical journey",
+      "work_style": "testing",
+      "path": "TRAITS/testing/testing-critical-journey/TRAIT.md",
+      "sha256": "cf98a11588840a900b9a48209305c707b103f2a6e9579d5f4ce014c121ea68d6",
+      "file_bytes": 1320,
+      "definition": {
+        "id": "testing-critical-journey",
+        "version": 1,
+        "name": "Critical journey",
+        "work_style": "testing",
+        "subject": "End-to-end scope",
+        "requirement": "Use an end-to-end test for a critical user journey and put isolated logic cases at a narrower level when the same outcome is covered there.",
+        "purpose": "Keep expensive journey tests focused on integration value.",
+        "applicability": {
+          "phases": [
+            "testing"
+          ],
+          "artifact_types": [
+            "test-code",
+            "test-plan"
+          ],
+          "excluded_artifact_types": [
+            "binary"
+          ],
+          "conditions": "A test plan allocates scenarios across unit, integration and end-to-end levels.",
+          "exceptions": [
+            "Required integration and release suites retain their required scope."
+          ]
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/WSHOBSON PLUGINS/developer-essentials/e2e-testing-patterns/SKILL.md",
+              "sha256": "cd6839b67c42147a846e4665b3e92204ba54b9e2d385d24bfea028093a5f12e1",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "1. E2E Testing Fundamentals"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "testing-diagnostic-test-name",
+      "version": 1,
+      "name": "Diagnostic test name",
+      "work_style": "testing",
+      "path": "TRAITS/testing/testing-diagnostic-test-name/TRAIT.md",
+      "sha256": "2aa1e84007136b3af931cb80aa29f9b497c87f9fd3212c830115b9c1585c4448",
+      "file_bytes": 1224,
+      "definition": {
+        "id": "testing-diagnostic-test-name",
+        "version": 1,
+        "name": "Diagnostic test name",
+        "work_style": "testing",
+        "subject": "Failure readability",
+        "requirement": "Name the scenario and expected outcome so a failing test identifies the broken behavior without reading its implementation.",
+        "purpose": "Make test failure output a useful diagnostic entry point.",
+        "applicability": {
+          "phases": [
+            "testing"
+          ],
+          "artifact_types": [
+            "test-code",
+            "test-plan"
+          ],
+          "excluded_artifact_types": [
+            "binary"
+          ],
+          "conditions": "A behavior test is authored or renamed.",
+          "exceptions": []
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/ORCHESTRATION FRAMEWORK/panel-of-experts/panels/testing-quality.md",
+              "sha256": "a5ba9c1496a5804b292563bc564c802d865ed235e1c99fce763158c2af5f6eff",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "Step 3: SOLO — Independent Expert Reviews"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "testing-fixture-isolation",
+      "version": 1,
+      "name": "Fixture isolation",
+      "work_style": "testing",
+      "path": "TRAITS/testing/testing-fixture-isolation/TRAIT.md",
+      "sha256": "060a6e4bfa3266a54b8d4974c109745111d80b86e88f3924ee379189db036922",
+      "file_bytes": 1291,
+      "definition": {
+        "id": "testing-fixture-isolation",
+        "version": 1,
+        "name": "Fixture isolation",
+        "work_style": "testing",
+        "subject": "Test data ownership",
+        "requirement": "Give a test owned data and a lifecycle that prevents another test from changing its prerequisites or results.",
+        "purpose": "Make test outcomes independent of execution order.",
+        "applicability": {
+          "phases": [
+            "testing"
+          ],
+          "artifact_types": [
+            "test-code",
+            "test-plan"
+          ],
+          "excluded_artifact_types": [
+            "binary"
+          ],
+          "conditions": "Tests create or mutate shared-looking data, files or service state.",
+          "exceptions": [
+            "Cleanup is limited to the owned test fixture and remains subject to existing permissions."
+          ]
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/WSHOBSON PLUGINS/developer-essentials/e2e-testing-patterns/SKILL.md",
+              "sha256": "cd6839b67c42147a846e4665b3e92204ba54b9e2d385d24bfea028093a5f12e1",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "Pattern 2: Fixtures for Test Data"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "testing-mock-contract-fidelity",
+      "version": 1,
+      "name": "Mock contract fidelity",
+      "work_style": "testing",
+      "path": "TRAITS/testing/testing-mock-contract-fidelity/TRAIT.md",
+      "sha256": "bbbcb77849c0b2c3b7476a13536af70a3770d53c19dd60b444809c558806b662",
+      "file_bytes": 1294,
+      "definition": {
+        "id": "testing-mock-contract-fidelity",
+        "version": 1,
+        "name": "Mock contract fidelity",
+        "work_style": "testing",
+        "subject": "Dependency substitution",
+        "requirement": "Match a mock to the dependency contract, including a relevant failure shape, and label which integration behavior the mock cannot prove.",
+        "purpose": "Avoid deriving integration confidence from an unrealistic substitute.",
+        "applicability": {
+          "phases": [
+            "testing"
+          ],
+          "artifact_types": [
+            "test-code",
+            "test-plan"
+          ],
+          "excluded_artifact_types": [
+            "binary"
+          ],
+          "conditions": "A test replaces a transport, service, clock or data adapter.",
+          "exceptions": []
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/ORCHESTRATION FRAMEWORK/panel-of-experts/panels/testing-quality.md",
+              "sha256": "a5ba9c1496a5804b292563bc564c802d865ed235e1c99fce763158c2af5f6eff",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "Step 3: SOLO — Independent Expert Reviews"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "testing-mutation-sensitivity",
+      "version": 1,
+      "name": "Mutation sensitivity",
+      "work_style": "testing",
+      "path": "TRAITS/testing/testing-mutation-sensitivity/TRAIT.md",
+      "sha256": "ff01ab0ad428c1fb99d1a3dab8e53c7f58bb1349248da5d9d1a4368267c9cd69",
+      "file_bytes": 1316,
+      "definition": {
+        "id": "testing-mutation-sensitivity",
+        "version": 1,
+        "name": "Mutation sensitivity",
+        "work_style": "testing",
+        "subject": "Assertion strength",
+        "requirement": "Explain one plausible wrong behavior that the test would reject and strengthen the oracle if that wrong behavior would still pass.",
+        "purpose": "Assess coverage through defect detection rather than execution count.",
+        "applicability": {
+          "phases": [
+            "testing"
+          ],
+          "artifact_types": [
+            "test-code",
+            "test-plan"
+          ],
+          "excluded_artifact_types": [
+            "binary"
+          ],
+          "conditions": "A test validates a critical branch or business invariant.",
+          "exceptions": [
+            "A reasoned counterexample does not claim that mutation tooling was run."
+          ]
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "persona-derived",
+          "references": [
+            {
+              "path": "SKILLS/ORCHESTRATION FRAMEWORK/panel-of-experts/expert-roster.md",
+              "sha256": "39515cd7209bde854d9974ed00450342557533838517a874d0b13f918d3834de",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "Dr. Patricia Okonkwo — QA Architect"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "testing-negative-network-path",
+      "version": 1,
+      "name": "Negative network path",
+      "work_style": "testing",
+      "path": "TRAITS/testing/testing-negative-network-path/TRAIT.md",
+      "sha256": "be99a6000d3e3889a9e6a648ad7802fa5067cf506792d23d864664d58029379f",
+      "file_bytes": 1374,
+      "definition": {
+        "id": "testing-negative-network-path",
+        "version": 1,
+        "name": "Negative network path",
+        "work_style": "testing",
+        "subject": "Transport failure coverage",
+        "requirement": "For a changed network-dependent user flow, include a controlled failure response and assert the user-visible or API-visible failure behavior.",
+        "purpose": "Exercise a relevant non-success path without depending on a live outage.",
+        "applicability": {
+          "phases": [
+            "testing"
+          ],
+          "artifact_types": [
+            "test-code",
+            "test-plan"
+          ],
+          "excluded_artifact_types": [
+            "binary"
+          ],
+          "conditions": "A test covers a flow with network failure handling.",
+          "exceptions": [
+            "The controlled response does not demonstrate real provider availability or acceptance."
+          ]
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/WSHOBSON PLUGINS/developer-essentials/e2e-testing-patterns/SKILL.md",
+              "sha256": "cd6839b67c42147a846e4665b3e92204ba54b9e2d385d24bfea028093a5f12e1",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "Pattern 4: Network Mocking and Interception"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "testing-observable-oracle",
+      "version": 1,
+      "name": "Observable oracle",
+      "work_style": "testing",
+      "path": "TRAITS/testing/testing-observable-oracle/TRAIT.md",
+      "sha256": "b04acde0f39a3be4e3bd85b8939afc82f0a5f33d28e77679efd4bcac290aa5ff",
+      "file_bytes": 1251,
+      "definition": {
+        "id": "testing-observable-oracle",
+        "version": 1,
+        "name": "Observable oracle",
+        "work_style": "testing",
+        "subject": "Test assertions",
+        "requirement": "Assert the externally meaningful outcome or state change that distinguishes correct behavior from merely executing a path.",
+        "purpose": "Give each test an oracle capable of detecting a behavioral defect.",
+        "applicability": {
+          "phases": [
+            "testing"
+          ],
+          "artifact_types": [
+            "test-code",
+            "test-plan"
+          ],
+          "excluded_artifact_types": [
+            "binary"
+          ],
+          "conditions": "A test is added or revised for a behavior change.",
+          "exceptions": []
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/ORCHESTRATION FRAMEWORK/panel-of-experts/panels/testing-quality.md",
+              "sha256": "a5ba9c1496a5804b292563bc564c802d865ed235e1c99fce763158c2af5f6eff",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "Step 3: SOLO — Independent Expert Reviews"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "testing-readiness-condition",
+      "version": 1,
+      "name": "Readiness condition",
+      "work_style": "testing",
+      "path": "TRAITS/testing/testing-readiness-condition/TRAIT.md",
+      "sha256": "80d5c806cd19138b9131a33c9a67bb4d1af9186bf9821f4d62462126c9251e93",
+      "file_bytes": 1211,
+      "definition": {
+        "id": "testing-readiness-condition",
+        "version": 1,
+        "name": "Readiness condition",
+        "work_style": "testing",
+        "subject": "Asynchronous test synchronization",
+        "requirement": "Wait for the specific observable state or response needed by the next assertion with a bounded timeout.",
+        "purpose": "Avoid timing guesses that cause nondeterministic tests.",
+        "applicability": {
+          "phases": [
+            "testing"
+          ],
+          "artifact_types": [
+            "test-code",
+            "test-plan"
+          ],
+          "excluded_artifact_types": [
+            "binary"
+          ],
+          "conditions": "The test waits for asynchronous UI, network or worker progress.",
+          "exceptions": []
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/WSHOBSON PLUGINS/developer-essentials/e2e-testing-patterns/SKILL.md",
+              "sha256": "cd6839b67c42147a846e4665b3e92204ba54b9e2d385d24bfea028093a5f12e1",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "Pattern 3: Waiting Strategies"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "testing-recovery-outcome",
+      "version": 1,
+      "name": "Recovery outcome",
+      "work_style": "testing",
+      "path": "TRAITS/testing/testing-recovery-outcome/TRAIT.md",
+      "sha256": "0394b501d86deb6c155b430ed56e1b3ac7fff0bcee31d76ecdc2549dcaa51dbd",
+      "file_bytes": 1334,
+      "definition": {
+        "id": "testing-recovery-outcome",
+        "version": 1,
+        "name": "Recovery outcome",
+        "work_style": "testing",
+        "subject": "Failure recovery tests",
+        "requirement": "Specify the post-failure recovery state as well as the immediate error response when testing a recoverable dependency failure.",
+        "purpose": "Check that recovery restores useful behavior and data integrity.",
+        "applicability": {
+          "phases": [
+            "testing"
+          ],
+          "artifact_types": [
+            "test-code",
+            "test-plan"
+          ],
+          "excluded_artifact_types": [
+            "binary"
+          ],
+          "conditions": "The feature promises recovery after a temporary fault.",
+          "exceptions": [
+            "Fault injection requires existing test-environment and permission boundaries."
+          ]
+        },
+        "status": "pilot",
+        "authority": "advisory",
+        "conflicts_with": [],
+        "provenance": {
+          "kind": "skill-derived",
+          "references": [
+            {
+              "path": "SKILLS/ORCHESTRATION FRAMEWORK/panel-of-experts/panels/testing-quality.md",
+              "sha256": "a5ba9c1496a5804b292563bc564c802d865ed235e1c99fce763158c2af5f6eff",
+              "revision": "c83795fa83679ddd2e02d9cb6999cf99f46d1290",
+              "section": "Step 3: SOLO — Independent Expert Reviews"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

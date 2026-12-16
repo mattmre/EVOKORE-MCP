@@ -5,6 +5,8 @@ description: Guide for creating effective skills. This skill should be used when
   Claude's capabilities with specialized knowledge, workflows, or tool
   integrations.
 license: Complete terms in LICENSE.txt
+model: sonnet
+routing-task: coding
 ---
 
 # Skill Creator

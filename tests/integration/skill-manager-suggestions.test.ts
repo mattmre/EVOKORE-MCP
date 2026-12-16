@@ -32,7 +32,7 @@ function makeSkillMetadata(name: string) {
   };
 }
 
-describe('SkillManager: fuzzy-match suggestions for missing skills', () => {
+describe('SkillManager: fuzzy-match suggestions for missing skills (audit #282 item 10)', () => {
   let sm: any;
 
   beforeAll(() => {
@@ -107,6 +107,45 @@ describe('SkillManager: fuzzy-match suggestions for missing skills', () => {
       const result = sm.validateDependencies('pr-manger');
       expect(result.valid).toBe(false);
       expect(result.errors[0]).toContain('Did you mean "pr-manager"');
+    });
+  });
+
+  describe('skill-body preview cap (P0-2 SL-03/SL-04)', () => {
+    const LONG_BODY = '# Long Skill Body\n' + 'P'.repeat(3000) + '\n';
+    let capSm: any;
+
+    beforeAll(() => {
+      capSm = getSkillManager();
+      const cache: Map<string, any> = (capSm as any).skillsCache;
+      cache.set('Test/PreviewCap', {
+        ...makeSkillMetadata('PreviewCap'),
+        content: LONG_BODY,
+      });
+    });
+
+    it('previewSkillBody truncates a long body to the 2000-char default and is null-safe', () => {
+      const { previewSkillBody } = require(skillManagerJsPath);
+      expect(previewSkillBody(LONG_BODY).length).toBe(2000);
+      expect(previewSkillBody('short').length).toBe(5);
+      expect(previewSkillBody(undefined)).toBe('');
+      expect(previewSkillBody(null)).toBe('');
+    });
+
+    it('getSkillHelpText caps a long skill body end-to-end (no >2000-char body)', () => {
+      const text = capSm.getSkillHelpText('PreviewCap');
+      expect(text).toContain('# Long Skill Body');
+      // Header is a few hundred chars at most; an uncapped body would make
+      // this comfortably exceed 3000.
+      expect(text.length).toBeLessThan(2400);
+    });
+
+    it('get_skill_help TOOL caps the body (loads the real index, then serves the seeded skill)', async () => {
+      const result = await capSm.handleToolCall('get_skill_help', { skill_name: 'PreviewCap' });
+      const text = result.content[0].text;
+      expect(text).toContain('### Internal Instructions:');
+      // Uncapped, the 3000-char body would appear here.
+      expect(text).not.toContain('P'.repeat(2500));
+      expect(text.length).toBeLessThan(2400);
     });
   });
 });

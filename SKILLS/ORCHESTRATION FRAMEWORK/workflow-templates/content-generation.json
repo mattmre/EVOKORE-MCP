@@ -101,7 +101,7 @@
       "timeout_seconds": 120
     },
     {
-      "id": "quality-gate",
+      "id": "verification-quality",
       "name": "Check if the review quality meets the threshold",
       "action": "conditional",
       "agent": null,
@@ -172,14 +172,14 @@
       "agent": null,
       "command": null,
       "inputs": {
-        "text": "${quality-gate.outputs.accepted_text}",
+        "text": "${verification-quality.outputs.accepted_text}",
         "style": "${inputs.style}"
       },
       "outputs": {
         "formatted_content": "Final formatted content ready for delivery"
       },
       "condition": null,
-      "depends_on": ["quality-gate"],
+      "depends_on": ["verification-quality"],
       "retry": {
         "max_attempts": 1,
         "delay_seconds": 0

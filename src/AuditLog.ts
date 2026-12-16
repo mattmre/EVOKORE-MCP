@@ -1,6 +1,7 @@
 import fs from "fs";
 import path from "path";
-import os from "os";
+import { resolveEvokoreHome } from "./evokoreHome";
+import { renameRetrySync } from "./atomicReplace";
 
 /**
  * Structured audit log entry.
@@ -43,8 +44,9 @@ export interface AuditEntry {
   invocationId?: string;
 }
 
-const AUDIT_DIR = path.join(os.homedir(), ".evokore", "audit");
-const AUDIT_FILE = path.join(AUDIT_DIR, "audit.jsonl");
+function defaultAuditDir(): string {
+  return path.join(resolveEvokoreHome(), "audit");
+}
 const DEFAULT_MAX_BYTES = 5 * 1024 * 1024; // 5 MB
 const DEFAULT_MAX_ROTATIONS = 3;
 
@@ -77,8 +79,9 @@ export class AuditLog {
     this.enabled = options?.enabled ?? process.env.EVOKORE_AUDIT_LOG !== "false";
     this.maxBytes = options?.maxBytes ?? DEFAULT_MAX_BYTES;
     this.maxRotations = options?.maxRotations ?? DEFAULT_MAX_ROTATIONS;
-    this.auditDir = options?.auditDir ?? AUDIT_DIR;
-    this.auditFile = options?.auditFile ?? AUDIT_FILE;
+    const dir = options?.auditDir ?? defaultAuditDir();
+    this.auditDir = dir;
+    this.auditFile = options?.auditFile ?? path.join(dir, "audit.jsonl");
   }
 
   /**
@@ -242,6 +245,9 @@ export class AuditLog {
     }
   }
 
+  /** A rotation failure is reported once per AuditLog (never thrown, never silent). */
+  private rotationFailureLogged = false;
+
   private rotateIfNeeded(): void {
     try {
       if (!fs.existsSync(this.auditFile)) return;
@@ -260,14 +266,18 @@ export class AuditLog {
         const older = `${this.auditFile}.${i}`;
         const newer = `${this.auditFile}.${i + 1}`;
         if (fs.existsSync(older)) {
-          fs.renameSync(older, newer);
+          renameRetrySync(older, newer);
         }
       }
 
       // Rotate current file to .1
-      fs.renameSync(this.auditFile, `${this.auditFile}.1`);
-    } catch {
-      // Never throw from rotation -- fail-safe
+      renameRetrySync(this.auditFile, `${this.auditFile}.1`);
+    } catch (error) {
+      // Never throw from rotation -- fail-safe -- but make the failure observable, once.
+      if (!this.rotationFailureLogged) {
+        this.rotationFailureLogged = true;
+        console.error(`[EVOKORE] Audit log rotation failed for ${this.auditFile}: ${(error as Error)?.message ?? error}`);
+      }
     }
   }
 
@@ -356,49 +366,26 @@ export class AuditLog {
   }
 }
 
-/**
- * Keys that should never appear in audit metadata.
- * Used by `redactForAudit()` to strip secrets before logging.
- */
-const SENSITIVE_KEYS = new Set([
-  "token",
-  "secret",
-  "password",
-  "api_key",
-  "apiKey",
-  "authorization",
-  "credential",
-  "private_key",
-  "privateKey",
-  "access_token",
-  "accessToken",
-]);
+/** Shared argument/metadata sanitizer; work is bounded and depth overflow fails closed. */
+const SENSITIVE_KEY_PATTERN = /(token|secret|password|key|credential|authorization)/i;
 
-/**
- * Redact sensitive keys from a metadata object before audit logging.
- * Recursively traverses nested objects and arrays up to a depth limit of 5.
- * Returns a copy with sensitive values replaced by "[REDACTED]".
- */
+function redactAuditValue(value: unknown, depth: number): unknown {
+  if (value === null || typeof value !== "object") return value;
+  if (depth > 5) return "[REDACTED]";
+  if (Array.isArray(value)) return value.map(item => redactAuditValue(item, depth + 1));
+  const result: Record<string, unknown> = Object.create(null);
+  for (const [key, child] of Object.entries(value)) {
+    result[key] = SENSITIVE_KEY_PATTERN.test(key) ? "[REDACTED]" : redactAuditValue(child, depth + 1);
+  }
+  return result;
+}
+
+/** Redact before every audit sink or webhook; never return an uninspected deep object. */
 export function redactForAudit(
   obj: Record<string, unknown> | undefined,
   depth = 0
 ): Record<string, unknown> | undefined {
-  if (!obj || depth > 5) return obj;
-  const result: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(obj)) {
-    if (SENSITIVE_KEYS.has(key.toLowerCase())) {
-      result[key] = "[REDACTED]";
-    } else if (Array.isArray(value)) {
-      result[key] = value.map(item =>
-        item !== null && typeof item === 'object' && !Array.isArray(item)
-          ? redactForAudit(item as Record<string, unknown>, depth + 1)
-          : item
-      );
-    } else if (value !== null && typeof value === 'object') {
-      result[key] = redactForAudit(value as Record<string, unknown>, depth + 1);
-    } else {
-      result[key] = value;
-    }
-  }
-  return result;
+  if (obj === undefined) return undefined;
+  if (depth > 5) return { redacted: "[REDACTED]" };
+  return redactAuditValue(obj, depth) as Record<string, unknown>;
 }

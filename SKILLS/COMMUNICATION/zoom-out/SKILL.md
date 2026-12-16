@@ -4,6 +4,8 @@ description: Use when an agent needs to go up a layer of abstraction — map cal
 upstream: mattpocock/skills
 upstream-sha: 90ea8eec03d4ae8f43427aaf6fe4722653561a42
 upstream-path: zoom-out/SKILL.md
+model: opus
+routing-task: architecture
 ---
 
 # Zoom Out
@@ -15,7 +17,7 @@ Use this skill when the current edit window is too low to make a sound design ca
 ## Adapted From Upstream
 
 This adapter is derived from
-[`zoom-out/SKILL.md`](../../upstream/mattpocock-skills/zoom-out/SKILL.md) in
+[`zoom-out/SKILL.md`](https://github.com/mattpocock/skills) in
 the `mattpocock/skills` submodule pinned at
 `90ea8eec03d4ae8f43427aaf6fe4722653561a42`. The upstream is a single-line
 prompt that says *"I don't know this area of code well. Go up a layer of
@@ -38,16 +40,16 @@ Concrete deltas vs the upstream prompt:
   loop will provide the higher-level framing. EVOKORE is autonomous — this
   adapter reads prior artifacts instead: the in-flight diff
   (`git diff --staged`), the active session manifest at
-  `~/.evokore/sessions/{sessionId}.json`, the replay log at
-  `~/.evokore/sessions/{sessionId}-replay.jsonl`, and any evidence already
-  captured at `~/.evokore/sessions/{sessionId}-evidence.jsonl`.
+  `<session-store-dir>/{sessionId}.json`, the replay log at
+  `<session-store-dir>/{sessionId}-replay.jsonl`, and any evidence already
+  captured at `<session-store-dir>/{sessionId}-evidence.jsonl`.
 - **`nav_get_map` substitution for "give me a map".** Where the upstream
   asks the human to provide a map of modules and callers, EVOKORE calls
   the native `nav_get_map` tool against the file under edit (and any
   obvious caller files surfaced by `git grep`) to get a token-efficient
   anchor map without loading whole files.
 - **Bounded-context awareness.** When the file under edit lives inside a
-  bounded context defined in `docs/adr/0005-bounded-contexts.md`, the
+  bounded context defined in `your project bounded-contexts ADR (`docs/adr/`)`, the
   reframe must name that context explicitly. Going up one layer of
   abstraction inside `Session & Continuity` is different from going up
   one layer inside `Skill Registry & Discovery`; the seam choice
@@ -78,7 +80,7 @@ Concrete deltas vs the upstream prompt:
   - When the higher-altitude reframe reveals genuine domain ambiguity
     (e.g., two callers use "session" to mean different things), invoke
     ubiquitous-language skill (scoped to the relevant bounded context
-    from `docs/adr/0005-bounded-contexts.md`).
+    from `your project bounded-contexts ADR (`docs/adr/`)`).
 
 ## Procedure
 
@@ -100,7 +102,7 @@ Concrete deltas vs the upstream prompt:
    fact becomes part of the reframe.
 
 4. **Identify the bounded context.** Read
-   `docs/adr/0005-bounded-contexts.md` (or `nav_read_anchor` it if
+   `your project bounded-contexts ADR (`docs/adr/`)` (or `nav_read_anchor` it if
    anchored) and determine which bounded context the focus file belongs
    to. State the context name explicitly. If the focus file straddles
    contexts (e.g., it imports from two different contexts' modules),
@@ -128,7 +130,7 @@ Concrete deltas vs the upstream prompt:
 
 **Inputs:** focus file path(s), optional bounded-context name (auto-detected
 from ADR-0005 if not given), session manifest path (auto-detected from
-`EVOKORE_SESSION_ID` env var or `~/.evokore/sessions/`).
+`EVOKORE_SESSION_ID` env var or `<session-store-dir>/`).
 
 **Outputs:** one reframe paragraph (markdown) plus one recommendation
 token from `{COMMIT-ALTITUDE, ZOOM-FURTHER, ZOOM-IN}` and an optional

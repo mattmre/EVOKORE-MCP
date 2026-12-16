@@ -1,0 +1,217 @@
+{
+  "version": 1,
+  "work_styles": {
+    "implementation": [
+      "implementation-boundary-adapter",
+      "implementation-expected-error-result"
+    ],
+    "review": [
+      "review-impact-chain",
+      "review-uncertainty-label"
+    ],
+    "architecture": [
+      "architecture-decision-drivers",
+      "architecture-replacement-seam"
+    ],
+    "testing": [
+      "testing-observable-oracle",
+      "testing-mock-contract-fidelity"
+    ],
+    "debugging": [
+      "debugging-reproduction-conditions",
+      "debugging-hypothesis-prediction"
+    ],
+    "documentation": [
+      "documentation-code-aligned-reference",
+      "documentation-example-boundary"
+    ],
+    "handoff": [
+      "handoff-source-anchor",
+      "handoff-first-resume-action"
+    ],
+    "orchestration": [
+      "orchestration-file-ownership",
+      "orchestration-interface-handoff"
+    ],
+    "evidence": [
+      "evidence-claim-command",
+      "evidence-observation-limit"
+    ],
+    "efficiency": [
+      "efficiency-profile-bottleneck",
+      "efficiency-comparable-baseline"
+    ]
+  },
+  "skills": {
+    "implementation-session": [
+      "implementation-boundary-adapter",
+      "implementation-expected-error-result"
+    ],
+    "architecture-patterns": [
+      "architecture-decision-drivers",
+      "architecture-replacement-seam"
+    ],
+    "SKILLS/WSHOBSON PLUGINS/backend-development/architecture-patterns/SKILL.md": [
+      "architecture-decision-drivers",
+      "architecture-replacement-seam"
+    ],
+    "code-review-excellence": [
+      "review-impact-chain",
+      "review-uncertainty-label"
+    ],
+    "SKILLS/WSHOBSON PLUGINS/developer-essentials/code-review-excellence/SKILL.md": [
+      "review-impact-chain",
+      "review-uncertainty-label"
+    ],
+    "e2e-testing-patterns": [
+      "testing-critical-journey",
+      "testing-readiness-condition"
+    ],
+    "SKILLS/WSHOBSON PLUGINS/developer-essentials/e2e-testing-patterns/SKILL.md": [
+      "testing-critical-journey",
+      "testing-readiness-condition"
+    ],
+    "debugging-strategies": [
+      "debugging-reproduction-conditions",
+      "debugging-hypothesis-prediction"
+    ],
+    "SKILLS/WSHOBSON PLUGINS/developer-essentials/debugging-strategies/SKILL.md": [
+      "debugging-reproduction-conditions",
+      "debugging-hypothesis-prediction"
+    ],
+    "docs-architect": [
+      "documentation-reader-task",
+      "documentation-flow-narrative"
+    ],
+    "SKILLS/GENERAL CODING WORKFLOWS/docs-architect/SKILL.md": [
+      "documentation-reader-task",
+      "documentation-flow-narrative"
+    ],
+    "handoff-protocol": [
+      "handoff-source-anchor",
+      "handoff-first-resume-action"
+    ],
+    "SKILLS/ORCHESTRATION FRAMEWORK/handoff-protocol/SKILL.md": [
+      "handoff-source-anchor",
+      "handoff-first-resume-action"
+    ],
+    "task-coordination-strategies": [
+      "orchestration-file-ownership",
+      "orchestration-interface-handoff"
+    ],
+    "SKILLS/WSHOBSON PLUGINS/agent-teams/task-coordination-strategies/SKILL.md": [
+      "orchestration-file-ownership",
+      "orchestration-interface-handoff"
+    ],
+    "session-checkpoint": [
+      "handoff-source-anchor",
+      "handoff-verification-boundary"
+    ],
+    "SKILLS/ORCHESTRATION FRAMEWORK/commands/session-checkpoint/SKILL.md": [
+      "handoff-source-anchor",
+      "handoff-verification-boundary"
+    ],
+    "v3-mcp-optimization": [
+      "efficiency-profile-bottleneck",
+      "efficiency-cache-freshness"
+    ],
+    "SKILLS/EVOKORE EXTENSIONS/v3-mcp-optimization/SKILL.md": [
+      "efficiency-profile-bottleneck",
+      "efficiency-cache-freshness"
+    ],
+    "zero-cost-metering": [
+      "efficiency-local-resource-meter",
+      "evidence-measurement-definition"
+    ],
+    "SKILLS/SELF-HOSTED OPS/zero-cost-metering/SKILL.md": [
+      "efficiency-local-resource-meter",
+      "evidence-measurement-definition"
+    ],
+    "SKILLS/GENERAL CODING WORKFLOWS/implementation-session/SKILL.md": [
+      "implementation-boundary-adapter",
+      "implementation-expected-error-result"
+    ]
+  },
+  "personas": {
+    "Margaret Chen": [
+      "implementation-explicit-domain-names",
+      "review-preference-separation"
+    ],
+    "SKILLS/ORCHESTRATION FRAMEWORK/panel-of-experts/expert-roster.md#Margaret Chen — Principal Software Engineer": [
+      "implementation-explicit-domain-names",
+      "review-preference-separation"
+    ],
+    "Dr. James Okafor": [
+      "review-failure-effect-trace",
+      "architecture-failure-containment"
+    ],
+    "SKILLS/ORCHESTRATION FRAMEWORK/panel-of-experts/expert-roster.md#Dr. James Okafor — Senior Reliability Engineer": [
+      "review-failure-effect-trace",
+      "architecture-failure-containment"
+    ],
+    "Priya Sharma": [
+      "architecture-dependency-direction",
+      "architecture-replacement-seam"
+    ],
+    "SKILLS/ORCHESTRATION FRAMEWORK/panel-of-experts/expert-roster.md#Priya Sharma — Enterprise Systems Architect": [
+      "architecture-dependency-direction",
+      "architecture-replacement-seam"
+    ],
+    "Sofia Andersson": [
+      "review-compatibility-consumer",
+      "review-interleaving-witness"
+    ],
+    "SKILLS/ORCHESTRATION FRAMEWORK/panel-of-experts/expert-roster.md#Sofia Andersson — Senior Back-End Engineer": [
+      "review-compatibility-consumer",
+      "review-interleaving-witness"
+    ],
+    "Marcus Thompson": [
+      "architecture-runtime-boundary",
+      "evidence-observation-limit"
+    ],
+    "SKILLS/ORCHESTRATION FRAMEWORK/panel-of-experts/expert-roster.md#Marcus Thompson — DevOps/Platform Engineer": [
+      "architecture-runtime-boundary",
+      "evidence-observation-limit"
+    ],
+    "Dr. Patricia Okonkwo": [
+      "testing-observable-oracle",
+      "testing-mutation-sensitivity"
+    ],
+    "SKILLS/ORCHESTRATION FRAMEWORK/panel-of-experts/expert-roster.md#Dr. Patricia Okonkwo — QA Architect": [
+      "testing-observable-oracle",
+      "testing-mutation-sensitivity"
+    ],
+    "Ryan Kowalski": [
+      "testing-recovery-outcome",
+      "testing-negative-network-path"
+    ],
+    "SKILLS/ORCHESTRATION FRAMEWORK/panel-of-experts/expert-roster.md#Ryan Kowalski — Chaos Engineer": [
+      "testing-recovery-outcome",
+      "testing-negative-network-path"
+    ],
+    "Jun Watanabe": [
+      "efficiency-feedback-path",
+      "testing-fixture-isolation"
+    ],
+    "SKILLS/ORCHESTRATION FRAMEWORK/panel-of-experts/expert-roster.md#Jun Watanabe — Test Automation Lead": [
+      "efficiency-feedback-path",
+      "testing-fixture-isolation"
+    ]
+  },
+  "hooks": {
+    "recipe:before-review-advisory": {
+      "enabled": false,
+      "traits": [
+        "review-impact-chain",
+        "review-uncertainty-label"
+      ]
+    },
+    "recipe:before-handoff-advisory": {
+      "enabled": false,
+      "traits": [
+        "handoff-source-anchor",
+        "handoff-first-resume-action"
+      ]
+    }
+  }
+}

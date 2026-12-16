@@ -32,7 +32,7 @@ Third-party services (Stripe, Twilio, etc.) you don't control. The deepened modu
 
 ### 5. EVOKORE child-server / proxied tool (note)
 
-EVOKORE's `ProxyManager` sits between the aggregator and N child MCP servers. Treat each child server as a **category 4** dependency at the boundary of the **Proxy & Routing** bounded context (per `docs/adr/0005-bounded-contexts.md`), but recognise that the child-server transport (`StdioClientTransport`, `StreamableHTTPClientTransport`) is itself an internal adapter inside that context. Don't promote child-server adapters into other contexts — that's how a Skill Registry concern starts depending on a routing detail.
+EVOKORE's `ProxyManager` sits between the aggregator and N child MCP servers. Treat each child server as a **category 4** dependency at the boundary of the **Proxy & Routing** bounded context (per `your project bounded-contexts ADR (`docs/adr/`)`), but recognise that the child-server transport (`StdioClientTransport`, `StreamableHTTPClientTransport`) is itself an internal adapter inside that context. Don't promote child-server adapters into other contexts — that's how a Skill Registry concern starts depending on a routing detail.
 
 ## Seam discipline
 

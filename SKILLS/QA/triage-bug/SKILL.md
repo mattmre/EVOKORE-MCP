@@ -14,6 +14,8 @@ resolutionHints:
   - root cause from replay logs
   - reproduce a bug without user input
   - generate a TDD plan from a failure signal
+model: sonnet
+routing-task: coding
 ---
 
 # triage-bug — Triage a Bug From Evidence, Not From a User
@@ -24,9 +26,9 @@ Use when there is a bug signal that needs root-cause analysis and a TDD
 fix plan, and the source of that signal is **not** a live user
 description. EVOKORE-MCP is agent-driven; bugs surface through:
 
-- `tool_error` rows in `~/.evokore/sessions/*-evidence.jsonl`
-- `test_failure` rows in `~/.evokore/sessions/*-evidence.jsonl`
-- abnormal call sequences in `~/.evokore/sessions/*-replay.jsonl`
+- `tool_error` rows in `<session-store-dir>/*-evidence.jsonl`
+- `test_failure` rows in `<session-store-dir>/*-evidence.jsonl`
+- abnormal call sequences in `<session-store-dir>/*-replay.jsonl`
 - branch / worktree / control-plane drift surfaced by
   `npm run repo:audit`
 - telemetry anomalies via the `get_telemetry` native tool
@@ -48,8 +50,8 @@ artifact reads.
 
 | Upstream behavior | EVOKORE behavior |
 |---|---|
-| "Ask the user to describe the bug" | Read most recent `~/.evokore/sessions/*-evidence.jsonl` for `tool_error` / `test_failure` rows |
-| "Ask the user for reproduction steps" | Read corresponding `~/.evokore/sessions/*-replay.jsonl` for the call sequence leading up to the failure (timestamp window before the error row) |
+| "Ask the user to describe the bug" | Read most recent `<session-store-dir>/*-evidence.jsonl` for `tool_error` / `test_failure` rows |
+| "Ask the user for reproduction steps" | Read corresponding `<session-store-dir>/*-replay.jsonl` for the call sequence leading up to the failure (timestamp window before the error row) |
 | "Ask the user about environment" | Run `npm run repo:audit` for branch/worktree drift; optionally call `get_telemetry` native tool for runtime context |
 | "Iterate with user on root cause hypothesis" | Invoke `panel-of-experts` skill with persona set `[debugger, architect, qa-lead]` if the root cause crosses bounded contexts (ADR-0005) |
 | "User confirms the fix plan" | The fix plan is a TDD plan (failing test path + expected assertion + fix surface) written to `docs/bugs/<slug>.md`; the actual confirmation is the **failing test commit** produced by the downstream `tdd` skill |
@@ -58,10 +60,10 @@ artifact reads.
 
 In order:
 
-1. `~/.evokore/sessions/*-evidence.jsonl` (latest by mtime). Filter for
+1. `<session-store-dir>/*-evidence.jsonl` (latest by mtime). Filter for
    `tool_error`, `test_failure`, and `git_operation` rows in the last
    N hours. Pin the canonical evidence row(s) for this bug.
-2. `~/.evokore/sessions/*-replay.jsonl` (matching session ID). Read
+2. `<session-store-dir>/*-replay.jsonl` (matching session ID). Read
    the call window leading up to the pinned evidence row(s) — typically
    the prior 10–30 tool calls or a 60-second timestamp window.
 3. `npm run repo:audit` output. Capture branch/worktree pressure,
@@ -70,7 +72,7 @@ In order:
    p50 latencies on the implicated tools.
 5. Existing `docs/bugs/*.md` files — search for slug overlap so the
    triage merges with prior work rather than duplicating it.
-6. `docs/adr/0005-bounded-contexts.md` to determine whether the bug
+6. `your project bounded-contexts ADR (`docs/adr/`)` to determine whether the bug
    sits in a single bounded context or crosses several.
 
 ## Triaged-bug artifact
@@ -163,3 +165,10 @@ The skill's final output must include:
 - Whether the bug was filed as a GitHub issue (Path B) or not (Path A).
 - The `next, invoke tdd skill` line so the composition graph picks it
   up.
+
+## Tight Feedback Loop & Forced-Mutation Verification (2026-12 Update)
+
+Adapted from `mattpocock/skills` `diagnosing-bugs` @ `4cf254eb` (MIT):
+1. **Redact secrets first:** Replace any tokens, auth headers, or credentials in logs/commands with `<REDACTED>` before quoting them.
+2. **Build a fast deterministic reproducer first:** Prioritize (a) failing unit/integration test at the public seam, (b) minimal CLI/HTTP script against a fixture, (c) headless browser check, or (d) captured trace replay (any standard logs, test output, or telemetry).
+3. **Prove causality via forced mutation:** Before declaring a root cause found, verify that toggling the suspected cause flips the reproducer from red to green (and back) without touching unrelated code.

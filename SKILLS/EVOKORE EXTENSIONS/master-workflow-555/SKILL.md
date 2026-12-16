@@ -1,108 +1,89 @@
 ---
 name: master-workflow-555
-description: Use when orchestrating a non-trivial coding task end-to-end and you want disciplined phase/panel/gate structure without giving up autonomous-loop continuity. Drives the 5/5/5 master workflow (5 phases, 5 panels, 5 gates).
-aliases:
-  - master-555
-  - 5-5-5
-  - master-workflow
+description: "Use when a coding task needs an explicit plan, source exploration, implementation, verification and handoff, scaled to its scope and repository acceptance policy."
+aliases: [master-555, 5-5-5, master-workflow]
 category: EVOKORE Extensions
-tags:
-  - orchestration
-  - workflow
-  - master
-  - phases
-  - panels
-  - gates
+tags: [orchestration, workflow, master, phases, evidence]
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
   source: "EVOKORE"
+model: opus
+routing-task: architecture
 ---
 
 # Master Workflow 5/5/5
 
-The **5/5/5 master workflow** is the highest-level coding-task template in EVOKORE. It walks one task through **5 phases**, with **5 panel reviews** invoked at the critical decision points, and **5 quality gates** that must pass before the next phase starts.
+Use Plan, Explore, Implement, Verify and Handoff as a task checklist. The historical
+5/5/5 name is retained for discovery; it imposes no panel count or extra approval.
+Choose work and review depth from the user's request, actual risk and repository
+acceptance requirements. Preserve explicitly requested depth.
 
-## When to use it
+## Mechanism and authority
 
-Reach for this workflow when:
+[SkillManager](../../../src/SkillManager.ts) implements the catalog tools.
+`resolve_workflow` selects and returns skill instructions. `execute_skill` lists
+or executes indexed code blocks and exposes composition edges through
+`nextSteps`/`phase_skill`; it does not schedule this checklist as a workflow DAG.
+A phase selection does not run a dependency graph.
 
-- The task is non-trivial (would benefit from explicit planning + verification rather than ad-hoc edits).
-- You want panel-of-experts review at the critical decision points.
-- You need a single, auditable trail of phases → panels → gates → deliver.
-- You want a structured DAG without losing autonomous-loop continuity (no new blocking surfaces — gates are conditional, not interactive).
+your project orchestration runner reads an array
+of `AgentSpec` process definitions for OrchestrationRuntime. It does not read this
+skill's workflow JSON. Native `factory_workitem` is a separate durable,
+owner-scoped mechanism with registered workspaces, source versions, revisions
+and evidence operations; see `configs/factory-workitems.example.json`.
+A work-item record, process launch or returned instruction is not acceptance.
 
-Do **not** use it for trivial single-edit tasks; the overhead is wasted there.
+[workflows/master-workflow-555.json](workflows/master-workflow-555.json) is an
+instruction plan, not an executable scheduler. The older
+[master-555.json](<../../ORCHESTRATION FRAMEWORK/workflow-templates/master-555.json>)
+is retained as a legacy design artifact; its conditions and execution fields
+do not establish supported runtime behavior.
 
-## The 5/5/5 structure
+## Task handoff
 
-| # | Phase | Panel | Gate |
-|---|-------|-------|------|
-| 1 | **Plan**       — produce an implementation plan      | Architecture Planning   | Plan approved        |
-| 2 | **Explore**    — survey the relevant codebase         | Feasibility Research    | Exploration complete |
-| 3 | **Implement**  — apply the plan                       | Code Refinement         | Implementation complete |
-| 4 | **Verify**     — run tests, fill coverage gaps        | Testing Quality         | Tests green          |
-| 5 | **Handoff**    — emit PR body + session-log update    | Documentation Quality   | Handoff ready        |
+Before delegation, give each worker a compact task packet: objective, task_epoch,
+owner, source_identity, owned_paths, tool_names, permissions, acceptance and results.
+Record the integration owner and the permitted operations, including current
+holds. Use actual available tool names. Roles describe responsibilities and do
+not override runtime permissions. Read-only researchers return structured inline
+findings; the parent persists them in the existing authorized evidence location.
+Accept delayed results only for their original objective, epoch and source.
 
-Each gate is a `conditional` step that evaluates a simple expression on the outputs of its phase (and, where applicable, its panel). A gate that does not pass short-circuits the rest of the DAG — but the workflow still runs `deliver` so the operator gets a partial report instead of a black box.
+## Phases and evidence
 
-## Inputs
+| Phase | Work | Evidence to retain |
+|---|---|---|
+| Plan | State the objective, boundaries, success criteria and current owner. | Concrete contracts and authorized paths. |
+| Explore | Trace the affected producer, caller and dependencies. | Source references, findings and uncertainties. |
+| Implement | Apply a coherent repair batch within owned paths. | Changed files and source identity; preserve unrelated work. |
+| Verify | Review the batch, then run affected behavior checks after any freeze hold is released. | Actual commands, outputs, effects, failures and native-platform limits. |
+| Handoff | Return results and the precise next action; persist through the authorized parent. | PASS/FAIL/PENDING per contract and remaining work. |
 
-| Input | Type | Required | Default | Notes |
-|---|---|---|---|---|
-| `task_title`        | string  | yes |   | Short imperative title |
-| `task_brief`        | string  | yes |   | Self-contained task brief |
-| `artifacts`         | array   | no  | `[]` | Initial known files / URLs |
-| `skip_panels`       | array   | no  | `[]` | Panel IDs to skip (e.g. `["architecture"]`) |
-| `max_phase_seconds` | number  | no  | `1800` | Per-phase timeout |
+Delegate disjoint work in parallel when files, state and resources are independent.
+Keep source frozen during checks; preserve required independent adversarial review.
+Avoid repeating broad checks unless a change or unresolved failure invalidates
+their evidence. Continue until acceptance is met or a concrete external blocker
+requires an honest handoff. No fixed loop, check or PR quota determines completion.
 
-## Outputs
+## Reviews and acceptance
 
-A single `task_report` object with three keys:
+Select architecture, feasibility, code refinement, testing or documentation review
+when the task warrants it; there is no automatic five-panel review.
+The registered panel skill is
+[panel-of-experts](<../../ORCHESTRATION FRAMEWORK/panel-of-experts/SKILL.md>).
+`scripts/panel-review-plan.js` prepares instructions and assembles result receipts;
+it does not execute LLMs, authenticate reviewers or persist reports. The parent
+must arrange actual independent review through available native tools, verify
+source-bound findings, and persist authorized results. Preserve requested depth;
+report helper limitations rather than silently reducing it.
 
-- `phases` — output of each of the 5 phases.
-- `panels` — output of each of the 5 panel reviews.
-- `gates` — boolean approval state for each of the 5 gates.
+In this repository, the project verification policy
+requires production-path regressions, the canonical local build/test/smoke gate
+and a fresh independent reviewer PASS at the exact source commit. Required
+failures remain failures. Numeric BHS scores and historical block flags do not
+replace that policy; a scoped PASS does not certify the whole release.
 
-## Skipping panels
-
-Pass `skip_panels` to bypass any subset of the 5 panels for fast-track tasks. Valid panel IDs:
-
-- `architecture`
-- `feasibility`
-- `code-refinement`
-- `testing-quality`
-- `documentation-quality`
-
-Skipping a panel does **not** skip the corresponding gate — gates evaluate phase outputs, so they remain in force.
-
-## Relationship to other skills / workflows
-
-- `panel-review-generic` — invoked under the hood for each of the 5 panels.
-- `release-readiness-gate` — narrower workflow for release decisions only. The 5/5/5 master workflow can call it as part of the Verify phase.
-- `orch-plan`, `orch-review`, `orch-refactor` — sub-orchestration skills that map to individual phases.
-
-## Why 5 / 5 / 5?
-
-- **5 phases** is the minimum count that distinguishes planning from exploration and verification from handoff. Fewer phases collapse meaningful boundaries; more become bookkeeping.
-- **5 panels** maps cleanly onto the 5 phases — one expert review at each critical decision point.
-- **5 gates** keeps the failure surface explicit: every phase has a single, named, boolean checkpoint.
-
-## Invocation example
-
-```json
-{
-  "workflow": "master-workflow-555",
-  "inputs": {
-    "task_title": "Add evokore:init repo bootstrap",
-    "task_brief": "Add a first-run bootstrap command that reports and (with --apply) materializes runtime state. Must be idempotent and dry-run by default.",
-    "artifacts": ["scripts/", "package.json", "tests/integration/"],
-    "skip_panels": []
-  }
-}
-```
-
-## Non-goals
-
-- Not a replacement for ad-hoc editing on trivial tasks.
-- Not a CI workflow — runs inside an MCP orchestration session, not GitHub Actions.
-- Does not commit, push, or open PRs by itself. The Handoff phase only emits the PR body markdown; the operator decides whether to land it.
+This skill does not commit, open PRs, create branches, merge or push automatically.
+Perform such actions only within the user's existing authorization and actual
+repository policy. A failed phase has no guaranteed delivery callback: the parent
+reports verified partial results when it can and preserves recoverable job IDs.

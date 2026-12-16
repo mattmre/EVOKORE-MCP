@@ -14,6 +14,8 @@ resolutionHints:
   - find best repos for a subject
   - discover and evaluate repos
   - topic-based repo research
+model: haiku
+routing-task: summarization
 ---
 
 # orch-research — Topic-Based Repo Research with Expert Panel Review
@@ -135,8 +137,5 @@ The command produces a structured research report:
 ## Related Skills
 
 - [Repo Ingestion Panel](../../panel-of-experts/panels/repo-ingestion.md)
-- [Reverse Engineering Panel](../../panel-of-experts/panels/reverse-engineering.md)
-- [Presentation Panel](../../panel-of-experts/panels/presentation.md)
 - [Feasibility Panel](../../panel-of-experts/panels/feasibility-research.md)
 - [Repo Research Workflow](../../panel-of-experts/workflows/repo-research.json)
-- [Reverse Engineering Repo Research Workflow](../../panel-of-experts/workflows/reverse-engineering-repo-research.json)

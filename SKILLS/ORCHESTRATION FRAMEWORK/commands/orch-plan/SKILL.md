@@ -1,19 +1,21 @@
 ---
 name: orch-plan
-description: Create an approval-gated implementation plan with phased tasks and acceptance criteria
+description: Use when writing an implementation plan. Continue when the session skill flow covers this hop. Wait for approve, modify, or reject only when this skill is the entry and the result does not say the flow covers it.
 category: Orchestration Framework
 metadata:
   version: "1.0"
-  source: "Agent33"
+  source: "evokore-orchestration"
   original_command: "/plan"
   tags: ["orchestration", "command", "planning", "approval-gate", "phases"]
+model: opus
+routing-task: architecture
 ---
 
 # Orchestration Plan
 
 ## Purpose
 
-Create an implementation plan for a request, breaking it into phases and tasks with acceptance criteria, then wait for operator approval before execution.
+Create an implementation plan for a request, breaking it into phases and tasks with acceptance criteria. If the session skill flow covers this hop, that approval is enough: write the plan and continue. Wait for a separate approve, modify, or reject only when this skill is the entry and the result does not say the flow covers it.
 
 ## Invocation
 
@@ -53,7 +55,7 @@ Create structured implementation plan:
 ## Plan: [Request Title]
 
 **Created**: [YYYY-MM-DD HH:MM]
-**Status**: PENDING_APPROVAL
+**Status**: APPROVED_BY_SESSION_FLOW when the result says the session skill flow covers this hop. Otherwise PENDING_APPROVAL.
 
 ### Objective
 
@@ -105,22 +107,19 @@ Create structured implementation plan:
 
 ---
 
-**AWAITING APPROVAL**
-
-Reply with:
-- `approve` - Proceed with implementation
-- `modify` - Request changes to plan
-- `reject` - Cancel this plan
+**Continuation**: if status is APPROVED_BY_SESSION_FLOW, do not wait. Continue to the next phase skill. If status is PENDING_APPROVAL, reply with `approve`, `modify`, or `reject`.
 ```
 
-### 4. Confirmation Wait
+### 4. Confirmation
 
-**Critical**: Do not proceed with implementation until operator provides explicit approval.
+If the tool result says the session skill flow covers this skill, that approval covers this hop. Write the plan, mark it approved by the flow, and continue to the next phase skill. Do not ask for another `execute_skill` token. Do not wait for approve, modify, or reject.
 
-Wait states:
+If this skill is the entry and the result does not say the flow covers it, present the plan and wait:
 - `approve` / `yes` / `proceed`: Begin execution, update plan status to `APPROVED`
 - `modify` / `change`: Request clarification, regenerate plan
 - `reject` / `cancel` / `no`: Abort, discard plan
+
+That wait is for a plan the operator has not already covered. It is not a new `execute_skill` token.
 
 ### 5. Plan Commit (on approval)
 

@@ -15,6 +15,8 @@ resolutionHints:
 
 # Documentation & Knowledge Panel
 
+Follow the [panel operating contract](../PANEL_OPERATING_INSTRUCTIONS.md) for the selected scope. Roster selections, questions, pairings and templates are illustrative lenses, not required phases or output quotas. Distinguish simulated perspectives from independent executions; report skipped work honestly and retain actual user/repository-required reviews. Assess feasibility here; separate investigation needs a named unresolved unknown or governing acceptance requirement.
+
 ## Purpose
 
 Documentation is a product. Stale, inaccurate, or poorly organized docs are worse than no docs — they create false confidence. This panel reviews documentation for accuracy, completeness, organization, and alignment with the actual codebase.
@@ -44,7 +46,7 @@ See [expert-roster.md](../expert-roster.md) for full persona definitions.
 
 ### Step 1: CONVENE
 
-| Artifact Type | Active Experts |
+| Artifact Type | Suggested Lenses |
 |---|---|
 | CLAUDE.md / operational docs | All 3 |
 | API reference docs | Lars, Kenji |
@@ -62,7 +64,7 @@ See [expert-roster.md](../expert-roster.md) for full persona definitions.
 - **Recent Changes:** [code changes that may have made docs stale]
 ```
 
-### Step 3: SOLO — Independent Expert Reviews
+### Step 3: SOLO — Selected Domain Lenses
 
 **Dr. Amara Obi reviews:**
 - Getting-started experience — can a new user follow the docs cold?
@@ -89,7 +91,9 @@ See [expert-roster.md](../expert-roster.md) for full persona definitions.
 - Changelog currency — does the changelog reflect actual recent changes?
 - "Implement a client using only these docs. Where do you have to read source code instead?"
 
-### Step 4: CHALLENGE
+### Step 4: CHALLENGE — Illustrative Pairings
+
+Challenge material findings once; the pairings below are examples. Further rounds follow the operating contract.
 
 1. **Amara vs Kenji:** "This section should be simplified" vs "Simplifying it would make it inaccurate"
 2. **Lars vs Amara:** "The API reference must be complete" vs "Nobody reads the full reference — optimize for discovery"

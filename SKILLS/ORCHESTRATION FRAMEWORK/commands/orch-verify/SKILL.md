@@ -4,9 +4,11 @@ description: Capture verification evidence for the current task by running tests
 category: Orchestration Framework
 metadata:
   version: "1.0"
-  source: "Agent33"
+  source: "evokore-orchestration"
   original_command: "/verify"
   tags: ["orchestration", "command", "verification", "testing", "evidence"]
+model: haiku
+routing-task: summarization
 ---
 
 # Orchestration Verify

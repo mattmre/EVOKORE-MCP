@@ -67,6 +67,7 @@ interface OrchestrationOptions {
 export class OrchestrationRuntime {
   private runs: Map<string, RunRecord> = new Map();
   private nextRunSeq = 1;
+  private readonly owners = new WeakMap<RunRecord, string | undefined>();
   private readonly loopThresholdMs: number;
 
   constructor(
@@ -113,7 +114,7 @@ export class OrchestrationRuntime {
    * the partial run is rolled back via `stopRun(runId)` and the error is
    * re-thrown to the caller.
    */
-  async startRun(name: string, agentSpecs: AgentSpec[]): Promise<RunRecord> {
+  async startRun(name: string, agentSpecs: AgentSpec[], ownerScope?: string): Promise<RunRecord> {
     if (typeof name !== "string" || name.length === 0) {
       throw new Error("startRun: 'name' must be a non-empty string");
     }
@@ -132,10 +133,11 @@ export class OrchestrationRuntime {
       degradedReasons: [],
     };
     this.runs.set(runId, record);
+    this.owners.set(record, ownerScope);
 
     for (const spec of agentSpecs) {
       if (!spec || typeof spec.command !== "string" || spec.command.length === 0) {
-        await this.stopRun(runId).catch(() => { /* best effort rollback */ });
+        await this.stopRun(runId, ownerScope).catch(() => { /* best effort rollback */ });
         throw new Error("startRun: each agent spec must include a non-empty 'command'");
       }
       const spawnArgs: Record<string, unknown> = {
@@ -146,10 +148,10 @@ export class OrchestrationRuntime {
         spawnArgs.resource = spec.resource;
       }
 
-      const spawnResult = await this.fleetManager.handleTool("fleet_spawn", spawnArgs);
+      const spawnResult = await this.fleetManager.handleTool("fleet_spawn", spawnArgs, ownerScope);
       if (spawnResult.isError) {
         const msg = spawnResult.content?.[0]?.text || "fleet_spawn failed";
-        await this.stopRun(runId).catch(() => { /* best effort */ });
+        await this.stopRun(runId, ownerScope).catch(() => { /* best effort */ });
         throw new Error(`startRun: fleet_spawn failed: ${msg}`);
       }
 
@@ -157,14 +159,14 @@ export class OrchestrationRuntime {
       const agentId = spawnPayload?.agentId;
       const pid = spawnPayload?.pid;
       if (typeof agentId !== "string" || typeof pid !== "number") {
-        await this.stopRun(runId).catch(() => { /* best effort */ });
+        await this.stopRun(runId, ownerScope).catch(() => { /* best effort */ });
         throw new Error("startRun: fleet_spawn did not return agentId/pid");
       }
 
       let claimedResource: string | null = null;
       if (spec.resource) {
         try {
-          await this.claimsManager.acquire(
+          await this.claimsManager.forOwner(ownerScope).acquire(
             spec.resource,
             agentId,
             typeof spec.ttlMs === "number" ? spec.ttlMs : 30_000
@@ -173,9 +175,9 @@ export class OrchestrationRuntime {
         } catch (err: any) {
           // Release the already-spawned fleet entry that failed to claim.
           await this.fleetManager
-            .handleTool("fleet_release", { agentId })
+            .handleTool("fleet_release", { agentId }, ownerScope)
             .catch(() => { /* best effort */ });
-          await this.stopRun(runId).catch(() => { /* best effort */ });
+          await this.stopRun(runId, ownerScope).catch(() => { /* best effort */ });
           throw new Error(
             `startRun: claim acquire failed for '${spec.resource}': ${err?.message || err}`
           );
@@ -202,9 +204,9 @@ export class OrchestrationRuntime {
    * Returns the updated RunRecord, or a ToolResult-shaped error object
    * if the runId is unknown.
    */
-  async stopRun(runId: string): Promise<RunRecord | ToolResult> {
+  async stopRun(runId: string, ownerScope?: string): Promise<RunRecord | ToolResult> {
     const run = this.runs.get(runId);
-    if (!run) {
+    if (!run || this.owners.get(run) !== ownerScope) {
       return {
         isError: true,
         content: [{ type: "text", text: `Unknown runId: ${runId}` }],
@@ -221,13 +223,13 @@ export class OrchestrationRuntime {
         const resource = agent.claimedResource;
         const agentId = agent.agentId;
         tasks.push(
-          this.claimsManager.release(resource, agentId).catch(() => false)
+          this.claimsManager.forOwner(ownerScope).release(resource, agentId).catch(() => false)
         );
       }
       const agentId = agent.agentId;
       tasks.push(
         this.fleetManager
-          .handleTool("fleet_release", { agentId })
+          .handleTool("fleet_release", { agentId }, ownerScope)
           .catch(() => ({ isError: true, content: [] }))
       );
     }
@@ -246,10 +248,10 @@ export class OrchestrationRuntime {
    * Return run status. If `runId` is provided, that run is probed and
    * returned; otherwise all runs are probed and returned as an array.
    */
-  async statusRun(runId?: string): Promise<RunRecord | ToolResult | { runs: RunRecord[] }> {
+  async statusRun(runId?: string, ownerScope?: string): Promise<RunRecord | ToolResult | { runs: RunRecord[] }> {
     if (typeof runId === "string" && runId.length > 0) {
       const run = this.runs.get(runId);
-      if (!run) {
+      if (!run || this.owners.get(run) !== ownerScope) {
         return {
           isError: true,
           content: [{ type: "text", text: `Unknown runId: ${runId}` }],
@@ -258,8 +260,9 @@ export class OrchestrationRuntime {
       await this.probeRun(run);
       return run;
     }
-    await this.probeAll();
-    return { runs: Array.from(this.runs.values()) };
+    const runs = Array.from(this.runs.values()).filter(run => this.owners.get(run) === ownerScope);
+    await Promise.all(runs.map(run => this.probeRun(run)));
+    return { runs };
   }
 
   /** AGT-013 loop detection: probe liveness of every agent in one run. */
@@ -271,7 +274,7 @@ export class OrchestrationRuntime {
       try {
         statusResult = await this.fleetManager.handleTool("fleet_status", {
           agentId: agent.agentId,
-        });
+        }, this.owners.get(run));
       } catch {
         // Fail-open: treat probe errors as unknown liveness so we do not
         // spuriously mark the run degraded.
@@ -427,7 +430,8 @@ export class OrchestrationRuntime {
 
   async handleTool(
     toolName: string,
-    args: Record<string, unknown>
+    args: Record<string, unknown>,
+    ownerScope?: string
   ): Promise<ToolResult> {
     try {
       if (toolName === "orchestration_start") {
@@ -439,7 +443,7 @@ export class OrchestrationRuntime {
         if (!Array.isArray(agents) || agents.length === 0) {
           return errorResult("Missing required argument: agents (non-empty array)");
         }
-        const record = await this.startRun(name, agents as AgentSpec[]);
+        const record = await this.startRun(name, agents as AgentSpec[], ownerScope);
         return jsonResult(record);
       }
 
@@ -448,7 +452,7 @@ export class OrchestrationRuntime {
         if (typeof runId !== "string" || runId.length === 0) {
           return errorResult("Missing required argument: runId");
         }
-        const result = await this.stopRun(runId);
+        const result = await this.stopRun(runId, ownerScope);
         if (isToolErrorResult(result)) return result;
         return jsonResult(result);
       }
@@ -457,7 +461,7 @@ export class OrchestrationRuntime {
         const runIdRaw = args?.runId;
         const runId =
           typeof runIdRaw === "string" && runIdRaw.length > 0 ? runIdRaw : undefined;
-        const result = await this.statusRun(runId);
+        const result = await this.statusRun(runId, ownerScope);
         if (isToolErrorResult(result)) return result;
         return jsonResult(result);
       }

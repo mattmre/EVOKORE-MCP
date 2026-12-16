@@ -1,5 +1,5 @@
 {
-  "$schema": "../core/schemas/workflow.schema.json",
+  "$schema": "../schemas/workflow.schema.json",
   "name": "incident-triage-loop",
   "version": "1.0.0",
   "description": "Operational incident triage flow that collects evidence, classifies severity, and publishes a remediation plan.",

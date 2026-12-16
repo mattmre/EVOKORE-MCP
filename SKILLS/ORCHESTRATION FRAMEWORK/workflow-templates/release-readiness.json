@@ -1,5 +1,5 @@
 {
-  "$schema": "../core/schemas/workflow.schema.json",
+  "$schema": "../schemas/workflow.schema.json",
   "name": "release-readiness-gate",
   "version": "1.0.0",
   "description": "Release readiness flow that gathers evidence, runs smoke checks, reviews risk, and publishes a release checklist.",

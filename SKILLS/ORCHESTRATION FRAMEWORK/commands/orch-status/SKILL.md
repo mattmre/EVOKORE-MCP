@@ -4,9 +4,11 @@ description: Review current operational state and surface blockers, constraints,
 category: Orchestration Framework
 metadata:
   version: "1.0"
-  source: "Agent33"
+  source: "evokore-orchestration"
   original_command: "/status"
   tags: ["orchestration", "command", "status", "monitoring", "blockers"]
+model: haiku
+routing-task: summarization
 ---
 
 # Orchestration Status

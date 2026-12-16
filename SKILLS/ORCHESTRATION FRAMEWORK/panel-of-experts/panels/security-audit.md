@@ -16,6 +16,8 @@ resolutionHints:
 
 # Security Audit Panel
 
+Follow the [panel operating contract](../PANEL_OPERATING_INSTRUCTIONS.md) for the selected scope. Roster selections, questions, pairings and templates are illustrative lenses, not required phases or output quotas. Distinguish simulated perspectives from independent executions; report skipped work honestly and retain actual user/repository-required reviews. Assess feasibility here; separate investigation needs a named unresolved unknown or governing acceptance requirement.
+
 ## Panel Composition
 
 | Expert | Role | Primary Lens |
@@ -40,7 +42,7 @@ See [expert-roster.md](../expert-roster.md) for full persona definitions.
 
 ### Step 1: CONVENE — Select Active Experts
 
-| Artifact Type | Active Experts |
+| Artifact Type | Suggested Lenses |
 |---|---|
 | Auth/session code | All 4 |
 | API endpoints | Natasha, Lisa, Thomas |
@@ -60,7 +62,7 @@ See [expert-roster.md](../expert-roster.md) for full persona definitions.
 - **Existing Controls:** [what security measures are already in place]
 ```
 
-### Step 3: SOLO — Independent Expert Reviews
+### Step 3: SOLO — Selected Domain Lenses
 
 **Dr. Natasha Volkov (Penetration Tester) reviews:**
 - Input validation completeness — every user-controlled input, every parameter
@@ -103,7 +105,9 @@ See [expert-roster.md](../expert-roster.md) for full persona definitions.
 - Token design (expiry, scope, revocation capability)
 - "Where are the secrets? How are they born, how do they live, how do they die?"
 
-### Step 4: CHALLENGE
+### Step 4: CHALLENGE — Illustrative Pairings
+
+Challenge material findings once; the pairings below are examples. Further rounds follow the operating contract.
 
 1. **Natasha vs Lisa:** "I can exploit this" vs "The threat model says this risk is acceptable"
 2. **Omar vs Natasha:** "The crypto is correct" vs "The crypto is correct but the key is stored in plaintext"

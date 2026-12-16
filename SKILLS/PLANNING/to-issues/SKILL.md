@@ -14,6 +14,8 @@ resolutionHints:
   - vertical slice planning
   - tracer-bullet decomposition
   - generate slice manifest from PRD
+model: sonnet
+routing-task: coding
 ---
 
 # to-issues — Decompose a PRD Into Vertical-Slice Issues
@@ -75,7 +77,7 @@ behavior end-to-end. The following rules must hold for every slice:
 ## Inputs to read before decomposing
 
 1. `docs/prd/<slug>.md` — the source PRD.
-2. `docs/adr/0005-bounded-contexts.md` — to ensure each slice falls
+2. `your project bounded-contexts ADR (`docs/adr/`)` — to ensure each slice falls
    inside a single bounded context where possible. Cross-context slices
    require panel review.
 3. Existing `docs/issue-manifests/*` entries — to avoid duplicate

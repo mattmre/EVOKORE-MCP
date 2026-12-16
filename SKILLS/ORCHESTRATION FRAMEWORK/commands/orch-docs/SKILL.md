@@ -4,9 +4,11 @@ description: Synchronize documentation with code changes
 category: Orchestration Framework
 metadata:
   version: "1.0"
-  source: "Agent33"
+  source: "evokore-orchestration"
   original_command: "/docs"
   tags: ["orchestration", "command", "documentation", "sync", "links"]
+model: haiku
+routing-task: summarization
 ---
 
 # Orchestration Docs
@@ -76,7 +78,7 @@ orch-docs [scope]
 ## Cross-Reference Verification
 
 Check these reference types:
-- Internal markdown links: `[text](./path.md)`
+- Internal markdown links: ``text` (`./path.md`)`
 - Anchor links: `[text](#section)`
 - File references in code blocks
 - Import paths in examples

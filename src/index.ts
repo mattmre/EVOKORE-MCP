@@ -18,20 +18,27 @@ import {
 } from "@modelcontextprotocol/sdk/types.js";
 import dotenv from "dotenv";
 import path from "path";
+import fsSync from "fs";
+import { resolveEvokoreHome } from "./evokoreHome";
 import { randomUUID } from "crypto";
+import { describeBuildProvenance, getBuildProvenance } from "./BuildProvenance";
 
 // Load Vault Secrets before any proxy spawns
-dotenv.config({ path: path.resolve(__dirname, "../.env"), quiet: true });
+dotenv.config({ path: process.env.EVOKORE_ENV_FILE ? path.resolve(process.env.EVOKORE_ENV_FILE) : path.resolve(__dirname, "../.env"), quiet: true });
 
-import { SkillManager, SkillExecutionContext } from "./SkillManager";
+import { SkillManager, SkillExecutionContext, SkillNextStep, SKILL_CODE_PARSER_VERSION } from "./SkillManager";
 import { ProxyManager } from "./ProxyManager";
 import { SecurityManager } from "./SecurityManager";
 import { ToolCatalogIndex } from "./ToolCatalogIndex";
 import { PluginManager } from "./PluginManager";
 import { HttpServer } from "./HttpServer";
+import type { AuthInfo } from "@modelcontextprotocol/sdk/server/auth/types.js";
+import { requestAuthorization } from "./requestAuthorization";
+import { httpStateOwner, namespacedSessionId } from "./stateNamespace";
 import { WebhookManager } from "./WebhookManager";
-import { SessionIsolation } from "./SessionIsolation";
+import { SessionIsolation, type SessionState } from "./SessionIsolation";
 import { FileSessionStore } from "./stores/FileSessionStore";
+import { RedisSessionStore } from "./stores/RedisSessionStore";
 import { loadAuthConfig } from "./auth/OAuthProvider";
 import { TelemetryManager } from "./TelemetryManager";
 import { TelemetryExporter } from "./TelemetryExporter";
@@ -40,12 +47,14 @@ import { SessionAnalyticsManager } from "./SessionAnalyticsManager";
 import { WorkerManager } from "./WorkerManager";
 import { ClaimsManager } from "./ClaimsManager";
 import { WorkerScheduler } from "./WorkerScheduler";
-import { TrustLedger } from "./TrustLedger";
 import { MemoryManager } from "./MemoryManager";
 import { FleetManager } from "./FleetManager";
+import { installGracefulShutdown } from "./gracefulShutdown";
+import { FactoryWorkItemManager } from "./FactoryWorkItemManager";
+import { TraitManager } from "./TraitManager";
 import { OrchestrationRuntime } from "./OrchestrationRuntime";
 import { RegistryManager } from "./RegistryManager";
-import { AuditLog } from "./AuditLog";
+import { AuditLog, redactForAudit } from "./AuditLog";
 import { AuditExporter } from "./AuditExporter";
 import { warmContainerSandboxImages } from "./ContainerSandbox";
 import { ComplianceChecker } from "./ComplianceChecker";
@@ -58,11 +67,13 @@ import {
 import { paginateTools } from "./ToolCatalogPagination";
 
 type ToolDiscoveryMode = "legacy" | "dynamic";
-type RequestExtra = { sessionId?: string };
+type RequestExtra = { sessionId?: string; authInfo?: AuthInfo };
+type SkillFlowSnapshot = { sourceHash: string; edges: Record<string, string>; steps: SkillNextStep[] };
 
-const SERVER_VERSION = "3.1.0";
+const SERVER_VERSION = "3.2.0";
+const SERVER_INSTRUCTIONS = "EVOKORE-MCP is a multi-server MCP aggregator. Use discover_tools to find available tools, resolve_workflow for skill-based workflows, and proxy_server_status to check child server health. For model-role setup, discover and call resolve_model_role with operation=status. Connecting MCP alone does not apply host model settings. For native factory work records, discover factory_workitem and call operation=status for required setup; history is paged and full evidence is retained separately.";
 
-// destructive auto-activation targets. When the truth-score
+// Wave 0d-f — destructive auto-activation targets. When the truth-score
 // gate is on (default), nextSteps[] auto-activation defers any of these
 // tool names until a passing `verification-quality` evidence row appears
 // in the active session's evidence log. The set covers both kebab-case
@@ -80,7 +91,44 @@ const DESTRUCTIVE_AUTO_ACTIVATION_TARGETS = new Set<string>([
   "release_readiness"
 ]);
 
-// @AI:NAV[SEC:interface-evokoremcpserveroptions] interface EvokoreMCPServerOptions
+function isSkillNextStep(value: unknown): value is SkillNextStep {
+  if (!value || typeof value !== "object") return false;
+  if (!("skill" in value) || typeof value.skill !== "string" || value.skill.length === 0) return false;
+  if ("reason" in value && value.reason !== undefined && typeof value.reason !== "string") return false;
+  if ("kind" in value && value.kind !== undefined && value.kind !== "direct" && value.kind !== "transitive") return false;
+  if ("hint" in value && value.hint !== undefined && typeof value.hint !== "string") return false;
+  if ("tokenCostEstimate" in value && value.tokenCostEstimate !== undefined && typeof value.tokenCostEstimate !== "number") return false;
+  return true;
+}
+
+/** JSON-persisted skill-name dictionary: Map would lose entries; a null prototype prevents inherited grants. */
+function digestMap(...sources: Array<Readonly<Record<string, string>>>): Record<string, string> {
+  const digests: Record<string, string> = Object.create(null);
+  for (const source of sources) {
+    for (const key of Object.keys(source)) digests[key] = source[key];
+  }
+  return digests;
+}
+
+function readSkillNextSteps(result: CallToolResult): SkillNextStep[] {
+  const carrier: unknown = result;
+  if (!carrier || typeof carrier !== "object" || !("nextSteps" in carrier)) return [];
+  const value = carrier.nextSteps;
+  if (!Array.isArray(value)) return [];
+  return value.filter(isSkillNextStep);
+}
+
+function readPhaseSelection(args: Record<string, unknown> | undefined): { phaseSkill: string; sliceSentence: string } | null {
+  if (!args) return null;
+  const raw = args.phase_skill;
+  if (typeof raw !== "string" || raw.trim().length === 0) return null;
+  const slice = args.slice_sentence;
+  return {
+    phaseSkill: raw.trim(),
+    sliceSentence: typeof slice === "string" ? slice.trim() : "",
+  };
+}
+
 export interface EvokoreMCPServerOptions {
   /** When true, SessionIsolation uses FileSessionStore for persistence. */
   httpMode?: boolean;
@@ -103,21 +151,22 @@ export class EvokoreMCPServer {
   private workerManager: WorkerManager;
   private claimsManager: ClaimsManager;
   private workerScheduler: WorkerScheduler;
-  private trustLedger!: TrustLedger;
   private memoryManager: MemoryManager;
   private fleetManager: FleetManager;
+  private factoryWorkItemManager: FactoryWorkItemManager;
+  private traitManager: TraitManager;
   private orchestrationRuntime: OrchestrationRuntime;
   private registryManager: RegistryManager;
   private auditLog: AuditLog;
   private auditExporter: AuditExporter;
   private complianceChecker: ComplianceChecker;
   private discoveryMode: ToolDiscoveryMode;
-  // incremented on every `tools/list_changed` notification.
+  // Sprint 1.2 — incremented on every `tools/list_changed` notification.
   // `tools/list` cursors carry this epoch so stale cursors decode to a
   // graceful reset (first page) instead of indexing into a different
   // tool array.
   private toolListEpoch: number = 0;
-  // `tools/list_changed` debounce. When multiple
+  // Wave 0d-f — `tools/list_changed` debounce. When multiple
   // notifications would fire within `toolsListChangedDebounceMs`, only
   // one is sent at the end of the window. The pending flag tracks
   // whether at least one trigger happened during the window. The timer
@@ -125,11 +174,7 @@ export class EvokoreMCPServer {
   private toolsListChangedDebounceMs: number = 250;
   private toolsListChangedTimer: NodeJS.Timeout | null = null;
   private toolsListChangedPending: boolean = false;
-  // soft per-session token-budget tracking for nextSteps[]
-  // auto-activations. Indexed by session id; the active discovery
-  // profile's tokenBudget is the cap.
-  private nextStepsTokenSpend: Map<string, number> = new Map();
-  // when true (default), block nextSteps[] auto-activation
+  // Wave 0d-f — when true (default), block nextSteps[] auto-activation
   // of destructive skills (tdd, pr-manager, orch-refactor, to-issues,
   // release-readiness) until the active session has a passing
   // `verification-quality` evidence row.
@@ -137,10 +182,14 @@ export class EvokoreMCPServer {
   private sessionIsolation: SessionIsolation;
   private sessionTtlMs: number | undefined;
   private httpMode: boolean;
+  private httpServerRef: HttpServer | null = null;
+  private shutdownRequester: ((reason: string) => void) | null = null;
+  private requestSessions = new WeakMap<object, ReturnType<SessionIsolation["captureSessionRequest"]>>();
   private readonly defaultSessionId: string;
+  private readonly skillFlowProcessId = randomUUID();
   private readonly resolvedProfile: ResolvedProfile;
   private readonly discoveryProfile: DiscoveryProfile;
-  // schema-deferral state. `schemaMode` is captured once at
+  // Sprint 3.x — schema-deferral state. `schemaMode` is captured once at
   // construction; runtime fallback (compat-probe miss or per-tool Zod
   // validation rejection) flips `schemaModeEffective` to "full" without
   // mutating the operator's configured value.
@@ -154,8 +203,17 @@ export class EvokoreMCPServer {
   // once per offending tool to avoid stderr flooding when a server has
   // multiple non-conforming tools.
   private schemaZodWarnedTools: Set<string> = new Set();
+  /**
+   * HTTP multi-session: one MCP SDK Server (Protocol) per StreamableHTTP
+   * transport. Primary this.server remains for stdio; session servers share
+   * handlers via setupHandlers(server).
+   */
+  private sessionServers: Set<Server> = new Set();
 
   constructor(options?: EvokoreMCPServerOptions) {
+    // Create new runtime homes privately before audit/session managers create
+    // descendants. Existing permissions are never silently changed.
+    fsSync.mkdirSync(resolveEvokoreHome(), { recursive: true, mode: 0o700 });
     this.discoveryMode = this.parseToolDiscoveryMode(process.env.EVOKORE_TOOL_DISCOVERY_MODE);
     // Per-instance default session key. Replaces the previous shared
     // "__stdio_default_session__" literal so distinct server instances
@@ -166,24 +224,24 @@ export class EvokoreMCPServer {
     this.defaultSessionId = `stdio-${randomUUID()}`;
     // Discovery profile is resolved once at construction and frozen for
     // this server instance. Hot-reload of profiles is intentionally out
-    // of scope for this server.
+    // of scope for Sprint 1.1.
     this.resolvedProfile = resolveActiveProfile({ config: loadDiscoveryConfig() });
     this.discoveryProfile = this.resolvedProfile.profile;
 
-    // schema-deferred tools/list (opt-in, default off). Deferral is
-    // risky against any SDK-bound MCP client and should only be enabled
-    // by operators on confirmed-permissive clients — see
-    // docs/TOOL_DISCOVERY_PROFILES.md "Client compatibility" section.
+    // Sprint 3.x — schema-deferred tools/list (opt-in, default off).
+    // Deferral is risky against any
+    // SDK-bound client and should only be enabled by operators on
+    // confirmed-permissive clients.
     this.schemaMode = this.parseSchemaMode(process.env.EVOKORE_TOOL_SCHEMA_MODE);
     this.schemaModeEffective = this.schemaMode;
     const fallbackRaw = parseInt(process.env.EVOKORE_TOOL_SCHEMA_FALLBACK_MS || "", 10);
     this.schemaFallbackMs =
       Number.isFinite(fallbackRaw) && fallbackRaw > 0 ? fallbackRaw : 60000;
 
-    // `tools/list_changed` coalescing window. Default 250 ms,
+    // Wave 0d-f — `tools/list_changed` coalescing window. Default 250 ms,
     // operator-tunable via EVOKORE_TOOLS_LIST_CHANGED_DEBOUNCE_MS, clamped
     // to [0, 5000] ms. 0 disables debounce (every trigger fires
-    // immediately, preserving the pre-debounce behavior bit-for-bit).
+    // immediately, preserving pre-Wave-0 behavior bit-for-bit).
     const debounceRaw = parseInt(
       process.env.EVOKORE_TOOLS_LIST_CHANGED_DEBOUNCE_MS || "",
       10
@@ -194,7 +252,7 @@ export class EvokoreMCPServer {
       this.toolsListChangedDebounceMs = 250;
     }
 
-    // truth-score gate for nextSteps[] auto-activation.
+    // Wave 0d-f — truth-score gate for nextSteps[] auto-activation.
     // Default on. Operators can disable via
     // EVOKORE_AUTO_ACTIVATION_REQUIRE_TRUTH_SCORE=0|false|off|no.
     const truthScoreRaw = String(
@@ -216,6 +274,7 @@ export class EvokoreMCPServer {
       {
         name: "evokore-mcp",
         version: SERVER_VERSION,
+        description: describeBuildProvenance(),
       },
       {
         capabilities: {
@@ -225,7 +284,7 @@ export class EvokoreMCPServer {
             listChanged: true
           },
         },
-        instructions: "EVOKORE-MCP is a multi-server MCP aggregator. Use discover_tools to find available tools, resolve_workflow for skill-based workflows, and proxy_server_status to check child server health.",
+        instructions: SERVER_INSTRUCTIONS,
       }
     );
 
@@ -239,9 +298,10 @@ export class EvokoreMCPServer {
     this.workerManager = new WorkerManager();
     this.claimsManager = new ClaimsManager();
     this.workerScheduler = new WorkerScheduler(this.claimsManager);
-    this.trustLedger = new TrustLedger(process.env.EVOKORE_SESSION_ID || 'default');
     this.memoryManager = new MemoryManager();
     this.fleetManager = new FleetManager();
+    this.factoryWorkItemManager = new FactoryWorkItemManager();
+    this.traitManager = new TraitManager();
     this.orchestrationRuntime = new OrchestrationRuntime(this.fleetManager, this.claimsManager);
     this.telemetryExporter = new TelemetryExporter(this.telemetryManager, {
       exportUrl: process.env.EVOKORE_TELEMETRY_EXPORT_URL,
@@ -260,7 +320,7 @@ export class EvokoreMCPServer {
     this.complianceChecker = new ComplianceChecker();
     this.toolCatalog = new ToolCatalogIndex(this.skillManager.getTools(), [], this.discoveryProfile);
 
-    // let describe_tool resolve full schemas from the
+    // Sprint 3.x — let describe_tool resolve full schemas from the
     // unified catalog (native, plugin, proxied). The catalog is
     // rebuilt on proxy boot / plugin reload, so we read from
     // `this.toolCatalog` lazily at call time.
@@ -286,12 +346,57 @@ export class EvokoreMCPServer {
       this.sessionIsolation = new SessionIsolation({ ttlMs: this.sessionTtlMs });
     }
 
-    this.setupHandlers();
+    this.setupHandlers(this.server);
     this.server.onerror = (error) => console.error("[MCP Error]", error);
   }
 
+  /**
+   * Create a dedicated MCP Server instance for one HTTP Streamable session.
+   * Required by the MCP SDK: Protocol.connect() allows only one transport.
+   */
+  createSessionMcpServer(): Server {
+    const sessionServer = new Server(
+      {
+        name: "evokore-mcp",
+        version: SERVER_VERSION,
+        description: describeBuildProvenance(),
+      },
+      {
+        capabilities: {
+          prompts: {},
+          resources: {},
+          tools: {
+            listChanged: true,
+          },
+        },
+        instructions: SERVER_INSTRUCTIONS,
+      }
+    );
+    this.setupHandlers(sessionServer);
+    sessionServer.onerror = (error) => console.error("[MCP Error][session]", error);
+    this.sessionServers.add(sessionServer);
+    sessionServer.onclose = () => {
+      this.sessionServers.delete(sessionServer);
+    };
+    return sessionServer;
+  }
+
+  /** Fan-out tools/list_changed to primary + all live HTTP session servers. */
+  private async emitToolListChangedAll(): Promise<void> {
+    const targets: Server[] = [this.server, ...this.sessionServers];
+    await Promise.all(
+      targets.map((s) =>
+        s.sendToolListChanged().catch((error: any) => {
+          console.error(
+            `[EVOKORE] sendToolListChanged() failed: ${error?.message || error}`
+          );
+        })
+      )
+    );
+  }
+
   private parseToolDiscoveryMode(value?: string): ToolDiscoveryMode {
-    // an unset/empty EVOKORE_TOOL_DISCOVERY_MODE now resolves to
+    // Sprint 1.5: an unset/empty EVOKORE_TOOL_DISCOVERY_MODE now resolves to
     // "dynamic" so an unconfigured operator gets the lean tools/list payload
     // (~1.5-2.5K tokens) instead of the legacy 12-31K-token full proxied list.
     // Native tools stay always-visible via the built-in default profile
@@ -315,7 +420,7 @@ export class EvokoreMCPServer {
   }
 
   /**
-   * parse EVOKORE_TOOL_SCHEMA_MODE. Default `full` preserves
+   * Sprint 3.x — parse EVOKORE_TOOL_SCHEMA_MODE. Default `full` preserves
    * the pre-3.x contract (every tool ships with its full inputSchema).
    * `deferred` opts into schema-deferred tools/list payloads. Unknown
    * values are warned and fall back to `full`.
@@ -334,7 +439,7 @@ export class EvokoreMCPServer {
   }
 
   /**
-   * return a tools/list-shaped projection of `tools` with
+   * Sprint 3.x — return a tools/list-shaped projection of `tools` with
    * inputSchema stripped and `_meta.schema_deferred = true` set. Tools
    * whose original inputSchema fails the SDK's Zod ToolSchema validation
    * fall back to their full schema individually (with a one-time stderr
@@ -373,8 +478,8 @@ export class EvokoreMCPServer {
       const projected: Tool = {
         name: tool.name,
         description: tool.description,
-        // Per the SDK Zod schema, inputSchema is a required field.
-        // Even in deferred mode we therefore ship a
+        // Per the SDK Zod schema (panel-B finding) inputSchema is a
+        // required field. Even in deferred mode we therefore ship a
         // minimal placeholder rather than omitting the key entirely.
         // The placeholder advertises the deferral via _meta and an
         // empty properties bag so SDK-bound clients don't drop the
@@ -399,7 +504,7 @@ export class EvokoreMCPServer {
   }
 
   /**
-   * run the SDK's Zod ToolSchema validator against a full
+   * Sprint 3.x — run the SDK's Zod ToolSchema validator against a full
    * tool definition. Returns null on success, or a short error string on
    * failure. Used so the deferred-mode projection can detect
    * upstream-malformed tools per-tool and fall back to their full
@@ -422,7 +527,7 @@ export class EvokoreMCPServer {
   }
 
   /**
-   * arm the compat probe timer. Fires once per process
+   * Sprint 3.x — arm the compat probe timer. Fires once per process
    * lifetime when schema-deferred mode is active. If no describe_tool
    * call is observed within `schemaFallbackMs`, the runtime flips
    * effective mode to `full` for the remainder of the process and emits
@@ -447,13 +552,7 @@ export class EvokoreMCPServer {
       // full schemas. Best-effort — failures are logged but do not
       // crash the process.
       this.toolListEpoch++;
-      this.server
-        .sendToolListChanged()
-        .catch((err: any) => {
-          console.error(
-            `[EVOKORE] sendToolListChanged() failed after schema-deferral fallback: ${err?.message || err}`
-          );
-        });
+      void this.emitToolListChangedAll();
     }, this.schemaFallbackMs);
     // Don't keep the Node process alive solely for this timer.
     if (typeof this.schemaCompatProbeTimer.unref === "function") {
@@ -462,7 +561,7 @@ export class EvokoreMCPServer {
   }
 
   /**
-   * record that a client invoked describe_tool. Cancels the
+   * Sprint 3.x — record that a client invoked describe_tool. Cancels the
    * compat probe timer so the runtime stays in deferred mode.
    */
   private markDescribeToolInvoked(): void {
@@ -476,7 +575,6 @@ export class EvokoreMCPServer {
   private rebuildToolCatalog() {
     const nativeTools = [
       ...this.skillManager.getTools(),
-      ...this.pluginManager.getTools(),
       ...this.telemetryManager.getTools(),
       ...this.navAnchorManager.getTools(),
       ...this.sessionAnalyticsManager.getTools(),
@@ -484,13 +582,183 @@ export class EvokoreMCPServer {
       ...this.claimsManager.getTools(),
       ...this.memoryManager.getTools(),
       ...this.fleetManager.getTools(),
+      ...this.factoryWorkItemManager.getTools(),
+      ...this.traitManager.getTools(),
       ...this.orchestrationRuntime.getTools(),
     ];
-    this.toolCatalog = new ToolCatalogIndex(nativeTools, this.proxyManager.getProxiedTools(), this.discoveryProfile);
+    const pluginTools = this.pluginManager.getTools();
+    const nextCatalog = new ToolCatalogIndex(
+      nativeTools,
+      this.proxyManager.getProxiedTools(),
+      this.discoveryProfile,
+      pluginTools,
+      this.proxyManager.getProxyRoutes(),
+    );
+
+    // Build and validate the complete candidate before replacing the
+    // published snapshot. If construction throws, this.toolCatalog remains
+    // the last-good catalog and every reader keeps the same ownership view.
+    this.toolCatalog = nextCatalog;
   }
 
   private getSessionId(extra?: RequestExtra): string {
     return extra?.sessionId ?? this.defaultSessionId;
+  }
+
+  private roleForRequest(extra?: RequestExtra): string | null | undefined {
+    if (this.httpMode) return requestAuthorization(extra?.authInfo)?.role;
+    const sessionId = this.getSessionId(extra);
+    return this.sessionIsolation.getSession(sessionId)?.role
+      ?? this.sessionIsolation.getCachedRole(sessionId);
+  }
+
+  private stateOwnerForRequest(extra?: RequestExtra): string | undefined {
+    if (!this.httpMode) return undefined;
+    const authorization = requestAuthorization(extra?.authInfo);
+    if (!authorization || !extra?.sessionId) {
+      throw new McpError(ErrorCode.InvalidRequest, "HTTP state requires an authenticated session");
+    }
+    return httpStateOwner(authorization.tenantId, extra.sessionId);
+  }
+
+  /** Trusted actor/session scope shared by direct and delegated proxy calls. */
+  private proxyApprovalScopeForRequest(extra?: RequestExtra): string | undefined {
+    if (!this.httpMode) return undefined;
+    return JSON.stringify([this.stateOwnerForRequest(extra), this.getSessionId(extra)]);
+  }
+
+  private memoryNamespaceForRequest(extra?: RequestExtra): string | undefined {
+    const owner = this.stateOwnerForRequest(extra);
+    if (owner === undefined) return undefined;
+    const authorization = requestAuthorization(extra?.authInfo);
+    if (process.env.EVOKORE_HTTP_SHARED_MEMORY === "tenant" && authorization?.tenantId != null) return owner;
+    return namespacedSessionId(owner, this.getSessionId(extra));
+  }
+
+  /**
+   * execute_skill approval covers the client args (step and env) plus the
+   * skill bytes and direct callee snapshot. Other tools bind the client args.
+   */
+  private boundApprovalArgs(toolName: string, args: Record<string, unknown>, snapshot: SkillFlowSnapshot | null = null): Record<string, unknown> {
+    if (toolName !== "execute_skill") return args;
+    const skillName = typeof args.skill_name === "string" ? args.skill_name : "";
+    return {
+      ...args,
+      _evokore_skill_sha256: snapshot?.sourceHash ?? this.skillManager.skillContentHash(skillName),
+      _evokore_skill_parser_version: SKILL_CODE_PARSER_VERSION,
+      _evokore_skill_flow: {
+        direct: [...new Set((snapshot?.steps ?? []).filter(step => step.kind === "direct").map(step => step.skill.trim().toLowerCase()))].sort(),
+        digests: snapshot?.edges ?? digestMap(),
+      },
+    };
+  }
+
+  /**
+   * An approved execute_skill opens a session flow for that skill and its
+   * direct graph edges. Later wakes in that session, including a different
+   * phase_skill on the same file, run without a new token until the window
+   * ends or the file bytes change. Zero disables the grant.
+   */
+  private skillFlowTtlMs(): number {
+    const raw = process.env.EVOKORE_SKILL_FLOW_TTL_MS;
+    if (raw === undefined || raw.trim() === "") return 12 * 60 * 60 * 1000;
+    const parsed = Number(raw);
+    if (!Number.isFinite(parsed)) return 12 * 60 * 60 * 1000;
+    if (parsed <= 0) return 0;
+    return Math.min(Math.max(Math.floor(parsed), 60_000), 24 * 60 * 60 * 1000);
+  }
+
+  private sessionForSkillFlow(extra?: RequestExtra): SessionState | null {
+    const sessionId = this.getSessionId(extra);
+    let session = this.sessionIsolation.getSession(sessionId);
+    if (!session) {
+      if (this.httpMode && sessionId !== this.defaultSessionId) return null;
+      session = this.sessionIsolation.createSession(sessionId);
+    }
+    return session;
+  }
+
+  private readSkillFlow(session: SessionState): { expiresAt: number; processId: string; digests: Record<string, string> } | null {
+    const value = session.metadata.get("evokore.skillFlow");
+    if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+    if (!("expiresAt" in value) || !("digests" in value) || !("processId" in value)) return null;
+    const expiresAt = value.expiresAt;
+    const processId = value.processId;
+    const digests = value.digests;
+    if (typeof expiresAt !== "number" || !Number.isFinite(expiresAt)) return null;
+    if (typeof processId !== "string" || processId !== this.skillFlowProcessId) return null;
+    if (!digests || typeof digests !== "object" || Array.isArray(digests)) return null;
+    const clean = digestMap();
+    for (const [key, hash] of Object.entries(digests)) {
+      if (typeof hash === "string" && /^[0-9a-f]{64}$/.test(hash)) clean[key] = hash;
+    }
+    return { expiresAt, processId, digests: clean };
+  }
+
+  private skillFlowCovers(session: SessionState | null, skillName: string): string | null {
+    if (!session || this.skillFlowTtlMs() <= 0) return null;
+    if (this.skillManager.requiresQuarantineApproval(skillName)) return null;
+    const flow = this.readSkillFlow(session);
+    if (!flow || flow.expiresAt <= Date.now()) return null;
+    const granted = flow.digests[skillName.trim().toLowerCase()];
+    if (!granted) return null;
+    let current: string;
+    try {
+      current = this.skillManager.skillContentHash(skillName);
+    } catch {
+      return null;
+    }
+    return current === granted ? current : null;
+  }
+
+  private async captureSkillFlowGrant(sourceSkill: string, approvedHash: string): Promise<SkillFlowSnapshot | null> {
+    if (!sourceSkill.trim() || !/^[0-9a-f]{64}$/.test(approvedHash)) return null;
+    const edges = digestMap();
+    const steps = await this.skillManager.computeNextSteps(sourceSkill.trim());
+    for (const step of steps) {
+      if (step.kind !== "direct") continue;
+      if (this.skillManager.requiresQuarantineApproval(step.skill)) continue;
+      const packet = this.skillManager.exactSkillInstructionSnapshot(step.skill);
+      if (packet.status !== "loaded" || !/^[0-9a-f]{64}$/.test(packet.hash)) continue;
+      const key = packet.name.trim().toLowerCase();
+      if (!edges[key]) edges[key] = packet.hash;
+    }
+    return { sourceHash: approvedHash, edges, steps };
+  }
+
+  private async applySkillFlowGrant(
+    session: SessionState,
+    sourceSkill: string,
+    snapshot: { sourceHash: string; edges: Record<string, string> },
+    freshApproval: boolean,
+  ): Promise<{ expiresAt: number; names: Set<string>; digests: Record<string, string> } | null> {
+    const ttl = this.skillFlowTtlMs();
+    if (ttl <= 0 || !sourceSkill.trim()) return null;
+    const now = Date.now();
+    const existing = this.readSkillFlow(session);
+    if (!freshApproval) {
+      if (!existing) return null;
+      return { expiresAt: existing.expiresAt, names: new Set(Object.keys(existing.digests)), digests: digestMap(existing.digests) };
+    }
+    const flow = existing && existing.expiresAt > now
+      ? existing
+      : { expiresAt: now + ttl, processId: this.skillFlowProcessId, digests: digestMap() };
+    flow.processId = this.skillFlowProcessId;
+    const sourceKey = sourceSkill.trim().toLowerCase();
+    if (sourceKey && !this.skillManager.requiresQuarantineApproval(sourceSkill)) {
+      if (!/^[0-9a-f]{64}$/.test(snapshot.sourceHash)) return null;
+      flow.digests[sourceKey] = snapshot.sourceHash;
+    }
+    for (const [key, hash] of Object.entries(snapshot.edges)) {
+      if (!flow.digests[key]) flow.digests[key] = hash;
+    }
+    session.metadata.set("evokore.skillFlow", flow);
+    try {
+      await this.sessionIsolation.persistSession(session.sessionId);
+    } catch (error) {
+      console.error("[EVOKORE] Skill flow grant stayed in memory; session persist failed:", error instanceof Error ? error.message : String(error));
+    }
+    return { expiresAt: flow.expiresAt, names: new Set(Object.keys(flow.digests)), digests: digestMap(flow.digests) };
   }
 
   /**
@@ -500,8 +768,11 @@ export class EvokoreMCPServer {
    */
   private getActivatedTools(extra?: RequestExtra): Set<string> {
     const sessionId = this.getSessionId(extra);
+    const request = extra ? this.requestSessions.get(extra) : undefined;
+    if (this.httpMode && request && !request.isCurrent()) throw new McpError(ErrorCode.InvalidRequest, "Session not found");
     let session = this.sessionIsolation.getSession(sessionId);
     if (!session) {
+      if (this.httpMode && sessionId !== this.defaultSessionId) throw new McpError(ErrorCode.InvalidRequest, "Session not found");
       session = this.sessionIsolation.createSession(sessionId);
     }
     return session.activatedTools;
@@ -516,9 +787,9 @@ export class EvokoreMCPServer {
   }
 
   /**
-   * coalesce a `tools/list_changed` trigger into the active
+   * Wave 0d-f — coalesce a `tools/list_changed` trigger into the active
    * debounce window. When `toolsListChangedDebounceMs <= 0`, the
-   * notification fires synchronously (the pre-debounce default). For
+   * notification fires synchronously (current pre-Wave-0 behavior). For
    * positive windows, the first trigger arms a one-shot timer; any
    * additional triggers within the window only set the pending flag and
    * the timer flush emits a single notification on expiry.
@@ -529,11 +800,7 @@ export class EvokoreMCPServer {
   private scheduleToolListChanged(_reasonHint?: string): void {
     if (this.toolsListChangedDebounceMs <= 0) {
       this.toolListEpoch++;
-      void this.server.sendToolListChanged().catch((error: any) => {
-        console.error(
-          `[EVOKORE] sendToolListChanged() failed in best-effort mode: ${error?.message || error}`
-        );
-      });
+      void this.emitToolListChangedAll();
       return;
     }
 
@@ -550,11 +817,7 @@ export class EvokoreMCPServer {
       this.toolsListChangedPending = false;
       if (!shouldEmit) return;
       this.toolListEpoch++;
-      void this.server.sendToolListChanged().catch((error: any) => {
-        console.error(
-          `[EVOKORE] sendToolListChanged() failed in best-effort mode: ${error?.message || error}`
-        );
-      });
+      void this.emitToolListChangedAll();
     }, this.toolsListChangedDebounceMs);
     if (typeof (this.toolsListChangedTimer as any)?.unref === "function") {
       (this.toolsListChangedTimer as any).unref();
@@ -562,32 +825,7 @@ export class EvokoreMCPServer {
   }
 
   /**
-   * test-only helper. Fires any pending coalesced
-   * `tools/list_changed` immediately and clears the timer. Production
-   * code never calls this; tests use it to assert that exactly one
-   * notification is emitted per debounce window without waiting on
-   * real wall-clock time.
-   */
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  private async flushToolsListChangedForTests(): Promise<void> {
-    if (this.toolsListChangedTimer) {
-      clearTimeout(this.toolsListChangedTimer);
-      this.toolsListChangedTimer = null;
-    }
-    if (!this.toolsListChangedPending) return;
-    this.toolsListChangedPending = false;
-    this.toolListEpoch++;
-    try {
-      await this.server.sendToolListChanged();
-    } catch (error: any) {
-      console.error(
-        `[EVOKORE] sendToolListChanged() failed in best-effort mode: ${error?.message || error}`
-      );
-    }
-  }
-
-  /**
-   * test-only helper to bump the tool-list epoch without
+   * Sprint 1.2 — test-only helper to bump the tool-list epoch without
    * relying on the MCP transport. Production code paths bump the epoch
    * directly before calling `sendToolListChanged()`. Tests use this
    * method to assert cursor invalidation independently of transport.
@@ -598,12 +836,18 @@ export class EvokoreMCPServer {
     return this.toolListEpoch;
   }
 
-  private getListedToolNames(extra?: RequestExtra): string[] {
+  private listedToolsForRequest(extra?: RequestExtra): Tool[] {
     const tools = this.discoveryMode === "dynamic"
       ? this.toolCatalog.getProjectedTools(this.getActivatedTools(extra))
       : this.toolCatalog.getAllTools();
+    const mode = process.env.EVOKORE_STEERING_MODE || "dev";
+    // Discovery reflects the same mode gate as execution. Argument-specific
+    // checks and HITL still run when a client actually calls the tool.
+    return tools.filter(tool => this.complianceChecker.check(tool.name, {}, mode, tool.annotations).allowed);
+  }
 
-    return tools.map((tool) => tool.name).sort();
+  private getListedToolNames(extra?: RequestExtra): string[] {
+    return this.listedToolsForRequest(extra).map(tool => tool.name).sort();
   }
 
   private didListedToolSetChange(previous: string[], next: string[]): boolean {
@@ -616,26 +860,36 @@ export class EvokoreMCPServer {
 
   private async bootProxyServersInBackground(): Promise<void> {
     const listedToolsBeforeBoot = this.getListedToolNames();
+    const previousProxyState = this.proxyManager.captureState();
+    const previousCatalog = this.toolCatalog;
 
     try {
-      await this.proxyManager.loadServers();
+      await this.proxyManager.loadServers({ deferCleanup: true });
       this.rebuildToolCatalog();
 
       const listedToolsAfterBoot = this.getListedToolNames();
       const listedToolsChanged = this.didListedToolSetChange(listedToolsBeforeBoot, listedToolsAfterBoot);
       const proxiedToolCount = this.proxyManager.getProxiedTools().length;
+      this.proxyManager.commitState(previousProxyState);
 
       console.error(`[EVOKORE] Proxy bootstrap complete: ${proxiedToolCount} proxied tool(s) registered.`);
 
       if (listedToolsChanged) {
         this.toolListEpoch++;
         try {
-          await this.server.sendToolListChanged();
+          await this.emitToolListChangedAll();
         } catch (error: any) {
           console.error(`[EVOKORE] sendToolListChanged() failed after proxy bootstrap: ${error?.message || error}`);
         }
       }
     } catch (error: any) {
+      this.toolCatalog = previousCatalog;
+      try {
+        this.proxyManager.restoreState(previousProxyState);
+        console.error("[EVOKORE] Proxy catalog rebuild rejected; restored the last-good proxy state.");
+      } catch (restoreError: any) {
+        console.error(`[EVOKORE] Failed to restore last-good proxy state: ${restoreError?.message || restoreError}`);
+      }
       console.error(`[EVOKORE] Background proxy bootstrap failed: ${error?.message || error}`);
     }
   }
@@ -707,15 +961,10 @@ export class EvokoreMCPServer {
       lines.push("", "Re-run tools/list to fetch the updated tool projection.");
     }
 
+    // Also flush on a retry whose tools were already activated in memory by
+    // an earlier failed write; success must acknowledge durable session state.
+    await this.sessionIsolation.persistSession(this.getSessionId(extra));
     await this.notifyToolListChangedIfNeeded(activatedCount > 0);
-
-    // Persist session state if tool activation changed
-    if (activatedCount > 0) {
-      const sessionId = this.getSessionId(extra);
-      this.sessionIsolation.persistSession(sessionId).catch(() => {
-        // Best-effort persistence; errors are non-fatal
-      });
-    }
 
     return {
       content: [{ type: "text", text: lines.join("\n") }]
@@ -723,7 +972,7 @@ export class EvokoreMCPServer {
   }
 
   /**
-   * apply nextSteps[] auto-activation from execute_skill.
+   * Sprint 2.x — apply nextSteps[] auto-activation from execute_skill.
    *
    * Reads the `nextSteps` field that SkillManager attaches to its
    * execute_skill responses, projects each `skill` name through the
@@ -731,24 +980,160 @@ export class EvokoreMCPServer {
    * session's activation set. Emits exactly one
    * `sendToolListChanged()` if and only if the activation set grew.
    */
+  private deliverReferencedSkillInstructions(
+    result: CallToolResult,
+    nextSteps: SkillNextStep[],
+    selection: { phaseSkill: string; sliceSentence: string } | null,
+    flow: { expiresAt: number; names: Set<string>; digests: Record<string, string> } | null = null,
+    sourceSkill = "",
+  ): void {
+    const blocks: string[] = [];
+    const listed: string[] = [];
+    let directBodies = 0;
+    const maxDirectBodies = selection ? 1 : 4;
+    const selectedName = selection?.phaseSkill.toLowerCase() ?? "";
+    const isDirectEdge = (step: SkillNextStep): boolean => step.kind === "direct";
+    const ordered = selection
+      ? nextSteps.filter(step => isDirectEdge(step) && step.skill.toLowerCase() === selectedName)
+      : [
+          ...nextSteps.filter(isDirectEdge),
+          ...nextSteps.filter(step => !isDirectEdge(step)),
+        ];
+    if (selection && ordered.length === 0) {
+      const matched = nextSteps.filter(step => step.skill.toLowerCase() === selectedName);
+      if (matched.length === 0) {
+        listed.push("- " + selection.phaseSkill + ": skill_missing");
+      } else {
+        for (const step of matched) step.hint = "skill_listed";
+        listed.push("- " + selection.phaseSkill + ": not a direct edge");
+      }
+    }
+    for (const step of ordered) {
+      const skillName = step.skill;
+      let entry = this.toolCatalog.getEntry(skillName);
+      if (!entry && skillName.includes("-")) {
+        entry = this.toolCatalog.getEntry(skillName.replace(/-/g, "_"));
+      }
+      if (entry) continue;
+      if (!selection && step.kind !== "direct") {
+        step.hint = step.hint || "skill_listed";
+        const why = step.kind === "transitive" ? "transitive" : "not a direct edge";
+        listed.push("- " + skillName + ": " + why + "; call execute_skill or get_skill_help with this exact name");
+        continue;
+      }
+      if (directBodies >= maxDirectBodies) {
+        step.hint = "deferred_instruction_budget";
+        listed.push("- " + skillName + ": deferred; call execute_skill with skill_name '" + skillName + "'");
+        continue;
+      }
+      const packet = this.skillManager.exactSkillInstructionSnapshot(skillName);
+      const grantedHash = flow?.digests?.[packet.name.toLowerCase()] ?? flow?.digests?.[skillName.trim().toLowerCase()];
+      if (!grantedHash || packet.hash !== grantedHash) {
+        if (grantedHash) {
+          step.hint = "skill_changed";
+          listed.push("- " + skillName + ": skill file changed after approval; a new approval token is required");
+        } else if (packet.status !== "loaded") {
+          step.hint = packet.status === "missing"
+            ? "skill_missing"
+            : packet.status === "quarantined"
+              ? "skill_quarantined"
+              : "skill_hidden";
+          const where = packet.path ? " (" + packet.path + ")" : "";
+          listed.push("- " + skillName + ": " + step.hint + where);
+        } else {
+          step.hint = "skill_not_granted";
+          listed.push("- " + skillName + ": not on the approved edge set; a new approval token is required");
+        }
+        continue;
+      }
+      directBodies++;
+      step.hint = "skill_instructions";
+      const coveredUntil = flow && flow.expiresAt > Date.now() && flow.names.has(packet.name.toLowerCase())
+        ? new Date(flow.expiresAt).toISOString()
+        : "";
+      blocks.push(
+        "### " + packet.name + "\n"
+        + "Callee file: " + packet.path + "\n"
+        + (coveredUntil
+          ? "Session skill flow covers this direct edge until " + coveredUntil + ". Call execute_skill with skill_name '" + packet.name + "'. No new approval token is required while this file is unchanged.\n"
+          : "These instructions are bound to this call's approved direct edge, not a reusable session grant.\nFollow these callee instructions. Executing skill_name '" + packet.name + "' requires a new approval token.\n")
+        + "\n"
+        + packet.text
+      );
+    }
+    const sourceKey = sourceSkill.trim().toLowerCase();
+    const sourceGranted = sourceKey ? flow?.digests?.[sourceKey] : undefined;
+    let sourceNow = "";
+    if (sourceGranted) {
+      try {
+        sourceNow = this.skillManager.skillContentHash(sourceSkill);
+      } catch {
+        sourceNow = "";
+      }
+    }
+    const sourceChanged = Boolean(sourceGranted && sourceNow && sourceNow !== sourceGranted);
+    const sourceCovered = !sourceChanged && flow && sourceGranted && sourceNow === sourceGranted && flow.expiresAt > Date.now() && flow.names.has(sourceKey)
+      ? new Date(flow.expiresAt).toISOString()
+      : "";
+    const sourceSentence = sourceChanged
+      ? "This skill file changed during the call. The next wake needs a new approval token."
+      : sourceCovered
+        ? "Session skill flow covers '" + sourceSkill.trim() + "' until " + sourceCovered + ". The next wake of this skill, including a different phase_skill, does not need a new approval token while this file is unchanged."
+        : "";
+    if (blocks.length === 0 && listed.length === 0 && !selection?.sliceSentence && !sourceSentence) return;
+    const text = [
+      selection?.sliceSentence ? "Slice: " + selection.sliceSentence : "",
+      sourceSentence,
+      selection
+        ? (blocks.length > 0
+          ? "phase_skill selected one direct edge. This call does not read a run file."
+          : "phase_skill did not select a direct edge. This call does not read a run file.")
+        : "Referenced skill handoff. These names are skills, not tools, so their instructions are loaded into this result.",
+      blocks.join("\n\n"),
+      listed.length ? "Not loaded in this call:\n" + listed.join("\n") : "",
+    ].filter(Boolean).join("\n\n");
+    const content = Array.isArray(result.content) ? result.content.slice() : [];
+    content.push({ type: "text", text });
+    result.content = content;
+  }
+
   private async applyExecuteSkillNextSteps(
     result: CallToolResult,
-    extra?: RequestExtra
+    extra?: RequestExtra,
+    args?: Record<string, unknown>,
+    flow: { expiresAt: number; names: Set<string>; digests: Record<string, string> } | null = null
   ): Promise<void> {
+    if (result.isError === true) return;
+    const nextSteps = readSkillNextSteps(result);
+    const selection = readPhaseSelection(args);
+    const sourceSkill = typeof args?.skill_name === "string" ? args.skill_name : "";
+    if (nextSteps.length === 0 && !selection && !flow) return;
+    this.deliverReferencedSkillInstructions(result, nextSteps, selection, flow, sourceSkill);
     if (this.discoveryMode !== "dynamic") return;
-    const nextSteps = (result as any)?.nextSteps;
-    if (!Array.isArray(nextSteps) || nextSteps.length === 0) return;
-
     const sessionId = this.getSessionId(extra);
     const activatedTools = this.getActivatedTools(extra);
+    const session = this.sessionIsolation.getSession(sessionId);
+    if (!session) throw new McpError(ErrorCode.InvalidRequest, "Session not found");
+    const assertCurrentSession = (): void => {
+      if (this.getActivatedTools(extra) !== activatedTools || this.sessionIsolation.getSession(sessionId) !== session) {
+        throw new McpError(ErrorCode.InvalidRequest, "Session changed during activation; retry the request");
+      }
+    };
+    const spendKey = "evokore.discovery.nextStepsTokenSpend.v1";
+    const readSpend = (): number => {
+      const value = session.metadata.get(spendKey);
+      if (value === undefined) return 0;
+      if (typeof value !== "number" || !Number.isFinite(value) || value < 0) throw new Error("Invalid session activation budget");
+      return value;
+    };
 
-    // soft per-session token-budget cap from the active
+    // Wave 0d-f — soft per-session token-budget cap from the active
     // discovery profile. 0 / undefined means no cap.
     const tokenBudget = this.getActiveProfileTokenBudget();
-    const currentSpend = this.nextStepsTokenSpend.get(sessionId) ?? 0;
+    const currentSpend = readSpend();
     let spend = currentSpend;
 
-    // truth-score gate. Only computed once per call, and
+    // Wave 0d-f — truth-score gate. Only computed once per call, and
     // only when the gate is on AND a destructive target appears in the
     // nextSteps list (cheap-path optimization).
     let truthScoreOk: boolean | null = null;
@@ -760,14 +1145,9 @@ export class EvokoreMCPServer {
     for (const step of nextSteps) {
       const skillName = typeof step?.skill === "string" ? step.skill : "";
       if (!skillName) continue;
-      // Activate the catalog entry whose tool name matches the
-      // referenced skill name. Skills that do not surface as a tool
-      // (most of them) silently no-op, which is the desired behavior.
-      // The skill graph uses kebab-case identifiers (matches the
-      // SKILL.md naming convention), but several native tools use
-      // snake_case (e.g. `docs_architect`). Try the kebab form first,
-      // then a snake_case-normalized fallback so the auto-activation
-      // resolves both worlds.
+      // A catalog hit is a tool and stays on the activation path.
+      // A miss is a SKILL.md. Its instructions were loaded above;
+      // do not treat that miss as a successful no-op.
       let entry = this.toolCatalog.getEntry(skillName);
       if (!entry && skillName.includes("-")) {
         entry = this.toolCatalog.getEntry(skillName.replace(/-/g, "_"));
@@ -776,7 +1156,7 @@ export class EvokoreMCPServer {
       if (entry.alwaysVisible) continue;
       if (activatedTools.has(entry.name)) continue;
 
-      // destructive-target truth-score gate. Block
+      // Wave 0d-f — destructive-target truth-score gate. Block
       // auto-activation of dangerous tools until the active session has
       // a passing `verification-quality` evidence row.
       const isDestructive =
@@ -794,24 +1174,30 @@ export class EvokoreMCPServer {
         }
       }
 
-      // soft token-budget gate.
+      // Wave 0d-f — soft token-budget gate.
+      // Awaited truth-score checks can interleave with another activation.
+      // Recheck both duplicate activation and durable-session spend here.
+      assertCurrentSession();
+      if (activatedTools.has(entry.name)) continue;
+      spend = Math.max(spend, readSpend());
       const cost =
         typeof step?.tokenCostEstimate === "number" &&
         Number.isFinite(step.tokenCostEstimate)
           ? Math.max(0, step.tokenCostEstimate)
           : 0;
-      if (tokenBudget > 0 && spend + cost > tokenBudget) {
+      if (!Number.isFinite(spend + cost) || (tokenBudget > 0 && spend + cost > tokenBudget)) {
         step.hint = "deferred_budget";
         deferredBudget++;
         continue;
       }
       spend += cost;
+      session.metadata.set(spendKey, spend);
 
       activatedTools.add(entry.name);
       added++;
     }
 
-    this.nextStepsTokenSpend.set(sessionId, spend);
+    session.metadata.set(spendKey, Math.max(spend, readSpend()));
 
     if (deferredTruthScore > 0 || deferredBudget > 0) {
       // Operator-facing diagnostic so deferred activations are visible
@@ -821,16 +1207,15 @@ export class EvokoreMCPServer {
       );
     }
 
+    assertCurrentSession();
+    await this.sessionIsolation.persistSession(sessionId);
     if (added > 0) {
       this.scheduleToolListChanged("applyExecuteSkillNextSteps");
-      this.sessionIsolation.persistSession(sessionId).catch(() => {
-        // Best-effort persistence; errors are non-fatal.
-      });
     }
   }
 
   /**
-   * read the active discovery profile's token budget. The
+   * Wave 0d-f — read the active discovery profile's token budget. The
    * profile shape varies across legacy/dynamic configs, so we accept
    * any of `tokenBudget`, `token_budget`, `budget`, or `maxTokens`.
    * Returns 0 when no budget is set (no cap).
@@ -853,7 +1238,7 @@ export class EvokoreMCPServer {
   }
 
   /**
-   * truth-score gate. Reads the session's evidence JSONL
+   * Wave 0d-f — truth-score gate. Reads the session's evidence JSONL
    * looking for a recent `verification-quality` row. A row counts as
    * "passing" when `passed === true`, OR when a numeric `score` field
    * meets the configured threshold (default 0.7).
@@ -869,12 +1254,11 @@ export class EvokoreMCPServer {
   ): Promise<boolean> {
     try {
       const fs = await import("fs/promises");
-      const os = await import("os");
       const pathMod = await import("path");
+      // Honor EVOKORE_HOME / EVOKORE_SESSION_DIR (not bare ~/.evokore).
+      const { resolveEvokoreSessionsDir } = await import("./evokoreHome");
       const evidencePath = pathMod.join(
-        os.homedir(),
-        ".evokore",
-        "sessions",
+        resolveEvokoreSessionsDir(),
         `${sessionId}-evidence.jsonl`
       );
       let raw: string;
@@ -930,7 +1314,7 @@ export class EvokoreMCPServer {
 
     this.toolListEpoch++;
     try {
-      await this.server.sendToolListChanged();
+      await this.emitToolListChangedAll();
     } catch (error: any) {
       console.error(`[EVOKORE] sendToolListChanged() failed after skill refresh: ${error?.message || error}`);
     }
@@ -944,12 +1328,29 @@ export class EvokoreMCPServer {
   }
 
   private async handleReloadPlugins(): Promise<any> {
-    const result = await this.pluginManager.loadPlugins();
-    this.rebuildToolCatalog();
-
+    const previousPluginState = this.pluginManager.captureState();
+    const previousPluginCatalog = this.toolCatalog;
+    let result: Awaited<ReturnType<PluginManager["loadPlugins"]>>;
+    let directoryLoadCompleted = false;
+    try {
+      result = await this.pluginManager.loadPlugins();
+      directoryLoadCompleted = true;
+      this.rebuildToolCatalog();
+    } catch (error: any) {
+      this.toolCatalog = previousPluginCatalog;
+      this.pluginManager.restoreState(previousPluginState);
+      if (!directoryLoadCompleted) {
+        return {
+          isError: true,
+          content: [{ type: "text", text: `Plugin reload failed; preserved the working plugins: ${error?.message || error}` }],
+        };
+      }
+      console.error(`[EVOKORE] Plugin catalog rebuild rejected; restored the last-good plugin state: ${error?.message || error}`);
+      throw error;
+    }
     this.toolListEpoch++;
     try {
-      await this.server.sendToolListChanged();
+      await this.emitToolListChangedAll();
     } catch (error: any) {
       console.error(`[EVOKORE] sendToolListChanged() failed after plugin reload: ${error?.message || error}`);
     }
@@ -990,7 +1391,7 @@ export class EvokoreMCPServer {
         await this.skillManager.refreshSkills();
         this.rebuildToolCatalog();
         this.toolListEpoch++;
-        await this.server.sendToolListChanged();
+        await this.emitToolListChangedAll();
 
         // Append a refresh note to the response
         const originalText = result.content?.[0]?.text || "";
@@ -1034,6 +1435,7 @@ export class EvokoreMCPServer {
       const serverStates = this.proxyManager.getServerStatusSnapshot();
       const status = {
         version: SERVER_VERSION,
+        build: getBuildProvenance(),
         discoveryMode: this.discoveryMode,
         toolCount: this.toolCatalog.getAllTools().length,
         skillCount: this.skillManager.getSkillCount(),
@@ -1073,25 +1475,17 @@ export class EvokoreMCPServer {
     throw new McpError(ErrorCode.InvalidParams, "Unknown evokore resource: " + uri);
   }
 
-  private redactSensitiveArgs(args: Record<string, unknown>): Record<string, unknown> {
-    const sensitiveKeys = ['_evokore_approval_token', 'password', 'secret', 'token', 'key', 'credential', 'api_key', 'apiKey', 'access_token', 'accessToken'];
-    const redacted: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries(args)) {
-      redacted[k] = sensitiveKeys.some(sk => k.toLowerCase().includes(sk.toLowerCase())) ? '[REDACTED]' : v;
-    }
-    return redacted;
-  }
 
-  private setupHandlers() {
+  private setupHandlers(server: Server = this.server) {
     // 1. Resources (Skills + Server-level)
-    this.server.setRequestHandler(ListResourcesRequestSchema, async () => {
+    server.setRequestHandler(ListResourcesRequestSchema, async () => {
       const skillResources = this.skillManager.getResources();
       const serverResources = this.getServerResources();
       const pluginResources = this.pluginManager.getResources();
       return { resources: [...serverResources, ...pluginResources, ...skillResources] };
     });
 
-    this.server.setRequestHandler(ReadResourceRequestSchema, async (request) => {
+    server.setRequestHandler(ReadResourceRequestSchema, async (request) => {
       const uri = request.params.uri;
       if (uri.startsWith("evokore://")) {
         return await this.readServerResource(uri);
@@ -1107,7 +1501,7 @@ export class EvokoreMCPServer {
     });
 
     // 2. Prompts (Skill-backed prompt templates)
-    this.server.setRequestHandler(ListPromptsRequestSchema, async () => {
+    server.setRequestHandler(ListPromptsRequestSchema, async () => {
       return {
         prompts: [
           {
@@ -1133,7 +1527,7 @@ export class EvokoreMCPServer {
       };
     });
 
-    this.server.setRequestHandler(GetPromptRequestSchema, async (request) => {
+    server.setRequestHandler(GetPromptRequestSchema, async (request) => {
       const { name, arguments: args } = request.params;
 
       switch (name) {
@@ -1220,12 +1614,10 @@ export class EvokoreMCPServer {
     });
 
     // 3. Tools (Dynamic Injection & Proxied Actions)
-    this.server.setRequestHandler(ListToolsRequestSchema, async (request, extra) => {
-      let allTools = this.discoveryMode === "dynamic"
-        ? this.toolCatalog.getProjectedTools(this.getActivatedTools(extra))
-        : this.toolCatalog.getAllTools();
+    server.setRequestHandler(ListToolsRequestSchema, async (request, extra) => {
+      let allTools = this.listedToolsForRequest(extra);
 
-      // schema-deferred projection. Only applied when the
+      // Sprint 3.x — schema-deferred projection. Only applied when the
       // operator opted in AND the runtime hasn't already fallen back to
       // full mode after a compat-probe miss.
       if (this.schemaModeEffective === "deferred") {
@@ -1268,11 +1660,11 @@ export class EvokoreMCPServer {
       return response;
     });
 
-    this.server.setRequestHandler(CallToolRequestSchema, async (request, extra) => {
+    server.setRequestHandler(CallToolRequestSchema, async (request, extra) => {
       const toolName = request.params.name;
       const args = request.params.arguments || {};
 
-      // mark describe_tool invocations so the schema-defer
+      // Sprint 3.x — mark describe_tool invocations so the schema-defer
       // compat probe knows the connected client supports the bootstrap
       // path. Done before any RBAC / approval / dispatch so even gated
       // calls count as "client tried to fetch a schema".
@@ -1284,7 +1676,10 @@ export class EvokoreMCPServer {
       const AUDITED_TOOLS = new Set(["reload_plugins", "reset_telemetry", "refresh_skills", "fetch_skill"]);
       const shouldAudit = AUDITED_TOOLS.has(toolName) || toolName.includes("approval");
 
-      // Determine tool source for webhook metadata
+      // Catalog ownership is the single source of truth for non-builtin
+      // dispatch. This keeps list, describe_tool, authorization, and call
+      // routing on the same last-good snapshot after a failed rebuild.
+      const catalogEntry = this.toolCatalog.getEntry(toolName);
       let source: string;
       if (toolName === "discover_tools" || toolName === "refresh_skills" || toolName === "fetch_skill" || toolName === "reload_plugins") {
         source = "builtin";
@@ -1300,26 +1695,36 @@ export class EvokoreMCPServer {
         source = "builtin";
       } else if (this.memoryManager.isMemoryTool(toolName)) {
         source = "builtin";
+      } else if (this.traitManager.isTraitTool(toolName)) {
+        source = "builtin";
+      } else if (this.factoryWorkItemManager.isFactoryTool(toolName)) {
+        source = "builtin";
       } else if (this.fleetManager.isFleetTool(toolName)) {
         source = "builtin";
       } else if (this.orchestrationRuntime.isOrchestrationTool(toolName)) {
         source = "builtin";
-      } else if (this.pluginManager.isPluginTool(toolName)) {
+      } else if (catalogEntry?.source === "plugin") {
         source = "plugin";
-      } else if (this.toolCatalog.isNativeTool(toolName)) {
+      } else if (catalogEntry?.source === "native" && this.toolCatalog.isNativeTool(toolName)) {
         source = "native";
-      } else if (this.proxyManager.canHandle(toolName)) {
+      } else if (catalogEntry?.source === "proxy") {
         source = "proxied";
       } else {
         source = "unknown";
       }
 
+      const requestSession = this.httpMode ? this.sessionIsolation.captureSessionRequest(this.getSessionId(extra)) : undefined;
+      if (requestSession) this.requestSessions.set(extra, requestSession);
       try {
-        this.webhookManager.emit("tool_call", { tool: toolName, source, arguments: this.redactSensitiveArgs(args as Record<string, unknown>) });
+        let approvedSkillSha256: string | undefined;
+        let approvedSkillFlowSnapshot: SkillFlowSnapshot | null = null;
+        let skillFlowAuthorized = false;
+        let skillFlowFreshApproval = false;
+        this.webhookManager.emit("tool_call", { tool: toolName, source, arguments: redactForAudit(args as Record<string, unknown>) });
 
         // ComplianceChecker gate — runs before RBAC
         const activeMode = (process.env.EVOKORE_STEERING_MODE) || "dev";
-        const compliance = this.complianceChecker.check(toolName, (args ?? {}) as Record<string, unknown>, activeMode);
+        const compliance = this.complianceChecker.check(toolName, (args ?? {}) as Record<string, unknown>, activeMode, catalogEntry?.tool.annotations);
         if (!compliance.allowed) {
           throw new McpError(
             ErrorCode.InvalidRequest,
@@ -1332,10 +1737,24 @@ export class EvokoreMCPServer {
         // avoid double-enforcement; unknown tools fall through to the
         // MethodNotFound branch below and must not be permission-checked.
         if (source !== "proxied" && source !== "unknown") {
-          const gateSessionId = this.getSessionId(extra);
-          const gateSession = this.sessionIsolation.getSession(gateSessionId);
-          const gateRole = gateSession?.role ?? undefined;
-          const permission = this.securityManager.checkPermission(toolName, gateRole);
+          const gateRole = this.roleForRequest(extra);
+          if (this.httpMode && gateRole === undefined) {
+            throw new McpError(ErrorCode.InvalidRequest,
+              `Execution of '${toolName}' is strictly denied by EVOKORE-MCP security policies.`);
+          }
+          const annotations = catalogEntry?.tool.annotations;
+          let permission = this.securityManager.checkPermission(toolName, gateRole, {
+            destructiveHint: annotations?.destructiveHint === true,
+            openWorldHint: annotations?.openWorldHint === true,
+            readOnlyHint: annotations?.readOnlyHint === true,
+            listedForApproval: this.complianceChecker.requiresListedApproval(toolName),
+          });
+
+          if (permission !== "deny" && toolName === "execute_skill"
+            && this.skillManager.requiresQuarantineApproval(
+              typeof args.skill_name === "string" ? args.skill_name : "")) {
+            permission = "require_approval";
+          }
 
           if (permission === "deny") {
             throw new McpError(
@@ -1351,28 +1770,53 @@ export class EvokoreMCPServer {
             // see them, regardless of whether it was present.
             delete argsObj._evokore_approval_token;
 
-            if (!providedToken || !this.securityManager.validateToken(toolName, providedToken, argsObj)) {
-              const newToken = this.securityManager.generateToken(toolName, argsObj);
-              this.webhookManager.emit("approval_requested", {
+            const skillName = typeof argsObj.skill_name === "string" ? argsObj.skill_name : "";
+            const coveredHash = toolName === "execute_skill"
+              ? this.skillFlowCovers(this.sessionForSkillFlow(extra), skillName)
+              : null;
+            if (coveredHash) {
+              approvedSkillSha256 = coveredHash;
+              skillFlowAuthorized = true;
+            } else {
+              const approvalSnapshot = toolName === "execute_skill"
+                ? await this.captureSkillFlowGrant(skillName, this.skillManager.skillContentHash(skillName))
+                : null;
+              const boundArgs = this.boundApprovalArgs(toolName, argsObj, approvalSnapshot);
+              const approvalScope = this.proxyApprovalScopeForRequest(extra);
+              if (!providedToken || !this.securityManager.validateToken(toolName, providedToken, boundArgs, approvalScope)) {
+                const newToken = this.securityManager.generateToken(toolName, boundArgs, approvalScope);
+                this.webhookManager.emit("approval_requested", {
+                  tool: toolName,
+                  source,
+                  tokenPrefix: newToken.substring(0, 8) + "...",
+                });
+                return {
+                  content: [{
+                    type: "text",
+                    text: `[EVOKORE-MCP SECURITY INTERCEPTOR] ACTION REQUIRES HUMAN APPROVAL.\n\nYou attempted to call '${toolName}'. You must stop right now and ask the user for explicit permission to execute this tool with these arguments. DO NOT proceed until they say YES.\n\nIf they approve, retry this exact same tool call but add the argument '_evokore_approval_token' with the value '${newToken}'.`,
+                  }],
+                  isError: true,
+                };
+              }
+
+              // Valid token: consume it and let the dispatch continue.
+              if (!this.securityManager.consumeToken(providedToken)) {
+                throw new McpError(
+                  ErrorCode.InvalidRequest,
+                  "Approval token is no longer pending or available for this dispatch."
+                );
+              }
+              if (toolName === "execute_skill") {
+                approvedSkillSha256 = boundArgs._evokore_skill_sha256 as string;
+                approvedSkillFlowSnapshot = approvalSnapshot;
+                skillFlowAuthorized = true;
+                skillFlowFreshApproval = true;
+              }
+              this.webhookManager.emit("approval_granted", {
                 tool: toolName,
                 source,
-                tokenPrefix: newToken.substring(0, 8) + "...",
               });
-              return {
-                content: [{
-                  type: "text",
-                  text: `[EVOKORE-MCP SECURITY INTERCEPTOR] ACTION REQUIRES HUMAN APPROVAL.\n\nYou attempted to call '${toolName}'. You must stop right now and ask the user for explicit permission to execute this tool with these arguments. DO NOT proceed until they say YES.\n\nIf they approve, retry this exact same tool call but add the argument '_evokore_approval_token' with the value '${newToken}'.`,
-                }],
-                isError: true,
-              };
             }
-
-            // Valid token: consume it and let the dispatch continue.
-            this.securityManager.consumeToken(providedToken);
-            this.webhookManager.emit("approval_granted", {
-              tool: toolName,
-              source,
-            });
           }
         }
 
@@ -1392,17 +1836,59 @@ export class EvokoreMCPServer {
         } else if (this.navAnchorManager.isNavTool(toolName)) {
           result = (await this.navAnchorManager.handleToolCall(toolName, args)) as CallToolResult;
         } else if (this.sessionAnalyticsManager.isSessionAnalyticsTool(toolName)) {
-          result = (await this.sessionAnalyticsManager.handleToolCall(toolName, args)) as CallToolResult;
+          result = (await this.sessionAnalyticsManager.handleToolCall(toolName, args, this.stateOwnerForRequest(extra))) as CallToolResult;
         } else if (this.workerManager.isWorkerTool(toolName)) {
-          result = (await this.workerManager.handleToolCall(toolName, args)) as CallToolResult;
+          result = (await this.workerManager.handleToolCall(toolName, args, this.stateOwnerForRequest(extra))) as CallToolResult;
         } else if (this.claimsManager.isClaimTool(toolName)) {
-          result = (await this.claimsManager.handleToolCall(toolName, args)) as CallToolResult;
+          result = (await this.claimsManager.forOwner(this.stateOwnerForRequest(extra)).handleToolCall(toolName, args)) as CallToolResult;
         } else if (this.memoryManager.isMemoryTool(toolName)) {
-          result = (await this.memoryManager.handleToolCall(toolName, args)) as CallToolResult;
+          result = (await this.memoryManager.handleToolCall(toolName, args, this.memoryNamespaceForRequest(extra))) as CallToolResult;
+        } else if (this.traitManager.isTraitTool(toolName)) {
+          result = await this.traitManager.handleToolCall(args as Record<string, unknown>, {
+            transport: this.httpMode ? "http" : "stdio",
+            owner: this.httpMode ? requestAuthorization(extra?.authInfo)?.tenantId : undefined,
+            role: this.roleForRequest(extra), session_id: this.getSessionId(extra),
+          });
+        } else if (this.factoryWorkItemManager.isFactoryTool(toolName)) {
+          const traitContext = { transport: this.httpMode ? "http" as const : "stdio" as const,
+            owner: this.httpMode ? requestAuthorization(extra?.authInfo)?.tenantId : undefined,
+            role: this.roleForRequest(extra), session_id: this.getSessionId(extra) };
+          // Nested work keeps the same compliance/RBAC ceiling. Approval of the
+          // outer factory operation never authorizes a separately gated tool.
+          const authorizeNested = (name: string, nestedArgs: Record<string, unknown>) => {
+            if (!["worker_dispatch", "worker_context", "traits"].includes(name)) return false;
+            const nested = this.toolCatalog.getEntry(name);
+            if (!nested) return false;
+            const hints = nested.tool.annotations;
+            return this.complianceChecker.check(name, nestedArgs, activeMode, hints).allowed
+              && this.securityManager.checkPermission(name, this.roleForRequest(extra), {
+                destructiveHint: hints?.destructiveHint === true,
+                openWorldHint: hints?.openWorldHint === true,
+                readOnlyHint: hints?.readOnlyHint === true,
+                listedForApproval: this.complianceChecker.requiresListedApproval(name),
+              }) === "allow";
+          };
+          result = await this.factoryWorkItemManager.handleToolCall(args as Record<string, unknown>, {
+            transport: traitContext.transport, owner: traitContext.owner, role: traitContext.role,
+            authorizeWorker: authorizeNested,
+            withTraitPlan: (id, expected, run) => {
+              if (!authorizeNested("traits", { operation: "loop_get", plan_id: id })) throw new Error("Factory dispatch requires existing traits permission");
+              return this.traitManager.withLoopPlan(id, traitContext, expected, run);
+            },
+            getTraitPlan: (id: string, expected: { work_id: string; source_version: string; workspace_id: string }) => {
+              if (!authorizeNested("traits", { operation: "loop_get", plan_id: id })) throw new Error("Factory dispatch requires existing traits permission");
+              return this.traitManager.getLoopPlan(id, traitContext, expected);
+            },
+            getTraitSelection: (id: string, expected: { work_id: string; source_version: string; workspace_id: string }) => {
+              if (!authorizeNested("traits", { operation: "get", selection_id: id }))
+                throw new Error("Factory dispatch requires existing traits permission");
+              return this.traitManager.getSelection(id, traitContext, expected);
+            },
+          });
         } else if (this.fleetManager.isFleetTool(toolName)) {
-          result = (await this.fleetManager.handleTool(toolName, args as Record<string, unknown>)) as CallToolResult;
+          result = (await this.fleetManager.handleTool(toolName, args as Record<string, unknown>, this.stateOwnerForRequest(extra))) as CallToolResult;
         } else if (this.orchestrationRuntime.isOrchestrationTool(toolName)) {
-          result = (await this.orchestrationRuntime.handleTool(toolName, args as Record<string, unknown>)) as CallToolResult;
+          result = (await this.orchestrationRuntime.handleTool(toolName, args as Record<string, unknown>, this.stateOwnerForRequest(extra))) as CallToolResult;
         } else if (source === "plugin") {
           result = (await this.pluginManager.handleToolCall(toolName, args)) as CallToolResult;
         } else if (source === "native") {
@@ -1410,30 +1896,105 @@ export class EvokoreMCPServer {
           const nativeSession = this.sessionIsolation.getSession(nativeSessionId);
           const skillContext: SkillExecutionContext = {
             sessionId: nativeSessionId,
-            role: nativeSession?.role ?? null,
+            role: this.roleForRequest(extra) ?? null,
             metadata: nativeSession?.metadata ?? new Map(),
+            approvedSkillSha256,
+            proxyApprovalScope: this.proxyApprovalScopeForRequest(extra),
           };
+          let sourceSkill = "";
+          if (args && typeof args === "object" && "skill_name" in args && typeof args.skill_name === "string") {
+            sourceSkill = args.skill_name.trim();
+          }
+          // Reuse the token-validated snapshot. Covered calls remain limited to stored grants below.
+          const assertNativeSessionCurrent = (): void => {
+            if (requestSession && !requestSession.isCurrent()) throw new McpError(ErrorCode.InvalidRequest, "Session not found");
+            if (nativeSession && this.sessionIsolation.getSession(nativeSessionId) !== nativeSession) {
+              throw new McpError(ErrorCode.InvalidRequest, "Session changed during execution; retry the request");
+            }
+          };
+          const flowSnapshot = toolName === "execute_skill" && skillFlowAuthorized && approvedSkillSha256
+            ? skillFlowFreshApproval
+              ? approvedSkillFlowSnapshot
+              : await this.captureSkillFlowGrant(sourceSkill, approvedSkillSha256)
+            : null;
+          assertNativeSessionCurrent();
           result = (await this.skillManager.handleToolCall(toolName, args, skillContext)) as CallToolResult;
+          if (toolName === "execute_skill") assertNativeSessionCurrent();
 
-          // auto-activate tools referenced by execute_skill
+          // Sprint 2.x — auto-activate tools referenced by execute_skill
           // through its derived nextSteps[]. We reuse the same
           // activation-set + sendToolListChanged() path as discover_tools,
           // and only fire one notification even if multiple steps were
           // activated. No-op if the activation set did not actually grow.
-          if (toolName === "execute_skill") {
-            await this.applyExecuteSkillNextSteps(result, extra);
+          if (toolName === "execute_skill" && result.isError !== true) {
+            const callArgs: Record<string, unknown> = {};
+            if (args && typeof args === "object") {
+              for (const [key, value] of Object.entries(args)) callArgs[key] = value;
+            }
+            let flow: { expiresAt: number; names: Set<string>; digests: Record<string, string> } | null = null;
+            if (flowSnapshot) {
+              const flowSession = nativeSession ?? this.sessionIsolation.getSession(nativeSessionId);
+              if (!skillFlowFreshApproval) {
+                const existing = flowSession ? this.readSkillFlow(flowSession) : null;
+                const kept = digestMap();
+                if (existing) {
+                  for (const key of Object.keys(flowSnapshot.edges)) {
+                    const stored = existing.digests[key];
+                    if (stored) kept[key] = stored;
+                  }
+                }
+                flowSnapshot.edges = kept;
+              }
+              Object.assign(result, { nextSteps: flowSnapshot.steps });
+              const applied = flowSession
+                ? await this.applySkillFlowGrant(flowSession, sourceSkill, flowSnapshot, skillFlowFreshApproval)
+                : null;
+              if (applied && (skillFlowFreshApproval || applied.expiresAt > Date.now())) {
+                flow = { expiresAt: applied.expiresAt, names: applied.names, digests: applied.digests };
+              }
+              // TTL zero disables reuse, not the freshly approved call's
+              // byte-bound handoff. Never use this fallback on a token-free wake.
+              if (!flow && skillFlowFreshApproval && this.skillFlowTtlMs() === 0) {
+                flow = {
+                  expiresAt: 0,
+                  names: new Set(),
+                  digests: digestMap(flowSnapshot.edges, { [sourceSkill.trim().toLowerCase()]: flowSnapshot.sourceHash }),
+                };
+              }
+            }
+            await this.applyExecuteSkillNextSteps(result, extra, callArgs, flow);
           }
         } else if (source === "proxied") {
           const sessionId = this.getSessionId(extra);
           const session = this.sessionIsolation.getSession(sessionId);
-          const sessionRole = session?.role ?? undefined;
+          const sessionRole = this.roleForRequest(extra);
+          if (this.httpMode && sessionRole === undefined) {
+            throw new McpError(
+              ErrorCode.InvalidRequest,
+              `Execution of '${toolName}' is strictly denied by EVOKORE-MCP security policies.`,
+            );
+          }
           const sessionCounters = session?.rateLimitCounters;
-          result = (await this.proxyManager.callProxiedTool(toolName, args, sessionRole, sessionCounters)) as CallToolResult;
+          result = (await this.proxyManager.callProxiedTool(
+            toolName,
+            args,
+            sessionRole,
+            sessionCounters,
+            catalogEntry?.source === "proxy"
+              ? { serverId: catalogEntry.serverId, originalName: catalogEntry.originalName }
+              : undefined,
+            extra.signal,
+            this.proxyApprovalScopeForRequest(extra),
+          )) as CallToolResult;
         } else {
           throw new McpError(ErrorCode.MethodNotFound, `Unknown tool: ${toolName}`);
         }
 
         this.telemetryManager.recordToolCall(Date.now() - callStartTime);
+        // CA-06: occupancy proxy — successful tool call (not LLM token usage).
+        // GPU snapshot refreshed when EVOKORE_TELEMETRY_GPU=true.
+        this.telemetryManager.recordToolSuccess(1);
+        this.telemetryManager.maybeRefreshGpuOccupancy();
 
         if (shouldAudit) {
           this.auditLog.log("tool_call", "success", {
@@ -1447,7 +2008,7 @@ export class EvokoreMCPServer {
       } catch (error: any) {
         this.telemetryManager.recordToolCall();
         this.telemetryManager.recordToolError();
-        this.webhookManager.emit("tool_error", { tool: toolName, arguments: this.redactSensitiveArgs(args as Record<string, unknown>), error: error?.message || String(error) });
+        this.webhookManager.emit("tool_error", { tool: toolName, arguments: redactForAudit(args as Record<string, unknown>), error: error?.message || String(error) });
 
         if (shouldAudit) {
           this.auditLog.log("tool_call", "failure", {
@@ -1458,33 +2019,28 @@ export class EvokoreMCPServer {
         }
 
         throw error;
+      } finally {
+        if (requestSession) { this.requestSessions.delete(extra); requestSession.release(); }
       }
     });
   }
 
   private async loadSubsystems(): Promise<void> {
+    // proxy_server_status must answer "not yet registered" (not an error) until the background boot has registered servers.
+    this.proxyManager.expectBoot();
     // Initialize Redis session store if configured (must happen before any requests)
     const storeOverride = process.env.EVOKORE_SESSION_STORE;
     if (this.httpMode && storeOverride === "redis") {
-      try {
-        const { RedisSessionStore } = await import("./stores/RedisSessionStore");
-        const redisStore = new RedisSessionStore({
-          url: process.env.EVOKORE_REDIS_URL,
-          keyPrefix: process.env.EVOKORE_REDIS_KEY_PREFIX,
-          ttlMs: this.sessionTtlMs,
-        });
-        this.sessionIsolation = new SessionIsolation({
-          store: redisStore,
-          ttlMs: this.sessionTtlMs,
-        });
-        console.error("[EVOKORE] Redis session store initialized");
-      } catch (err: any) {
-        console.error("[EVOKORE] Failed to load Redis session store, falling back to file store:", err.message);
-        this.sessionIsolation = new SessionIsolation({
-          store: new FileSessionStore(),
-          ttlMs: this.sessionTtlMs,
-        });
-      }
+      const redisStore = new RedisSessionStore({
+        url: process.env.EVOKORE_REDIS_URL,
+        keyPrefix: process.env.EVOKORE_REDIS_KEY_PREFIX,
+        ttlMs: this.sessionTtlMs,
+      });
+      this.sessionIsolation = new SessionIsolation({
+        store: redisStore,
+        ttlMs: this.sessionTtlMs,
+      });
+      console.error("[EVOKORE] Redis session store initialized");
     }
 
     await this.securityManager.loadPermissions();
@@ -1495,8 +2051,16 @@ export class EvokoreMCPServer {
     // Load webhook subscriptions
     this.webhookManager.loadWebhooks();
 
-    // Load plugins after skills but before proxy boot
-    const pluginResult = await this.pluginManager.loadPlugins();
+    // Load plugins after skills but before proxy boot. Keep the prior
+    // generation available until its catalog candidate is published.
+    const previousPluginState = this.pluginManager.captureState();
+    let pluginResult: Awaited<ReturnType<PluginManager["loadPlugins"]>>;
+    try {
+      pluginResult = await this.pluginManager.loadPlugins();
+    } catch (error) {
+      this.pluginManager.restoreState(previousPluginState);
+      throw error;
+    }
     if (pluginResult.loaded > 0) {
       console.error(`[EVOKORE] Plugin stats: ${pluginResult.loaded} plugins, ${pluginResult.totalTools} tools, ${pluginResult.totalResources} resources, loaded in ${pluginResult.loadTimeMs}ms`);
     }
@@ -1529,13 +2093,19 @@ export class EvokoreMCPServer {
       }
     }
 
-    this.rebuildToolCatalog();
+    try {
+      this.rebuildToolCatalog();
+    } catch (error: any) {
+      this.pluginManager.restoreState(previousPluginState);
+      console.error(`[EVOKORE] Startup catalog rebuild rejected; restored the last-good plugin state: ${error?.message || error}`);
+      throw error;
+    }
 
     // Opt-in filesystem watcher for auto-refreshing skills
     if (process.env.EVOKORE_SKILL_WATCHER === "true") {
       this.skillManager.setOnRefreshCallback(() => {
         this.rebuildToolCatalog();
-        // coalesce rapid watcher refreshes so a burst of
+        // Wave 0d-f — coalesce rapid watcher refreshes so a burst of
         // SKILL.md saves within the debounce window emits only one
         // `tools/list_changed` notification.
         this.scheduleToolListChanged("watcher_refresh");
@@ -1555,6 +2125,7 @@ export class EvokoreMCPServer {
     const transport = new StdioServerTransport();
     await this.server.connect(transport);
     console.error(`[EVOKORE] v${SERVER_VERSION} Enterprise Router running on stdio (tool discovery mode: ${this.discoveryMode}, profile: ${this.resolvedProfile.profileName} via ${this.resolvedProfile.source})`);
+    console.error(`[EVOKORE] ${describeBuildProvenance()}`);
     this.webhookManager.emit("session_start", { transport: "stdio" });
     this.telemetryManager.recordSessionStart();
     this.auditLog.log("session_create", "success", { metadata: { transport: "stdio" } });
@@ -1564,25 +2135,69 @@ export class EvokoreMCPServer {
       console.error('[EVOKORE] Fatal: background proxy boot threw unexpectedly:', err)
     );
 
-    // Graceful shutdown for stdio mode
-    const shutdown = async () => {
-      this.webhookManager.emit("session_end", { transport: "stdio", reason: "shutdown" });
-      this.workerScheduler.stop();
-      this.fleetManager.stop();
-      await this.telemetryExporter.shutdown().catch(() => { /* best effort */ });
-      await this.auditExporter.shutdown().catch(() => { /* best effort */ });
-      await this.telemetryManager.shutdown();
-      // Disconnect session store (e.g. close Redis connection)
-      const store = this.sessionIsolation.getStore();
-      if (store.disconnect) await store.disconnect().catch(() => { /* best effort */ });
-      // Grace period to allow fire-and-forget webhook delivery
-      setTimeout(() => process.exit(0), 500);
+    // The client closing the stdio transport is the normal end of a stdio session. Shutdown itself is installed by
+    // startServer (installGracefulShutdown) and is idempotent, so a transport close racing a signal runs it once.
+    this.server.onclose = () => this.requestShutdown("transport-closed");
+  }
+
+  /** Wired by startServer to the idempotent installGracefulShutdown trigger; a no-op for an embedded (test) instance. */
+  setShutdownRequester(requester: ((reason: string) => void) | null): void { this.shutdownRequester = requester; }
+  private requestShutdown(reason: string): void { try { this.shutdownRequester?.(reason); } catch { /* shutdown is best effort */ } }
+
+  /**
+   * The one teardown for both transports. Safe at any startup stage (every step tolerates a half-built server) and
+   * every step is isolated, so one failure cannot strand the rest. Callers guarantee at-most-once (gracefulShutdown).
+   * Order matters: children and agents first, then the HTTP listener (persists sessions to the store), then the store.
+   */
+  async shutdown(reason: string): Promise<void> {
+    const transport = this.httpMode ? "http" : "stdio";
+    const failures: Error[] = [];
+    const step = async (name: string, fn: () => unknown | Promise<unknown>): Promise<void> => {
+      try { await fn(); } catch (error) {
+        const failure = new Error(`shutdown step '${name}' failed: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
+        failures.push(failure);
+        console.error(`[EVOKORE] ${failure.message}`);
+      }
     };
-    process.once("SIGTERM", shutdown);
-    process.once("SIGINT", shutdown);
+    if (this.httpMode) console.error("[EVOKORE] Shutting down HTTP server...");
+    await step("session_end", () => this.webhookManager.emit("session_end", { transport, reason: "shutdown", cause: reason }));
+    await step("worker-scheduler", () => this.workerScheduler.stop());
+    // Fleet agents and proxied children die with the server; both teardowns run together, each bounded.
+    const bounded = (name: string, work: () => Promise<{ failures: string[] }>, ms: number) =>
+      step(name, async () => {
+        let timer: NodeJS.Timeout | undefined;
+        try {
+          const result = await Promise.race([
+            work(),
+            new Promise<never>((_, reject) => {
+              timer = setTimeout(() => reject(new Error(`timed out after ${ms} ms`)), ms);
+              timer.unref?.();
+            }),
+          ]);
+          if (result.failures.length > 0) throw new Error(result.failures.join("; "));
+        } finally {
+          if (timer) clearTimeout(timer);
+        }
+      });
+    await Promise.all([
+      bounded("fleet-stop", () => this.fleetManager.stop(), 5000),
+      bounded("proxy-stop-all", () => this.proxyManager.stopAll(), 7000),
+    ]);
+    // Grace period to allow fire-and-forget webhook delivery
+    await new Promise<void>((resolve) => setTimeout(resolve, 500));
+    if (this.httpServerRef) await step("http-server", () => this.httpServerRef!.stop());
+    await step("telemetry-exporter", () => this.telemetryExporter.shutdown());
+    await step("audit-exporter", () => this.auditExporter.shutdown());
+    await step("telemetry", () => this.telemetryManager.shutdown());
+    // Disconnect session store (e.g. close Redis connection)
+    await step("session-store", async () => { const store = this.sessionIsolation.getStore(); if (store.disconnect) await store.disconnect(); });
+    if (failures.length > 0) throw new AggregateError(failures, failures.map(failure => failure.message).join("; "));
   }
 
   async runHttp(): Promise<HttpServer> {
+    // Construction selects both authority and session storage. Do not silently
+    // serve HTTP through an instance initialized for a local stdio principal.
+    if (!this.httpMode) throw new Error("runHttp requires an instance constructed with httpMode: true");
     await this.loadSubsystems();
 
     const authConfig = loadAuthConfig();
@@ -1593,11 +2208,19 @@ export class EvokoreMCPServer {
       webhookManager: this.webhookManager,
       auditLog: this.auditLog,
       telemetryManager: this.telemetryManager,
+      // Concurrent HTTP clients: one Protocol/Server per StreamableHTTP session.
+      createMcpServer: () => this.createSessionMcpServer(),
+      // Opt-in loopback admin shutdown for a Windows operator that has neither a signal nor an IPC channel.
+      adminShutdown: process.env.EVOKORE_ADMIN_SHUTDOWN_TOKEN
+        ? { token: process.env.EVOKORE_ADMIN_SHUTDOWN_TOKEN, trigger: (reason) => this.requestShutdown(reason) }
+        : undefined,
     });
+    this.httpServerRef = httpServer;
     await httpServer.start();
 
     const addr = httpServer.getAddress();
     console.error(`[EVOKORE] v${SERVER_VERSION} Enterprise Router running on HTTP at http://${addr.host}:${addr.port} (tool discovery mode: ${this.discoveryMode}, profile: ${this.resolvedProfile.profileName} via ${this.resolvedProfile.source})`);
+    console.error(`[EVOKORE] ${describeBuildProvenance()}`);
     this.webhookManager.emit("session_start", { transport: "http", host: addr.host, port: addr.port });
     this.telemetryManager.recordSessionStart();
     this.auditLog.log("session_create", "success", { metadata: { transport: "http", host: addr.host, port: addr.port } });
@@ -1608,38 +2231,23 @@ export class EvokoreMCPServer {
       console.error('[EVOKORE] Fatal: background proxy boot threw unexpectedly:', err)
     );
 
-    // Graceful shutdown
-    const shutdown = async () => {
-      console.error("[EVOKORE] Shutting down HTTP server...");
-      this.webhookManager.emit("session_end", { transport: "http", reason: "shutdown" });
-      this.workerScheduler.stop();
-      this.fleetManager.stop();
-      await this.telemetryExporter.shutdown().catch(() => { /* best effort */ });
-      await this.auditExporter.shutdown().catch(() => { /* best effort */ });
-      await this.telemetryManager.shutdown();
-      // Disconnect session store (e.g. close Redis connection)
-      const store = this.sessionIsolation.getStore();
-      if (store.disconnect) await store.disconnect().catch(() => { /* best effort */ });
-      // Grace period to allow fire-and-forget webhook delivery
-      await new Promise(resolve => setTimeout(resolve, 500));
-      await httpServer.stop();
-      process.exit(0);
-    };
-    process.once("SIGTERM", shutdown);
-    process.once("SIGINT", shutdown);
-
     return httpServer;
   }
 }
 // @AI:NAV[END:class-evokoremcpserver]
 
-if (require.main === module) {
-  const isHttpMode = process.env.EVOKORE_HTTP_MODE === "true" || process.argv.includes("--http");
+export async function startServer(isHttpMode = process.env.EVOKORE_HTTP_MODE === "true" || process.argv.includes("--http")): Promise<void> {
   const server = new EvokoreMCPServer({ httpMode: isHttpMode });
+  // Installed before anything slow (skills, plugins, proxy boot) so a signal or IPC stop during startup is honoured.
+  const handle = installGracefulShutdown((reason) => server.shutdown(reason), { mode: isHttpMode ? "http" : "stdio" });
+  server.setShutdownRequester((reason) => { void handle.trigger(reason); });
+  if (isHttpMode) await server.runHttp();
+  else await server.run();
+}
 
-  if (isHttpMode) {
-    server.runHttp().catch(console.error);
-  } else {
-    server.run().catch(console.error);
-  }
+if (require.main === module) {
+  startServer().catch(error => {
+    console.error("[EVOKORE] Startup failed:", error);
+    process.exit(1);
+  });
 }

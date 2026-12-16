@@ -7,10 +7,10 @@ seriously and handled on a best-effort basis by a single maintainer.
 
 | Version | Supported          |
 | ------- | ------------------ |
-| 3.1.x   | :white_check_mark: |
-| < 3.1   | :x:                |
+| 3.2.x   | :white_check_mark: |
+| < 3.2   | :x:                |
 
-Only the latest `3.1.x` release line receives security fixes. Earlier
+Only the latest `3.2.x` release line receives security fixes. Earlier
 versions, pre-release tags, and unreleased branches are not in scope.
 
 ## Reporting a Vulnerability
@@ -19,7 +19,7 @@ versions, pre-release tags, and unreleased branches are not in scope.
 
 Use GitHub's private vulnerability reporting:
 
-> <https://github.com/mattmre/EVOKORE-MCP-PUBLIC/security/advisories/new>
+> <https://github.com/mattmre/EVOKORE-MCP/security/advisories/new>
 
 When reporting, please include:
 
@@ -49,7 +49,7 @@ These are targets, not contractual commitments. Best effort applies.
 ### In scope
 
 - The TypeScript source in `src/` and its compiled output in `dist/`.
-- The hook entrypoints under `scripts/hooks/`.
+- The packaged helper scripts under `scripts/`.
 - Configuration parsing (`mcp.config.json`, `damage-control-rules.yaml`,
   `permissions.yml`, `voices.json`).
 - The HTTP transport (`HttpServer`, `SessionIsolation`, `OAuthProvider`,
@@ -62,17 +62,6 @@ These are targets, not contractual commitments. Best effort applies.
 The following are **intentional design choices**, documented behaviors, or
 known limitations — they are **not vulnerabilities**:
 
-- **`dangerouslySkipPermissions: true` in `.claude/settings.json`.** This is
-  an EVOKORE convention. The Claude Code permissions prompt is intentionally
-  disabled at the Claude Code layer because EVOKORE provides its own
-  permission and damage-control surface (`damage-control-rules.yaml`,
-  HITL approval tokens, `RBAC` roles, the `purpose-gate` hook). Reports that
-  amount to *"this flag is set and Claude Code does not prompt the user"* will
-  be closed as not-a-vulnerability. See the project README for the rationale.
-- **Vendored upstream submodules under `SKILLS/`** (Anthropic Cookbook,
-  claude-skills-mcp, modelcontextprotocol/servers, mattpocock/skills).
-  Report upstream vulnerabilities to the upstream project. We will track
-  pinned-SHA updates but are not the upstream maintainer.
 - **Third-party MCP child servers** configured in `mcp.config.json` (GitHub,
   Supabase, ElevenLabs, filesystem, etc.). Report these to their respective
   maintainers.

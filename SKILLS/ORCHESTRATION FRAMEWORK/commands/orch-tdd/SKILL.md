@@ -4,9 +4,11 @@ description: Use when implementing a feature via test-driven development - write
 category: Orchestration Framework
 metadata:
   version: "1.1"
-  source: "Agent33"
+  source: "evokore-orchestration"
   original_command: "/tdd"
   tags: ["orchestration", "command", "tdd", "testing", "red-green-refactor", "vertical-slice"]
+model: sonnet
+routing-task: coding
 ---
 
 # Orchestration TDD
@@ -213,7 +215,7 @@ written first, ran red, and only then was the implementation introduced.
    ```
 
 2. **Evidence row.** `orch-tdd` emits a `tdd-red-green` record to
-   `~/.evokore/sessions/<sessionId>-evidence.jsonl`:
+   `<session-store-dir>/<sessionId>-evidence.jsonl`:
 
    ```json
    {
@@ -231,7 +233,7 @@ written first, ran red, and only then was the implementation introduced.
    `Test-Red: <40-hex-SHA>` footer and surfaces a WARN (not block — too
    noisy to block today).
 
-4. **Evidence validator.** `scripts/validate-tdd-evidence.js` scans the
+4. **Evidence validator.** a project-supplied TDD evidence validator (if configured) scans the
    session evidence JSONL for `tdd-red-green` rows and asserts each
    GREEN commit has a matching RED row. If gaps are found, it emits a
    WARN. The validator is advisory and is wired into `tilldone` by
@@ -244,3 +246,7 @@ narrative. With one, the harness can replay the chain and confirm that
 the failing test predates the implementation. This closes the loophole
 where tests are quietly added *after* the implementation passes — the
 oldest TDD anti-pattern.
+
+## Mock-Drift Anti-Pattern (2026-12 Update)
+
+See `refs/mocking.md` (adapted from `mattpocock/skills` @ `4cf254eb`, MIT). Prefer testing through **pre-agreed public seams** rather than internal mocks. When a mock is unavoidable at an external I/O boundary, verify the mock's return shape against the real contract — stale mocks that diverge from production types pass unit tests while masking real runtime regressions.

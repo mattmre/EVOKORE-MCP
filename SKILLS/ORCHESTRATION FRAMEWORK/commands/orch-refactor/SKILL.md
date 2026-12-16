@@ -4,9 +4,11 @@ description: Dead code cleanup and refactoring without behavior changes
 category: Orchestration Framework
 metadata:
   version: "1.0"
-  source: "Agent33"
+  source: "evokore-orchestration"
   original_command: "/refactor"
   tags: ["orchestration", "command", "refactoring", "cleanup", "dead-code"]
+model: sonnet
+routing-task: coding
 ---
 
 # Orchestration Refactor

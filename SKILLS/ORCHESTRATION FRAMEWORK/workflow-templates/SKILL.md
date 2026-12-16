@@ -1,157 +1,87 @@
 ---
 name: workflow-templates
-description: DAG-based workflow templates for incident response, release gating, code review, and more
+description: "Use when adapting retained workflow designs into explicit tasks supported by the current native harness and repository acceptance policy."
 category: Orchestration Framework
 metadata:
-  version: "1.0"
-  source: "Agent33"
-  tags: ["workflows", "DAG", "templates", "automation", "orchestration"]
+  version: "1.1.0"
+  source: "evokore-orchestration"
+  tags: ["workflows", "templates", "instructions", "orchestration"]
+model: sonnet
+routing-task: coding
 ---
 
-# DAG-Based Workflow Templates
+# Workflow Design Templates
 
-Reusable workflow definitions imported from Agent33's orchestration engine. Each template is a JSON file describing a directed acyclic graph (DAG) of steps that an orchestrator can execute with dependency awareness, parallel execution, conditional branching, and retry logic.
+These retained JSON files describe proposed steps and dependencies. They are
+design artifacts, not an executable workflow DAG service in EVOKORE. Their
+`action`, `depends_on`, `condition`, retry, trigger, scheduling and interpolation
+fields do not establish runtime support. Expressions are not automatically
+evaluated and failure does not guarantee a final deliver step.
 
-## What Are DAG-Based Workflows?
+## Actual mechanisms
 
-A DAG workflow models a task as a graph of steps where:
+[SkillManager](../../../src/SkillManager.ts) implements `resolve_workflow` as
+instruction selection. `execute_skill` lists or executes supported code fences
+and exposes composition edges through `nextSteps`/`phase_skill`. It does not
+load and schedule workflow JSON.
+your project orchestration runner consumes
+`AgentSpec[]` executable process specifications for OrchestrationRuntime, not
+these templates.
 
-- **Dependency-aware execution** -- Steps declare which other steps they depend on via `depends_on`. The executor resolves the dependency graph and runs steps in topological order.
-- **Parallel execution** -- Steps that share no dependencies run concurrently up to a configurable `parallel_limit`.
-- **Conditional branching** -- Steps with `action: "conditional"` evaluate an expression and route execution through `then` or `else` sub-step arrays.
-- **Retry and timeout** -- Each step can specify `retry.max_attempts`, `retry.delay_seconds`, and `timeout_seconds` for resilience.
-- **Input/output wiring** -- Step outputs are referenced by downstream steps using template expressions like `${step_id.outputs.field}` or `{{ steps['step_id'].field }}`.
+Native `factory_workitem` is separate durable owner-scoped state: configured
+workspaces, source versions, revisions, attempts and evidence. See
+`configs/factory-workitems.example.json`.
+A template, process launch, record or reviewer label grants no authority and
+does not certify actual behavior.
 
-## Workflow JSON Schema
+## Retained designs
 
-Every workflow file follows this top-level structure:
+The JSON files here include incident triage, release readiness, code review,
+research and content workflows. Inspect the actual file before adapting it;
+a table or filename is not proof that a runnable service exists.
+`master-555.json` retains the historical design. The maintained bounded checklist
+and instruction plan live in
+[master-workflow-555](<../../EVOKORE EXTENSIONS/master-workflow-555/SKILL.md>).
+Panel instructions live in
+[panel-of-experts](../panel-of-experts/SKILL.md); their JSON is under that skill's
+`workflows/` directory, not an implicit runner registry.
 
-```json
-{
-  "name": "workflow-name",
-  "version": "1.0.0",
-  "description": "What this workflow does",
-  "triggers": {
-    "manual": true,
-    "on_event": ["event-name"],
-    "on_change": ["glob/pattern/**"],
-    "schedule": "cron-expression or null"
-  },
-  "inputs": {
-    "param_name": {
-      "type": "string|array|object",
-      "description": "What this input is",
-      "required": true,
-      "default": null
-    }
-  },
-  "outputs": {
-    "result_name": {
-      "type": "string|object|array",
-      "description": "What this output contains"
-    }
-  },
-  "steps": [ ... ],
-  "execution": {
-    "mode": "dependency-aware|sequential",
-    "parallel_limit": 4,
-    "continue_on_error": false,
-    "fail_fast": true,
-    "timeout_seconds": 300,
-    "dry_run": false
-  },
-  "metadata": {
-    "author": "agent-33",
-    "created": "2026-01-30",
-    "tags": ["tag1", "tag2"]
-  }
-}
-```
+## Adapt into native tasks
 
-### Step Structure
+Select only the steps needed for the authorized objective and preserve the
+user's requested depth. Give each task a compact packet: objective, task_epoch,
+owner, source_identity, owned_paths, tool_names, permissions, acceptance and
+results. Include one integration owner, current holds and explicit permitted
+operations. Use real registered tool names. Roles do not override runtime
+permissions. Read-only researchers return structured inline findings; the parent
+persists them. Bind delayed replies to the original objective, epoch and source.
 
-Each step in the `steps` array has:
+Use native delegation when available and permitted. Otherwise the parent can do
+the bounded work directly. Optional claims supplement an ownership ledger; missing
+claim tools do not require a permission bypass. Parallel work requires independent
+paths, state and resources; keep verification source frozen. Do not infer merge
+safety or independent review from a template's structure.
 
-| Field | Type | Description |
-|-------|------|-------------|
-| `id` | string | Unique identifier referenced by `depends_on` and output expressions |
-| `name` | string | Human-readable description of what the step does |
-| `action` | string | Action type to execute (see below) |
-| `agent` | string or null | Agent name for `invoke-agent` actions |
-| `command` | string or null | Shell command for `run-command` actions |
-| `inputs` | object | Key-value map of inputs, may reference upstream outputs |
-| `outputs` | object | Key-value map of named outputs produced by this step |
-| `depends_on` | array | List of step IDs that must complete before this step runs |
-| `condition` | string or null | Expression evaluated for `conditional` actions |
-| `then` | array or null | Sub-steps to run when condition is true |
-| `else` | array or null | Sub-steps to run when condition is false |
-| `steps` | array or null | Sub-steps for `parallel-group` actions (one iteration per input item) |
-| `retry` | object | `{ max_attempts, delay_seconds }` |
-| `timeout_seconds` | number | Maximum execution time for this step |
+`scripts/panel-review-plan.js` prepares instructions and assembles receipts; it
+does not execute LLMs, authenticate reviewers or persist reports. The parent must
+arrange real review, validate source-bound results and persist them through an
+authorized writer. Review selection follows task risk and user-requested depth,
+without an automatic five-panel sequence. Numeric scores are not acceptance.
 
-## Available Action Types
+## Platforms and acceptance
 
-| Action | Description | Key Fields |
-|--------|-------------|------------|
-| `invoke-agent` | Delegates work to a named agent (e.g., `researcher`, `security-scanner`, `code-worker`) | `agent`, `inputs` |
-| `run-command` | Executes a shell command and captures stdout | `command` |
-| `validate` | Runs validation checks on inputs (schema conformance, quality gates) | `inputs`, produces `is_valid` and `issues` |
-| `transform` | Applies a data transformation or template rendering | `inputs.template` or `inputs.text` |
-| `conditional` | Evaluates a `condition` expression and branches into `then`/`else` sub-steps | `condition`, `then`, `else` |
-| `parallel-group` | Iterates over a collection and runs contained `steps` in parallel for each item | `steps` (sub-step array), references `${parallel.item}` |
-| `wait` | Pauses execution for a duration or until an external signal | `timeout_seconds` |
-| `execute-code` | Runs inline code (Python, JS) within the workflow executor | `command` with inline code |
-| `http-request` | Makes an HTTP request to a URL and captures the response body | `url`, produces response `body` |
+Shell work goes through the registered shell tool, naming the target OS, shell,
+working directory and actual executable. Windows PowerShell uses paths such as
+`/path/to/repo`; Linux Bash uses paths such as `/work/EVOKORE-MCP`.
+Use target-native interpreters and dependencies. Native checks that were not run
+remain PENDING; a template does not certify Windows, Linux or ARM behavior.
 
-## Available Templates
+Preserve the repository's acceptance policy. EVOKORE
+the project verification policy requires actual
+source inspection, behavioral regressions, the local build/test/smoke gate and
+a fresh independent reviewer PASS at the exact source commit. A source-only plan
+does not satisfy those checks or waive required failures.
 
-| Template | File | Description | Use Case |
-|----------|------|-------------|----------|
-| Master 5/5/5 | `master-555.json` | 5 phases (Plan, Explore, Implement, Verify, Handoff) × 5 panel reviews × 5 quality gates | End-to-end coding-task orchestration with auditable checkpoints |
-| Code Review Pipeline | `example-pipeline.json` | Parallel lint + security scan with quality gate | Automated PR review, CI integration |
-| Incident Triage | `incident-triage.json` | Log collection, severity classification, remediation planning | On-call incident response |
-| Release Readiness | `release-readiness.json` | Evidence collection, smoke tests, risk review, approval gate | Release go/no-go decisions |
-| Content Generation | `content-generation.json` | Research, draft, review with quality gate and revision loop | Blog posts, documentation, reports |
-| Deep Research | `deep-research.json` | Search, parallel source reading, synthesis, validation | Autonomous research and Q&A |
-| Monitor & Alert | `monitor-alert.json` | Parallel source fetching, keyword matching, conditional alerting | Scheduled monitoring, watchlists |
-| RAG Chatbot | `rag-chatbot.json` | Document ingestion, vector search, contextual answer generation | Document Q&A, knowledge bases |
-| Web Scrape & Extract | `web-scrape-extract.json` | Parallel page fetching, structured data extraction, validation | Data collection, competitive analysis |
-
-## Customizing Templates
-
-### 1. Adjust Inputs and Defaults
-
-Modify the `inputs` block to match your specific parameters. Change `default` values and mark fields as `required: false` when appropriate.
-
-### 2. Swap Agent Names
-
-Replace agent references (e.g., `"agent": "researcher"`) with your own agent identifiers. The workflow executor resolves agent names at runtime.
-
-### 3. Modify Conditions
-
-Edit `condition` expressions to match your acceptance criteria. For example, change a quality threshold:
-
-```json
-"condition": "${review.outputs.quality_score} >= 90"
-```
-
-### 4. Add or Remove Steps
-
-Insert new steps anywhere in the `steps` array. Set `depends_on` to wire them into the DAG. Remove steps you do not need -- just ensure no remaining step references a removed step ID.
-
-### 5. Tune Execution Parameters
-
-Adjust `execution.parallel_limit` for your concurrency capacity. Set `continue_on_error: true` for fault-tolerant pipelines. Increase `timeout_seconds` for long-running operations.
-
-### 6. Configure Triggers
-
-Set `schedule` to a cron expression for periodic workflows. Add event names to `on_event` for event-driven execution. Use `on_change` with glob patterns for file-change triggers.
-
-## Template Expression Syntax
-
-Two expression styles are used across the templates:
-
-- **Dollar-brace**: `${step_id.outputs.field}` or `${inputs.param}`
-- **Jinja-style**: `{{ steps['step_id'].field }}` or `{{ 'value' if condition else 'other' }}`
-
-Both resolve at runtime. Use whichever style the executor supports. The core templates use dollar-brace syntax; the pipeline templates use Jinja-style.
+Return actual results and the next action, including partial results when possible.
+No fixed loop, check, panel or PR quota determines completion. Branch creation,
+commits, PRs, merge, push and publication follow existing user authorization.

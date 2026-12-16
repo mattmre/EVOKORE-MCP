@@ -8,12 +8,12 @@ before opening a question or bug report — it will save everyone time.
 
 | You want to...                                          | Use this                                                                                                              |
 | ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| Ask how to use a feature, configure a child server, or  | **[Discussions](https://github.com/mattmre/EVOKORE-MCP-PUBLIC/discussions)** (Q&A category)                           |
+| Ask how to use a feature, configure a child server, or  | **[Discussions](https://github.com/mattmre/EVOKORE-MCP/discussions)** (Q&A category)                           |
 | understand the architecture                             |                                                                                                                       |
-| Report a reproducible bug in EVOKORE itself             | **[Issues](https://github.com/mattmre/EVOKORE-MCP-PUBLIC/issues)** with the bug-report form                           |
-| Propose a new feature or design change                  | **[Issues](https://github.com/mattmre/EVOKORE-MCP-PUBLIC/issues)** with the feature-request form                      |
-| Report a security vulnerability                         | **[Private advisory](https://github.com/mattmre/EVOKORE-MCP-PUBLIC/security/advisories/new)** — see [SECURITY.md]     |
-| Discuss roadmap, share what you built, show-and-tell    | **[Discussions](https://github.com/mattmre/EVOKORE-MCP-PUBLIC/discussions)** (Show and tell / Ideas categories)       |
+| Report a reproducible bug in EVOKORE itself             | **[Issues](https://github.com/mattmre/EVOKORE-MCP/issues)**                           |
+| Propose a new feature or design change                  | **[Issues](https://github.com/mattmre/EVOKORE-MCP/issues)**                      |
+| Report a security vulnerability                         | **[Private advisory](https://github.com/mattmre/EVOKORE-MCP/security/advisories/new)** — see [SECURITY.md]     |
+| Discuss roadmap, share what you built, show-and-tell    | **[Discussions](https://github.com/mattmre/EVOKORE-MCP/discussions)** (Show and tell / Ideas categories)       |
 
 [SECURITY.md]: ./SECURITY.md
 

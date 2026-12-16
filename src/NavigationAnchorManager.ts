@@ -1,7 +1,5 @@
-import fs from "fs/promises";
-import { createReadStream } from "fs";
-import readline from "readline";
 import { Tool } from "@modelcontextprotocol/sdk/types.js";
+import { ConfinedReadError, iterateBoundedLines } from "./confinedRead";
 
 /**
  * Regex for parsing @AI:NAV anchors:
@@ -83,7 +81,7 @@ export class NavigationAnchorManager {
           properties: {
             path: {
               type: "string",
-              description: "Absolute path to the file to scan",
+              description: "Path to a regular file inside the repository, the process workspace, or an EVOKORE sessions directory.",
             },
           },
           required: ["path"],
@@ -105,7 +103,7 @@ export class NavigationAnchorManager {
           properties: {
             path: {
               type: "string",
-              description: "Absolute path to the file to read",
+              description: "Path to a regular file inside the repository, the process workspace, or an EVOKORE sessions directory.",
             },
             anchor_id: {
               type: "string",
@@ -166,30 +164,30 @@ export class NavigationAnchorManager {
     }
 
     try {
-      await fs.access(filePath);
-    } catch {
+      const map = await this.scanFileForAnchors(filePath);
+      return {
+        content: [{ type: "text", text: JSON.stringify(map, null, 2) }],
+      };
+    } catch (err) {
       return {
         isError: true,
-        content: [{ type: "text", text: `File not found: ${filePath}` }],
+        content: [{ type: "text", text: this.readFailureText(filePath, err) }],
       };
     }
+  }
 
-    const map = await this.scanFileForAnchors(filePath);
-
-    return {
-      content: [{ type: "text", text: JSON.stringify(map, null, 2) }],
-    };
+  private readFailureText(filePath: string, err: unknown): string {
+    if (err instanceof ConfinedReadError) return err.message;
+    const message = err instanceof Error ? err.message : String(err);
+    return `Failed to read ${filePath}: ${message}`;
   }
 
   private async scanFileForAnchors(filePath: string): Promise<NavMap> {
     const anchors: NavAnchor[] = [];
     let totalLines = 0;
 
-    const stream = createReadStream(filePath, { encoding: "utf8" });
-    const rl = readline.createInterface({ input: stream, crlfDelay: Infinity });
-
     let lineNumber = 0;
-    for await (const line of rl) {
+    for await (const line of iterateBoundedLines(filePath)) {
       lineNumber++;
       const match = line.match(NAV_ANCHOR_REGEX);
       if (match) {
@@ -317,23 +315,12 @@ export class NavigationAnchorManager {
     const linesBefore = Math.min(Math.max(0, Math.floor(rawBefore)), MAX_WINDOW_LINES);
     const linesAfter = Math.min(Math.max(0, Math.floor(rawAfter)), MAX_WINDOW_LINES);
 
-    try {
-      await fs.access(filePath);
-    } catch {
-      return {
-        isError: true,
-        content: [{ type: "text", text: `File not found: ${filePath}` }],
-      };
-    }
-
     // First pass: locate the anchor line and capture the anchor_type
     let anchorLine = -1;
     let foundType: NavAnchorType | null = null;
-    {
-      const stream = createReadStream(filePath, { encoding: "utf8" });
-      const rl = readline.createInterface({ input: stream, crlfDelay: Infinity });
+    try {
       let lineNumber = 0;
-      for await (const line of rl) {
+      for await (const line of iterateBoundedLines(filePath)) {
         lineNumber++;
         const match = line.match(NAV_ANCHOR_REGEX);
         if (!match) continue;
@@ -345,8 +332,11 @@ export class NavigationAnchorManager {
         foundType = thisType;
         break;
       }
-      rl.close();
-      stream.destroy();
+    } catch (err) {
+      return {
+        isError: true,
+        content: [{ type: "text", text: this.readFailureText(filePath, err) }],
+      };
     }
 
     if (anchorLine < 0 || foundType === null) {
@@ -366,18 +356,19 @@ export class NavigationAnchorManager {
 
     // Second pass: collect the bounded window of lines
     const collected: string[] = [];
-    {
-      const stream = createReadStream(filePath, { encoding: "utf8" });
-      const rl = readline.createInterface({ input: stream, crlfDelay: Infinity });
+    try {
       let lineNumber = 0;
-      for await (const line of rl) {
+      for await (const line of iterateBoundedLines(filePath)) {
         lineNumber++;
         if (lineNumber < startLine) continue;
         if (lineNumber > endLine) break;
         collected.push(`${lineNumber}:\t${line}`);
       }
-      rl.close();
-      stream.destroy();
+    } catch (err) {
+      return {
+        isError: true,
+        content: [{ type: "text", text: this.readFailureText(filePath, err) }],
+      };
     }
 
     const actualEndLine = startLine + collected.length - 1;
